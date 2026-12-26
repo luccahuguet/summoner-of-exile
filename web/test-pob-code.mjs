@@ -3,7 +3,7 @@ import test from 'node:test'
 import { deflateSync, gzipSync, inflateSync } from 'node:zlib'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { compareCustomArmy, compareMinionOptions } from './src/minion-comparison.ts'
-import { defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
+import { applyProgressionStageOverrides, defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
 import {
   buildLineupPobXml,
   decodePobCodeToXml,
@@ -194,6 +194,21 @@ test('importPobCode decodes a real-format PoB2 v0.25.0 fixture, treats Count as 
   })
   const sandbox = compareCustomArmy(comparison, imported.sandboxRows)
   assert.equal(sandbox.status, 'feasible')
+})
+
+test('importPobCode clears the shared bonus when the stage still matches with selected uniques', async () => {
+  const code = pobEncodeWithNodeZlib(`<PathOfBuilding2>
+    <Build targetVersion="0_1"/>
+    <Skills><Skill enabled="true"><Gem nameSpec="Skeletal Frost Mage" level="14"/></Skill></Skills>
+  </PathOfBuilding2>`)
+  const preset = applyProgressionStageOverrides({ uniques: ['chober-chaber'] }, 'endgame')
+  assert.equal(preset.gem_level_bonus, 10)
+  const imported = await importPobCode(code, research, preset)
+  assert.equal(imported.ok, true, imported.error)
+  assert.equal(imported.overrides.effective_level, 14)
+  assert.equal(imported.overrides.gem_level_bonus, 0)
+  assert.deepEqual(imported.overrides.uniques, preset.uniques)
+  assert.doesNotMatch(imported.warnings.join('\n'), /Kept your existing .* gem level bonus/)
 })
 
 test('importPobCode merges PoB fields onto current overrides without wiping non-PoB settings', async () => {

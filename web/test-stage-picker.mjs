@@ -349,7 +349,7 @@ test('Super copy, comparisonCacheKey, YAML planning files, and CLI handle progre
 
   const withWeapon = applyProgressionStageOverrides({ groups: pool, uniques: ['chober-chaber'] }, 'early-maps')
   const mdWeapon = buildSuperCopyMarkdown({ result: compareMinionOptions(defaultPublicJournal, research, { overrides: withWeapon }), rowIndex: 0 })
-  assert.ok(mdWeapon.includes('Early maps (Lv 15, +7 minion levels, 430 Spirit, Other / no sceptre (0 free Warriors))'))
+  assert.ok(mdWeapon.includes('Early maps (Lv 15, +7 minion levels, 430 Spirit, Other / no sceptre (0 free Warriors), including selected uniques)'))
 
   // CLI --stage and YAML planning file round-trip.
   const dir = mkdtempSync(join(tmpdir(), 'soe-stage-cli-'))

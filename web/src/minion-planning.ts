@@ -227,13 +227,13 @@ export interface ProgressionStagePreset {
   readonly assumptionSummary: string
 }
 
-function stagePreset(values: Omit<ProgressionStagePreset, 'shortHint' | 'assumptionSummary'>): ProgressionStagePreset {
+function stagePreset(values: Omit<ProgressionStagePreset, 'shortHint' | 'assumptionSummary'>, includesUniques = false): ProgressionStagePreset {
   const { effective_level: level, gem_level_bonus: bonus, spirit, free_warriors_from_sceptre: free } = values
   const sceptre = free ? 'Rattling Sceptre' : 'Other / no sceptre'
   return Object.freeze({
     ...values,
     shortHint: `Lv ${level} · +${bonus} · ${spirit} Spirit`,
-    assumptionSummary: `Lv ${level}, +${bonus} minion level${bonus === 1 ? '' : 's'}, ${spirit} Spirit, ${sceptre} (${free} free Warriors)`,
+    assumptionSummary: `Lv ${level}, +${bonus} minion level${bonus === 1 ? '' : 's'}, ${spirit} Spirit, ${sceptre} (${free} free Warriors)${includesUniques ? ', including selected uniques' : ''}`,
   })
 }
 
@@ -291,7 +291,7 @@ export function getProgressionStage(id: ProgressionStage, uniques?: readonly str
     spirit: base.spirit + effects.spirit,
     gem_level_bonus: base.gem_level_bonus + effects.gem_level_bonus,
     free_warriors_from_sceptre: findUniqueSceptreConflict(ids) ? 0 : base.free_warriors_from_sceptre,
-  })
+  }, ids.length > 0)
 }
 
 export function validateProgressionStage(value: unknown): ProgressionStage | undefined {

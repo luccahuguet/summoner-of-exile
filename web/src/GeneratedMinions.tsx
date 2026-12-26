@@ -2651,13 +2651,17 @@ export default function GeneratedMinions(props: {
     const levelBonus = `+${preset.gem_level_bonus} minion level${preset.gem_level_bonus === 1 ? '' : 's'}`
     return {
       stageId: preset.id,
-      text: `${preset.label} starting assumptions. Starts at ${preset.spirit} Spirit, gem level ${preset.effective_level}, ${levelBonus}, and ${sceptreText}. All values stay editable.`,
+      text: `${preset.label} starting assumptions${selectedUniques().length ? ' including selected uniques' : ''}. Starts at ${preset.spirit} Spirit, gem level ${preset.effective_level}, ${levelBonus}, and ${sceptreText}. All values stay editable.`,
     }
   })
   const spiritHintText = createMemo(() => {
     const base = "Your character's total Spirit available for minions."
     const preset = stageHintPreset()
     if (!preset) return base
+    const baseSpirit = getProgressionStage(preset.id).spirit
+    if (preset.spirit !== baseSpirit) {
+      return `${base} ${preset.label} starts at ${baseSpirit} Spirit. Your total is ${preset.spirit} Spirit including selected uniques.`
+    }
     const source = preset.id === defaultProgressionStage ? 'early campaign default' : `${preset.label} preset`
     return `${base} Starts at ${preset.spirit} (${source}).`
   })

@@ -10937,6 +10937,15 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
     view.dispose()
   }
 
+  // Older links could retain a unique while losing its contributions on stage reapplication.
+  address.location.search = '?v=4&stage=endgame&uniq=chober-chaber&spirit=440&bonus=8&lvl=19&fw=0'
+  view = await clientView(t, WorkerClass, 'default', {}, v => v.MinionOptions({ compareFeedbackMinMs: 0 }))
+  assert.equal(view.control('unique-item-chober-chaber').props.checked, true)
+  assert.equal(valueOf(view.control('spirit')), 440)
+  assert.equal(valueOf(view.control('gem-level-bonus')), 8)
+  assert.equal(text(stageStatus(view)), 'Endgame (edited)')
+  view.dispose()
+
   // 4. localStorage migration matrix: v=2 (pos-bc94) preserves omitted fw=0 and locked Hound; legacy preserves fw=2 and unlocked Hound; v=3 preserves fw=2 and locked Hound.
   address.location.search = ''
   items.clear()
@@ -11028,7 +11037,8 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assert.equal(view.control('stage-endgame').props['aria-pressed'], true, 'Endgame stays selected with Chober Chaber equipped')
   assert.equal(String(view.control('stage-endgame').props.class ?? '').includes('is-edited'), false, 'Endgame chip is not marked edited')
   assertAbsent(stageStatus(view), 'Endgame with Chober Chaber does not show Endgame (edited) badge')
-  assert.match(stageCaption(view), /Lv 19, \+10 minion levels, 490 Spirit, Other \/ no sceptre/)
+  assert.match(stageCaption(view), /Lv 19, \+10 minion levels, 490 Spirit, Other \/ no sceptre .*including selected uniques/)
+  assert.match(view.control('stage-early-campaign').props.title, /270 Spirit.*including selected uniques/)
   assert.equal(valueOf(view.control('effective-level')), 19)
   assert.equal(valueOf(view.control('gem-level-bonus')), 10)
   assert.equal(valueOf(view.control('spirit')), 490)
@@ -11172,6 +11182,10 @@ test('Step 1 and Step 2 defaults hints track the active Step 0 stage preset, hid
   )
   assert.doesNotMatch(`${text(initialHint)}\n${spiritHintText(view)}\n${gemLevelHintText(view)}`, /;/)
 
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: true } })
+  assert.match(spiritHintText(view), /Early campaign starts at 220 Spirit\. Your total is 320 Spirit including selected uniques\./)
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: false } })
+
   // 2. Picking Late campaign, Early maps, and Endgame updates all three hints dynamically.
   const stageExpectations = [
     ['late-campaign', 'Late campaign', 320, 13, 3],
@@ -11204,13 +11218,14 @@ test('Step 1 and Step 2 defaults hints track the active Step 0 stage preset, hid
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'endgame')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Endgame starting assumptions. Starts at 490 Spirit, gem level 19, +10 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Endgame starting assumptions including selected uniques. Starts at 490 Spirit, gem level 19, +10 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
+  assert.match(spiritHintText(view), /Endgame starts at 440 Spirit\. Your total is 490 Spirit including selected uniques\./)
   view.control('stage-early-campaign').props.onClick()
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'early-campaign')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Early campaign starting assumptions. Starts at 270 Spirit, gem level 7, +3 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Early campaign starting assumptions including selected uniques. Starts at 270 Spirit, gem level 7, +3 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
   assert.doesNotMatch(text(defaultsHintNode(view)), /;/)
 
