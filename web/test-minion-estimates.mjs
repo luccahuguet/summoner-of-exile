@@ -201,7 +201,8 @@ test('CLI prints updated Reaver intrinsic Rage speed copy and applies sceptre_mo
 })
 
 test('estimate CLI explains the character level limit before bonuses', () => {
-  const output = execFileSync(process.execPath, [fileURLToPath(new URL('minion-estimates.mjs', import.meta.url)), '--character-level', '17'], { encoding: 'utf8' })
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('minion-estimates.mjs', import.meta.url)), '--stage', 'early-campaign', '--character-level', '17'], { encoding: 'utf8' })
   assert.match(output, /Common engraving level before bonuses: 5/)
   assert.match(output, /Character level 17.*7.*22/)
+  assert.match(output, /Starting stage assumption: Early campaign \(Lv 7/)
 })

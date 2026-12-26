@@ -696,6 +696,10 @@ export function formatSkillInventory(inventory: SkillGemInventory) {
   const total = skillInventoryTotal(inventory)
   return Number.isFinite(total) ? `${parts.join(' · ')} (${total} total)` : parts.join(' · ')
 }
+export function describeSkillInventory(inventory: SkillGemInventory, characterLevel?: number) {
+  const label = characterLevel === undefined ? 'owned skill gems' : `usable skill gems at character level ${characterLevel}`
+  return `${label} (${formatSkillInventory(inventory)})`
+}
 export function baseSpiritForSkillAtLevel(skill: PlanningCatalog['skills'][number], level: number | null): [number, number] | null {
   const reservation = skill.reservation
   if (reservation.constant) return [...reservation.constant] as [number, number]
@@ -1434,7 +1438,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   if (skillGemsByLevel !== null) {
     const pinnedSkillGems = pinned.filter(g => g.eligible && g.usesSkillGem)
     if (pinnedSkillGems.length && matchSkillInventory(pinnedSkillGems.map(g => g.skill.min_cut_level!), skillGemsByLevel) === null) {
-      diagnostic('pins', 'pinned-skill-gems', `Pinned ${pinnedSkillGems.map(g => g.skill.name).join(', ')} cannot fit in your owned skill gems (${formatSkillInventory(skillGemsByLevel)}). Each distinct Uncut Skill Gem skill or Bind Spectre species needs its own gem at or above its unlock level. Unpin a minion or add skill gems.`)
+      diagnostic('pins', 'pinned-skill-gems', `Pinned ${pinnedSkillGems.map(g => g.skill.name).join(', ')} cannot fit in your ${describeSkillInventory(skillGemsByLevel, characterLevel)}. Each distinct Uncut Skill Gem skill or Bind Spectre species needs its own gem at or above its unlock level. Unpin a minion or add skill gems.`)
     }
   }
   if (spirit.value !== null && pinned.every(g => g.eligible && g.inputs.baseSpirit.value !== null)) {

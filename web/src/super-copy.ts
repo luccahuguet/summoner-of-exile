@@ -290,7 +290,7 @@ function describeSceptreSetup(result: SuperCopyComparison): string {
 function describeProgressionStage(result: SuperCopyComparison): string {
   const { stage, spirit, freeWarriorsFromSceptre, disciplineLevel, gemLevelBonus, uniques } = result.snapshot.resources
   const currentInputs = {
-    effective_level: result.commonGemLevel,
+    effective_level: result.requestedGemLevel,
     gem_level_bonus: gemLevelBonus,
     spirit: spirit.value ?? undefined,
     free_warriors_from_sceptre: freeWarriorsFromSceptre.value ?? undefined,

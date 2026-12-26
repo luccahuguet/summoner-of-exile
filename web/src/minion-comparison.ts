@@ -3,7 +3,7 @@ import { ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceU
 import type { ArmyArmourBreak, ArmyMetricBound, ArmyScenario, ArmyScoreReference, DamageAssumptions, DamageMetric, FreezeCalibration, HitComponent, RankingObjective } from './minion-budget.ts'
 import { createMusterRankingSearch, evaluateMusterCandidate, musterDamageMultiplier } from './minion-muster.ts'
 import type { MusterCandidate } from './minion-muster.ts'
-import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency } from './minion-planning.ts'
+import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, describeSkillInventory, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency } from './minion-planning.ts'
 import { minimumPinnedSkillSpirit, minimumSpiritSkillAssignment, unitFor } from './minion-search.ts'
 import type { MinionAllocation } from './minion-search.ts'
 import type { PlanningJournal, PlanningOverrides, PlanningResearch, PlanningSnapshot } from './minion-planning.ts'
@@ -425,7 +425,7 @@ export function prepareMinionComparison(journal: PlanningJournal, research: Mini
     armourSource: suppliedArmour ? ('supplied' as const) : legacyTarget ? ('legacy default' as const) : resolvedBossPreset ? ('boss preset' as const) : ('table' as const),
     bossPreset: resolvedBossPreset,
   }
-  return { snapshot, assumptions, target, commonGemLevel: gem, gemLevelBonus: overrides.gem_level_bonus ?? 0, metric, objective, case: selectedCase, includeSupportVariants }
+  return { snapshot, assumptions, target, requestedGemLevel: overrides.effective_level, commonGemLevel: gem, gemLevelBonus: overrides.gem_level_bonus ?? 0, metric, objective, case: selectedCase, includeSupportVariants }
 }
 
 function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope: string; code: string; message: string }[]) {
@@ -435,7 +435,7 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
   const active = snapshot.groups.filter(g => g.eligible && g.inputs.summoned.value !== false && (g.skill.grant !== 'ascendancy' || g.inputs.summoned.value === true))
   if (!active.length) {
     if (snapshot.resources.skillGemsByLevel !== null && snapshot.groups.some(g => g.usesSkillGem && !g.eligible && g.inputs.summoned.value !== false)) {
-      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your owned skill gems (${formatSkillInventory(snapshot.resources.skillGemsByLevel)}). Add skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
+      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. Add usable skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
     }
     if (snapshot.eligibleGroups.length) return [{ scope: 'search', code: 'no-enabled-minions', message: 'No minions are enabled in the minion pool. Enable at least one minion to compare lineups.' }]
     return existing.some(d => d.code === 'empty-domain') ? [] : [{ scope: 'search', code: 'empty-domain', message: 'No feasible lineups under the declared inputs and resources.' }]
@@ -444,7 +444,7 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
   if (spirit !== null && snapshot.resources.skillGemsByLevel !== null && snapshot.resources.requiredGroups.length) {
     const pinnedMin = minimumPinnedSkillSpirit(snapshot, snapshot.resources.requiredGroups)
     if (pinnedMin !== null && pinnedMin > spirit) {
-      return [{ scope: 'pins', code: 'pinned-spirit', message: `Pinned minions require at least ${pinnedMin} Spirit at your owned skill gem levels (${formatSkillInventory(snapshot.resources.skillGemsByLevel)}), available Spirit is ${spirit}.` }]
+      return [{ scope: 'pins', code: 'pinned-spirit', message: `Pinned minions require at least ${pinnedMin} Spirit with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. You have ${spirit} Spirit.` }]
     }
   }
   const masterySupport = snapshot.catalog.supports.find(s => s.name === 'Minion Mastery')

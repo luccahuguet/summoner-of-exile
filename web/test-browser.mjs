@@ -1541,7 +1541,7 @@ if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the pub
   const directory = mkdtempSync(join(tmpdir(), 'poe2-browser-'))
   const rendered = Promise.withResolvers()
   let server, browser, exited, apiBuildRequests = 0
-  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true }) })
+  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
   // Module scripts finish before load; report the native DOM without a guessed capture delay.
   server = await serveDist({ check: checkPage, phone: width < 500 && { width, height: 900 }, onReport: rendered.resolve, onApiBuild: () => apiBuildRequests++ })
   const url = `${server.origin}/${width < 500 ? '__phone' : ''}`
@@ -2412,7 +2412,7 @@ if (!hasSmokeUrlFlag) test('a copied share link restores the same inputs, result
   const directory = mkdtempSync(join(tmpdir(), 'poe2-share-'))
   const rendered = Promise.withResolvers()
   let server, browser, exited
-  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true }) })
+  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
   server = await serveDist({ check: checkShareFlow, onReport: rendered.resolve })
   const { origin } = server
   browser = spawn(chrome, ['--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, '--window-size=1280,900', `${origin}/`], { stdio: 'ignore' })
@@ -2589,7 +2589,7 @@ if (!hasSmokeUrlFlag) for (const [width, height] of [[1607, 900], [1280, 900], [
     const directory = mkdtempSync(join(tmpdir(), 'poe2-fast-lineup-'))
     const rendered = Promise.withResolvers()
     let server, browser, exited
-    t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true }) })
+    t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
     server = await serveDist({ check: checkFastLineupFlow, phone: width < 500 && { width, height }, onReport: rendered.resolve })
     const { origin } = server
     const url = `${origin}/${width < 500 ? '__phone' : ''}`

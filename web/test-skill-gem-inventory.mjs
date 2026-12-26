@@ -900,7 +900,12 @@ test('character level filters owned gems before fixed, ranked, and pinned assign
   assert.match(skillGemBudgetSummary(snapshot), /Character level 17.*9.*31.*10.*36/)
   assert.equal(snapshot.groups.find(g => g.id === 'reaver').eligible, false)
   const pins = normalizeMinionPlanning(journal, research, { ...overrides, required_groups: ['sniper', 'arsonist'] })
-  assert.ok(pins.diagnostics.some(d => d.code === 'pinned-skill-gems'))
+  assert.match(pins.diagnostics.find(d => d.code === 'pinned-skill-gems').message, /usable skill gems at character level 17/)
+  const empty = compareMinionOptions(defaultPublicJournal, research, { overrides: {
+    ...overrides, required_groups: [], skill_gems_by_level: { 9: 1 },
+    groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'sniper' }])),
+  } })
+  assert.match(empty.diagnostics.find(d => d.code === 'insufficient-skill-gems').message, /usable skill gems at character level 17 \(0 gems\)/)
   const onlyNine = { effective_level: 1, skill_gems_by_level: { 9: 1 }, required_groups: ['reaver'] }
   const blocked = normalizeMinionPlanning(journal, research, { ...onlyNine, character_level: 17 })
   assert.equal(skillInventoryTotal(blocked.resources.skillGemsByLevel), 0)

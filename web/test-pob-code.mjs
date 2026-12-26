@@ -4,6 +4,7 @@ import { deflateSync, gzipSync, inflateSync } from 'node:zlib'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { compareCustomArmy, compareMinionOptions } from './src/minion-comparison.ts'
 import { defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
+import { publicDefaultInputs } from './src/share-url.ts'
 import {
   buildLineupPobXml,
   decodePobCodeToXml,
@@ -713,4 +714,28 @@ test('PoB export preserves an explicit character level and the capped common gem
   const xml = buildLineupPobXml({ snapshot, allocations: [{ group: 'sniper', count: 1, supports: [] }] })
   assert.match(xml, /<Build .*level="17".*characterLevelAutoMode="false"/)
   assert.match(xml, /<Gem .*Skeletal Sniper.*level="5"/)
+})
+
+test('PoB round trip with a character level preserves ordinary combat levels after the preset bonus resets', async () => {
+  const base = { ...publicDefaultInputs, character_level: 17 }
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, base)
+  const allocations = ['sniper', 'ravenous-swarm'].map(group => ({ group, count: 1, supports: [] }))
+  const code = await exportLineupToPobCode({ snapshot, allocations })
+  const imported = await importPobCode(code, research, base)
+  assert.equal(imported.ok, true)
+  assert.equal(imported.overrides.character_level, 17)
+  assert.equal(imported.overrides.gem_level_bonus, 0)
+  const restored = normalizeMinionPlanning(defaultPublicJournal, research, imported.overrides)
+  for (const { group } of allocations) {
+    assert.equal(restored.groups.find(g => g.id === group).inputs.effectiveLevel.value, 6)
+  }
+  assert.doesNotMatch(imported.warnings.join(' '), /character level/i)
+})
+
+test('PoB import warns when a kept character level blocks a minion without lowering its level', async () => {
+  const code = await exportLineupToPobCode({ allocations: [{ group: 'reaver', count: 1, supports: [], level: 9 }] })
+  const imported = await importPobCode(code, research, { character_level: 17 })
+  assert.equal(imported.ok, true)
+  assert.match(imported.warnings.join(' '), /Skeletal Reaver.*character level 31.*17/)
+  assert.equal(imported.overrides.groups.reaver.effective_level, 9)
 })

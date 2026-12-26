@@ -15,6 +15,7 @@ import { estimateAreaCadence } from './src/cadence-kill-time.ts'
 import { armyCode, rankingObjectiveWeights } from './src/minion-budget.ts'
 import { compareMinionOptions, fitBreakdownLine } from './src/minion-comparison.ts'
 import { defaultPublicJournal } from './src/minion-planning.ts'
+import { publicDefaultInputs } from './src/share-url.ts'
 import { collectTraceSources, traceLineup, traceNumber, traceSections } from './src/minion-trace.ts'
 import { buildSuperCopyMarkdown, defaultAppCommit, REFERENCES_URL } from './src/super-copy.ts'
 import { resolveAppCommit } from './vite.config.ts'
@@ -467,9 +468,10 @@ test('buildSuperCopyMarkdown preserves exact fractional inputs, pack radius sema
 
 test('Super copy explains character level and excluded inventory alongside assignments', () => {
   const result = compareMinionOptions(defaultPublicJournal, research, { overrides: {
-    spirit: 100, character_level: 17, effective_level: 7, skill_gems_by_level: { 5: 1, 9: 1 }, required_groups: ['sniper'], max_support_gems: 0,
+    ...publicDefaultInputs, character_level: 17, skill_gems_by_level: { 5: 1, 9: 1 }, required_groups: ['sniper'], max_support_gems: 0,
   } })
   const md = buildSuperCopyMarkdown({ result, rowIndex: 0 })
   assert.match(md, /Character level 17.*9.*31/)
   assert.match(md, /Lv5 gem/)
+  assert.match(md, /Starting stage assumption\*\*: Early campaign \(Lv 7/)
 })

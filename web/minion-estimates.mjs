@@ -160,7 +160,7 @@ if (constraints) console.log(`Search constraints: ${constraints}.`)
 if (generated.snapshot.resources.stage !== null) {
   const activeStage = generated.snapshot.resources.stage
   const customized = !matchesProgressionStagePreset(activeStage, {
-    effective_level: generated.commonGemLevel,
+    effective_level: generated.requestedGemLevel,
     gem_level_bonus: generated.gemLevelBonus,
     spirit: generated.snapshot.resources.spirit.value ?? undefined,
     free_warriors_from_sceptre: generated.snapshot.resources.freeWarriorsFromSceptre.value ?? undefined,
