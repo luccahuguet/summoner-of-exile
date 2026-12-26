@@ -320,7 +320,7 @@ test('zero Spirit, free minima, finite zero-cost bounds, intervals and unknown S
   const bounded = searchRegularMinions(zero, r.damage_assumptions, { allowedGroups: ['warrior'] })
   assert.equal(bounded.candidates.length, 510, 'Each count 1–255 with or without the available Cold support (free Warrior forced)')
   const zeroNoFree = normalizeMinionPlanning(b, r, { spirit: 0, free_warriors_from_sceptre: 0, groups: { warrior: { base_spirit: [0, 0] } } })
-  assert.equal(searchRegularMinions(zeroNoFree, r.damage_assumptions, { allowedGroups: ['warrior'] }).candidates.length, 511, 'Empty plus each count 1–255 when free Warriors are 0')
+  assert.deepEqual(searchRegularMinions(zeroNoFree, r.damage_assumptions, { allowedGroups: ['warrior'] }).candidates.map(c => c.allocations), [[]], 'Zero reservation cannot supply the missing Warrior grant')
   const interval = normalizeMinionPlanning(b, r, { spirit: 4, groups: { 'frost-mage': { base_spirit: [2, 5] } } })
   assert.ok(evaluateMinionCandidate(interval, r.damage_assumptions, [allocation('frost-mage')]).reasons.includes('Spirit budget'))
   b.character.spirit = null

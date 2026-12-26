@@ -36,6 +36,7 @@ test('support socket constants, validation, provenance and summaries enforce int
 
   const mixed = normalizeMinionPlanning(defaultPublicJournal, research, {
     effective_level: 7,
+    free_warriors_from_sceptre: 2,
     support_sockets: 3,
     max_support_gems: 7,
     require_full_supports: true,
@@ -56,7 +57,7 @@ test('support socket constants, validation, provenance and summaries enforce int
   }
 
   const { snapshot, assumptions } = prepareMinionComparison(defaultPublicJournal, research, {
-    overrides: { spirit: 200, effective_level: 7, support_sockets: 5, groups: { warrior: { support_sockets: 2 } } },
+    overrides: { spirit: 200, effective_level: 7, free_warriors_from_sceptre: 1, support_sockets: 5, groups: { warrior: { support_sockets: 2 } } },
   })
   const warriorOk = evaluateMinionCandidate(snapshot, assumptions, [allocation('warrior', 1, ['Heft', 'Meat Shield I'])]).candidate
   assert.ok(warriorOk)

@@ -51,34 +51,13 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery'],
           },
         ],
-        fitScore: 72.7771,
+        fitScore: 75.4335,
         spiritSpent: 92,
         bossDps: 183.7485,
         packDps: 356.4405,
         bossFirstFreezeSeconds: 6.1497,
         packFirstFreezeSeconds: 1.5851,
         durability: 541.5385,
-      },
-      {
-        allocations: [
-          {
-            group: 'lightning-wraith',
-            count: 1,
-            supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'],
-          },
-          {
-            group: 'warrior',
-            count: 1,
-            supports: ['Brutality II', 'Feeding Frenzy II', 'Heavy Swing', 'Minion Mastery'],
-          },
-        ],
-        fitScore: 61.3317,
-        spiritSpent: 94,
-        bossDps: 137.0354,
-        packDps: 362.2604,
-        bossFirstFreezeSeconds: null,
-        packFirstFreezeSeconds: null,
-        durability: 1145.3846,
       },
       {
         allocations: [
@@ -93,13 +72,29 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery'],
           },
         ],
-        fitScore: 56.5551,
+        fitScore: 59.2605,
         spiritSpent: 90,
         bossDps: 128.8043,
         packDps: 289.0103,
         bossFirstFreezeSeconds: 12.2994,
         packFirstFreezeSeconds: 3.1702,
         durability: 551.5385,
+      },
+      {
+        allocations: [
+          {
+            group: 'lightning-wraith',
+            count: 1,
+            supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'],
+          },
+        ],
+        fitScore: 57.0096,
+        spiritSpent: 71,
+        bossDps: 112.6125,
+        packDps: 337.8375,
+        bossFirstFreezeSeconds: null,
+        packFirstFreezeSeconds: null,
+        durability: 695.3846,
       },
     ],
   },
@@ -121,39 +116,13 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'],
           },
         ],
-        fitScore: 72.8562,
+        fitScore: 74.8239,
         spiritSpent: 172,
         bossDps: 610.6104,
         packDps: 1184.4792,
         bossFirstFreezeSeconds: 4.8967,
         packFirstFreezeSeconds: 1.2622,
         durability: 1443.0769,
-      },
-      {
-        allocations: [
-          {
-            group: 'frost-mage',
-            count: 2,
-            supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'],
-          },
-          {
-            group: 'lightning-wraith',
-            count: 1,
-            supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'],
-          },
-          {
-            group: 'warrior',
-            count: 1,
-            supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Muster'],
-          },
-        ],
-        fitScore: 70.9474,
-        spiritSpent: 179,
-        bossDps: 527.4175,
-        packDps: 1159.3818,
-        bossFirstFreezeSeconds: 8.8296,
-        packFirstFreezeSeconds: 2.2759,
-        durability: 2697.5385,
       },
       {
         allocations: [
@@ -168,13 +137,34 @@ const GOLDEN_SCENARIOS = [
             supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'],
           },
         ],
-        fitScore: 67.0379,
+        fitScore: 69.508,
         spiritSpent: 157,
         bossDps: 492.6888,
         packDps: 1122.0229,
         bossFirstFreezeSeconds: 8.9032,
         packFirstFreezeSeconds: 2.2948,
         durability: 1811.5385,
+      },
+      {
+        allocations: [
+          {
+            group: 'arsonist',
+            count: 1,
+            supports: ['Elemental Armament II', 'Elemental Penetration', 'Feeding Frenzy II', 'Fire Attunement'],
+          },
+          {
+            group: 'frost-mage',
+            count: 3,
+            supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'],
+          },
+        ],
+        fitScore: 67.7908,
+        spiritSpent: 171,
+        bossDps: 520.3198,
+        packDps: 1075.4453,
+        bossFirstFreezeSeconds: 6.529,
+        packFirstFreezeSeconds: 1.6829,
+        durability: 1456.9231,
       },
     ],
   },
@@ -197,37 +187,6 @@ const GOLDEN_SCENARIOS = [
       {
         allocations: [
           {
-            group: 'cleric',
-            count: 1,
-            supports: ['Elemental Army', 'Last Gasp', 'Meat Shield II', 'Minion Mastery'],
-          },
-          {
-            group: 'storm-mage',
-            count: 1,
-            supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery', 'Muster'],
-          },
-          {
-            group: 'vaal-guard',
-            count: 7,
-            supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'],
-          },
-          {
-            group: 'warrior',
-            count: 1,
-            supports: ['Cold Attunement', 'Meat Shield II', 'Minion Mastery', 'Muster'],
-          },
-        ],
-        fitScore: 66.7587,
-        spiritSpent: 300,
-        bossDps: 9506.4752,
-        packDps: 28457.8785,
-        bossFirstFreezeSeconds: 51666.4974,
-        packFirstFreezeSeconds: 25833.2487,
-        durability: 20874.8718,
-      },
-      {
-        allocations: [
-          {
             group: 'storm-mage',
             count: 1,
             supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement', 'Rapid Casting II'],
@@ -238,13 +197,29 @@ const GOLDEN_SCENARIOS = [
             supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'],
           },
         ],
-        fitScore: 65.216,
+        fitScore: 67.2397,
         spiritSpent: 295,
         bossDps: 9485.81,
         packDps: 28457.43,
         bossFirstFreezeSeconds: null,
         packFirstFreezeSeconds: null,
         durability: 16337.6923,
+      },
+      {
+        allocations: [
+          {
+            group: 'vaal-guard',
+            count: 9,
+            supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Minion Mastery'],
+          },
+        ],
+        fitScore: 66.1094,
+        spiritSpent: 288,
+        bossDps: 9138.2664,
+        packDps: 27414.7991,
+        bossFirstFreezeSeconds: null,
+        packFirstFreezeSeconds: null,
+        durability: 18747.6923,
       },
       {
         allocations: [
@@ -264,7 +239,7 @@ const GOLDEN_SCENARIOS = [
             supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'],
           },
         ],
-        fitScore: 63.9321,
+        fitScore: 65.8722,
         spiritSpent: 300,
         bossDps: 9472.2739,
         packDps: 27808.5806,
@@ -294,7 +269,7 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'],
           },
         ],
-        fitScore: 73.0103,
+        fitScore: 75.4314,
         spiritSpent: 172,
         bossDps: 563.4954,
         packDps: 1093.0842,
@@ -315,7 +290,7 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'],
           },
         ],
-        fitScore: 63.6844,
+        fitScore: 66.2545,
         spiritSpent: 171,
         bossDps: 460.5087,
         packDps: 933.4747,
@@ -331,18 +306,18 @@ const GOLDEN_SCENARIOS = [
             supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'],
           },
           {
-            group: 'warrior',
-            count: 2,
-            supports: ['Brutality II', 'Lightning Attunement', 'Meat Shield II', 'Rapid Attacks I'],
+            group: 'sniper',
+            count: 1,
+            supports: ['Brutality II', 'Fire Attunement', 'Multishot II', 'Rapid Attacks I'],
           },
         ],
-        fitScore: 63.4551,
-        spiritSpent: 173,
-        bossDps: 439.1509,
-        packDps: 836.3425,
+        fitScore: 64.3212,
+        spiritSpent: 162,
+        bossDps: 447.1646,
+        packDps: 893.4422,
         bossFirstFreezeSeconds: 7.0749,
         packFirstFreezeSeconds: 1.8236,
-        durability: 3769.1667,
+        durability: 1659.5,
       },
     ],
   },
@@ -354,3 +329,11 @@ for (const scenario of GOLDEN_SCENARIOS) {
     assert.deepEqual(summarizeTop3(result), scenario.expectedTop3)
   })
 }
+
+test('Steady-state Rage reproduces the four golden rankings without paid-only Warriors', () => {
+  for (const { name, options, expectedTop3 } of GOLDEN_SCENARIOS) {
+    const overrides = { ...options.overrides, combat: { rage_mode: 'steady' } }
+    const result = compareMinionOptions(createDefaultPlanningJournal(), research, { ...options, overrides })
+    assert.deepEqual(summarizeTop3(result), expectedTop3, name)
+  }
+})

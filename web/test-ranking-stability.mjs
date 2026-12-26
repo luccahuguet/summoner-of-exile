@@ -76,7 +76,7 @@ test('compositionKey is stable across allocation ordering, zero counts, and supp
 test('effective-input deduplication collapses identical presets without inflating denominator and handles degenerate 1-preset inputs', () => {
   // At Lv 7 with 0% Shock, conservative (Lv 7 Spectres + 0% Shock) matches default identically.
   const noShockPlan = planDistinctPresetCases(journal, research, {
-    overrides: { spirit: 100, effective_level: 7, combat: { shock_uptime: 0 } },
+    overrides: { spirit: 100, free_warriors_from_sceptre: 2, effective_level: 7, combat: { shock_uptime: 0 } },
   })
   assert.equal(noShockPlan.distinctCases.length, 4)
   assert.equal(noShockPlan.distinctCases[0], 'default')
@@ -87,6 +87,7 @@ test('effective-input deduplication collapses identical presets without inflatin
   const ranged75Plan = planDistinctPresetCases(journal, research, {
     overrides: {
       spirit: 100,
+      free_warriors_from_sceptre: 2,
       effective_level: 7,
       combat: { ranged_firing_uptime: 0.75, lightning_firing_uptime: 0.75 },
     },
@@ -98,6 +99,7 @@ test('effective-input deduplication collapses identical presets without inflatin
   const degenerateOptions = {
     overrides: {
       spirit: 100,
+      free_warriors_from_sceptre: 2,
       effective_level: 7,
       combat: {
         shock_uptime: 0,
@@ -124,7 +126,7 @@ test('effective-input deduplication collapses identical presets without inflatin
   // Verify effectivePresetSignature matches across identical presets even when active case is not default.
   const asConservative = planDistinctPresetCases(journal, research, {
     case: 'conservative',
-    overrides: { spirit: 100, effective_level: 7, combat: { shock_uptime: 0 } },
+    overrides: { spirit: 100, free_warriors_from_sceptre: 2, effective_level: 7, combat: { shock_uptime: 0 } },
   })
   assert.equal(asConservative.distinctCases[0], 'conservative', 'Active case always stays the anchor')
   assert.equal(asConservative.distinctCases.length, 4)
@@ -152,11 +154,11 @@ test('S1–S4 empirical near-tie band and rank stability match the passed gate c
   assert.equal(s1Web.summary.rows[0].stability.stabilityLabel, 'Holds #1 across 5/5 presets')
   assert.ok(s1Web.summary.rows.every(r => !r.isNearTie), 'S1 has zero near-ties')
 
-  // S1 Golden baseline (free_warriors_from_sceptre: 0)
+  // Without Warriors at level 7, equal melee uptime duplicates the default.
   const s1Golden = runAllPresets({ objective: 'balanced' })
-  assert.equal(s1Golden.summary.testedPresets, 5)
+  assert.equal(s1Golden.summary.testedPresets, 4)
   assert.equal(s1Golden.summary.rows[0].stability.holdsRank, true)
-  assert.equal(s1Golden.summary.rows[0].stability.stabilityLabel, 'Holds #1 across 5/5 presets')
+  assert.equal(s1Golden.summary.rows[0].stability.stabilityLabel, 'Holds #1 across 4/4 presets')
   assert.ok(s1Golden.summary.rows.every(r => !r.isNearTie), 'S1 golden has zero near-ties')
 
   // S2 Mid Lv 10 / 180 Spirit with Level 4 campaign support inventory (pre-Tier 5 Minion Mastery):
@@ -196,8 +198,7 @@ test('S1–S4 empirical near-tie band and rank stability match the passed gate c
   assert.equal(s2Mastery.summary.rows[0].stability.holdsRank, true)
   assert.equal(s2Mastery.summary.rows[0].stability.stabilityLabel, 'Holds #1 across 5/5 presets')
 
-  // S2 Golden baseline with Level 4 campaign supports: under ramped Rage default, #1 widens its margin past the derived band;
-  // under optional steady-state 30-Rage mode, #2 sits within the derived near-tie band while #3 stays outside.
+  // Without Warriors the S2 runner-up stays outside the near-tie band in both Rage modes.
   const s2Golden = runAllPresets({
     objective: 'balanced',
     overrides: { spirit: 180, effective_level: 10, support_gems_by_level: { 4: 'unlimited' } },
@@ -210,7 +211,7 @@ test('S1–S4 empirical near-tie band and rank stability match the passed gate c
     objective: 'balanced',
     overrides: { spirit: 180, effective_level: 10, support_gems_by_level: { 4: 'unlimited' }, combat: { rage_mode: 'steady' } },
   })
-  assert.equal(s2GoldenSteady.summary.rows[1].isNearTie, true, 'S2 golden #2 sits within derived near-tie band under steady-state Rage')
+  assert.equal(s2GoldenSteady.summary.rows[1].isNearTie, false, 'S2 golden #2 sits outside derived near-tie band under steady-state Rage')
   assert.equal(s2GoldenSteady.summary.rows[2].isNearTie, false, 'S2 golden #3 stays outside near-tie band')
 
   // S3 Endgame Lv 20 / 300 Spirit + opt-in Spectres (#1 drops outside top 10 under conservative)
@@ -228,7 +229,7 @@ test('S1–S4 empirical near-tie band and rank stability match the passed gate c
     },
   })
   assert.equal(s3.summary.testedPresets, 5)
-  assert.ok(s3.summary.nearTieBand > 0 && s3.summary.nearTieBand < 0.15, `S3 derived band ~0.06, got ${s3.summary.nearTieBand}`)
+  assert.ok(s3.summary.nearTieBand > 0 && s3.summary.nearTieBand < 0.15, `S3 derived band ~0.05, got ${s3.summary.nearTieBand}`)
   assert.equal(s3.summary.rows[0].stability.holdsRank, false)
   assert.equal(
     s3.summary.rows[0].stability.stabilityLabel,

@@ -25,6 +25,7 @@ test('the catalog flag excludes Powered Zealot from planning, rankings and the s
   journal.skills.bind_spectre = { unlocked: true, summoned: true, bound_monster: 'Powered Zealot' }
   const overrides = {
     spirit: 120,
+    free_warriors_from_sceptre: 2,
     effective_level: 10,
     require_full_supports: false,
     max_support_gems: 0,

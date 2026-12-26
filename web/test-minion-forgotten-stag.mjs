@@ -466,7 +466,7 @@ test('Forgotten Stag opt-in default leaves share URLs and default rankings untou
 
 test('Hidden Spectres stay out of planning, rankings and sandbox even when enabled and pinned', () => {
   const hiddenGroups = ['powered-zealot', 'forgotten-stag']
-  const overrides = { spirit: 100, effective_level: 7, support_sockets: 2 }
+  const overrides = { spirit: 100, free_warriors_from_sceptre: 2, effective_level: 7, support_sockets: 2 }
   const fresh = normalizeMinionPlanning(journal, publicResearch, overrides)
   assert.ok(fresh.groups.every(group => !hiddenGroups.includes(group.id)))
 
@@ -479,7 +479,7 @@ test('Hidden Spectres stay out of planning, rankings and sandbox even when enabl
   assert.ok(result.rows.every(row => row.candidate.allocations.every(allocation => !hiddenGroups.includes(allocation.group))))
   const staleRows = hiddenGroups.map(group => ({ group, count: 1, supports: [] }))
   assert.equal(compareCustomArmy(result, staleRows).status, 'empty')
-  const warrior = { group: 'warrior', count: 1, supports: [] }
+  const warrior = { group: 'warrior', count: 2, supports: [] }
   assert.deepEqual(compareCustomArmy(result, [warrior, ...staleRows]), compareCustomArmy(result, [warrior]))
 })
 

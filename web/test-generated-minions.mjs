@@ -1974,7 +1974,7 @@ test('each combination copies only essential lineup information with independent
 })
 
 test('per-minion attribution stays inside expanded lineup cards and agrees across worker, Copy and CLI', async t => {
-  const planning = { spirit: 90, effective_level: 14, bones_of_ullr_efficiency_percent: 0, attributes: { strength: 50, dexterity: 50, intelligence: 80 }, combat: { shock_uptime: .5 },
+  const planning = { free_warriors_from_sceptre: 2, spirit: 90, effective_level: 14, bones_of_ullr_efficiency_percent: 0, attributes: { strength: 50, dexterity: 50, intelligence: 80 }, combat: { shock_uptime: .5 },
     groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ['frost-mage', 'lightning-wraith', 'warrior', 'cleric', 'hound'].includes(s.id) }])) }
   const options = { overrides: planning }
   const response = await runWorker({ journal: defaultPublicJournal, research, options })
@@ -2889,6 +2889,11 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   assert.equal(sceptreRadio(view, 'rattling').props.checked, false)
   assert.ok(view.control('discipline-aura'), 'Stoic Sceptre reveals Discipline aura checkbox')
   assert.equal(view.control('discipline-aura').props.checked, false, 'Discipline defaults OFF when switching to Stoic')
+  assertAbsent(view.control('warrior-presence'))
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
+  assert.equal(view.control('warrior-presence').props.disabled, true)
+  assert.match(text(view.nodes().find(n => n.props?.id === 'warrior-requirements')), /sceptre that grants Skeletal Warrior/)
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: false } })
   assertAbsent(view.control('discipline-level'), 'Discipline level input stays hidden while Discipline is unchecked')
   assert.match(text(sceptreGroup()), /Discipline reserves 0 Spirit natively/)
   assert.equal(sidebarSpiritNote(), 'Stoic Sceptre (Discipline off)')
@@ -2916,6 +2921,7 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   assert.ok(withDisc5.result, withDisc5.error)
   assert.equal(withDisc5.result.snapshot.resources.disciplineLevel, 5)
   assert.equal(withDisc5.result.snapshot.resources.extraShield, 41)
+  assert.ok(withDisc5.result.rows.every(row => row.candidate.allocations.every(a => a.group !== 'warrior')))
   workers.at(-1).onmessage({ data: withDisc5 })
   const discDetails = view.nodes().filter(n => n.props?.class === 'discipline-detail')
   assert.ok(discDetails.length > 0, 'Ranked cards display Discipline aura detail')
@@ -3302,7 +3308,7 @@ test('collapsible Step 1/2 cards, one-line summaries, path-of-summoner localStor
   view.control('support-sockets').props.onChange({ currentTarget: { value: '5' } })
   view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
   view.control('hound-presence').props.onChange({ currentTarget: { checked: true } })
-  assert.equal(summaryText('step2'), 'Gem level 10 (+2) · 5 sockets · 8 minions enabled')
+  assert.equal(summaryText('step2'), 'Gem level 10 (+2) · 5 sockets · 7 minions enabled')
   // Compare stays manual and never auto-saves inputs.
   view.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: '' } })
   assert.equal(items.has(savedInputsKey), false, 'Compare never auto-saves inputs')
@@ -3973,7 +3979,7 @@ test('MinionPool cost badges update live in the draft and breakpoints stay insid
   assert.equal(badge('frost-mage'), '46 Spirit · max 2')
   assert.equal(badge('sniper'), '35 Spirit · max 2')
   selectSceptreOption(view, 'other')
-  assert.equal(badge('warrior'), '23 Spirit · max 4')
+  assertAbsent(view.control('warrior-presence'), 'No Warrior cost badge without the grant')
   selectSceptreOption(view, 'rattling')
   view.control('ascendancy-class').props.onChange({ currentTarget: { value: 'infernalist' } })
   assert.equal(badge('warrior'), '2 free + 23 Spirit · max 6')
@@ -5888,8 +5894,8 @@ test('MinionPool Enable all and Disable all respect eligibility, Companion limit
   const disableBtn = () => view.control('minion-pool-disable-all')
   const poolNode = () => view.nodes().find(n => n.type === 'details' && n.props?.['aria-labelledby'] === 'minion-pool-title')
   const allSkills = research.planning_catalog.skills.filter(s => !s.disabled_reason)
-  const level7Eligible = allSkills.filter(s => s.min_cut_level === null || s.min_cut_level <= 7).map(s => s.id)
-  const level7Locked = allSkills.filter(s => s.min_cut_level !== null && s.min_cut_level > 7).map(s => s.id)
+  const level7Eligible = allSkills.filter(s => s.id !== 'warrior' && (s.min_cut_level === null || s.min_cut_level <= 7)).map(s => s.id)
+  const level7Locked = allSkills.filter(s => !level7Eligible.includes(s.id)).map(s => s.id)
 
   // Initial level 7 neutral state (non-Infernalist): Hound is locked while opt-in level-7 skills remain unchecked, so Enable all starts enabled.
   assert.equal(enableBtn().props.type, 'button')
@@ -6294,8 +6300,7 @@ test('issue-link helpers validate GitHub issue URLs, default to REPO_URL, and ke
   ]))
   const bigOverrides = {
     spirit: 1200,
-    free_warriors_from_sceptre: 0,
-    discipline_level: 20,
+    free_warriors_from_sceptre: 2,
     sceptre_mods: {
       ally_damage_percent: 120,
       ally_attack_speed_percent: 30,
@@ -6842,7 +6847,7 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
   selectSceptreOption(view, 'other')
   view.control('gem-level-bonus').props.onInput(inputEvent('2'))
   view.control('skill-level-1-remove').props.onClick()
-  view.control('skill-level-3').props.onInput(inputEvent('2'))
+  view.control('skill-level-5').props.onInput(inputEvent('2'))
   assert.deepEqual(view.nodes().filter(n => n.props?.['data-skill-level'] !== undefined).map(n => n.props['data-skill-level']), [2, 3, 4, 5])
 
   pobInput().props.onInput({ currentTarget: { value: fixtureCode } })
@@ -6864,8 +6869,8 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
     [1, 2, 3, 4, 5],
     'PoB import restores hidden default Lv 1 row',
   )
-  assert.equal(valueOf(view.control('skill-level-3')), 2, 'PoB import preserves configured skill inventory count')
-  assert.deepEqual(workers.at(-1).request.options.overrides.skill_gems_by_level, { 3: 2 })
+  assert.equal(valueOf(view.control('skill-level-5')), 2, 'PoB import preserves configured skill inventory count')
+  assert.deepEqual(workers.at(-1).request.options.overrides.skill_gems_by_level, { 5: 2 })
 
   // Import report shows applied summary, Count note and ignored items clearly.
   const reportText = text(node(n => n.props?.class === 'pob-import-report'))
@@ -6888,7 +6893,7 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
   const worker = workers.at(-1)
   const subsetGroups = Object.fromEntries(research.planning_catalog.skills.map(s => [
     s.id,
-    { ...(worker.request.options.overrides.groups?.[s.id] ?? {}), summoned: s.id === 'frost-mage' || s.id === 'warrior' },
+    { ...(worker.request.options.overrides.groups?.[s.id] ?? {}), summoned: s.id === 'frost-mage' || s.id === 'sniper' },
   ]))
   const fastResult = compareMinionOptions(worker.request.journal, worker.request.research, {
     ...worker.request.options,
@@ -6981,11 +6986,11 @@ test('pos-r5um: require_full_supports defaults OFF, warns when limit < sockets, 
   assert.equal(requests.length, requestsBeforeFix + 1)
   assert.equal(requests.at(-1).options.overrides.require_full_supports, false)
   const fixed = respond()
-  assert.equal(fixed.rows.length, 6, 'Ranks only the 6 real nonempty lineups with no empty card')
+  assert.equal(fixed.rows.length, 2, 'Only Snipers are available without a Warrior sceptre')
   assert.ok(fixed.rows.every(row => row.candidate.allocations.length > 0))
   assert.deepEqual(fixed.rows[0].candidate.allocations, [{ group: 'sniper', count: 2, supports: ['Minion Mastery'] }])
-  assert.deepEqual(fixed.rows[1].candidate.allocations, [{ group: 'warrior', count: 3, supports: ['Minion Mastery'] }])
-  assert.equal(view.nodes().filter(n => n.props?.class?.includes('army-card')).length, 6)
+  assert.equal(fixed.rows[1].candidate.allocations[0].group, 'sniper')
+  assert.equal(view.nodes().filter(n => n.props?.class?.includes('army-card')).length, 2)
 
   // Explicit saved require_full_supports: true keeps its value across reload, and Reset returns it to OFF.
   view.control('require-full-supports').props.onChange({ currentTarget: { checked: true } })

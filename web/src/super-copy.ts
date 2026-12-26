@@ -280,20 +280,11 @@ function renderTraceSections(
 }
 
 function describeSceptreSetup(result: SuperCopyComparison): string {
-  const { freeWarriorsFromSceptre, disciplineLevel, extraShield } = result.snapshot.resources
-  const freeWarriors = freeWarriorsFromSceptre.value ?? 0
-  const parts: string[] = []
-  if (freeWarriors > 0) {
-    parts.push(`Rattling Sceptre (${freeWarriors} free Skeletal ${freeWarriors === 1 ? 'Warrior' : 'Warriors'})`)
-  } else if (disciplineLevel !== null) {
-    parts.push(`Stoic Sceptre (Discipline Lv ${disciplineLevel}, +${wholeFormat.format(extraShield)} ES, 0 Spirit)`)
-  } else {
-    parts.push('Other / no sceptre (0 free Warriors, Discipline off)')
-  }
-  if (freeWarriors > 0 && disciplineLevel !== null) {
-    parts.push(`Discipline Lv ${disciplineLevel} (+${wholeFormat.format(extraShield)} ES, 0 Spirit)`)
-  }
-  return parts.join(' · ')
+  const { disciplineLevel, extraShield } = result.snapshot.resources
+  const freeWarriors = result.snapshot.groups.find(g => g.id === 'warrior')?.freeCount ?? 0
+  if (freeWarriors > 0) return `Rattling Sceptre (${freeWarriors} free Skeletal ${freeWarriors === 1 ? 'Warrior' : 'Warriors'})`
+  if (disciplineLevel !== null) return `Stoic Sceptre (Discipline Lv ${disciplineLevel}, +${wholeFormat.format(extraShield)} ES, 0 Spirit)`
+  return 'Other / no sceptre (0 free Warriors, Discipline off)'
 }
 
 function describeProgressionStage(result: SuperCopyComparison): string {

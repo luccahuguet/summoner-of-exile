@@ -19,7 +19,7 @@ export function benchmarkOptions(name, research) {
     const groups = Object.fromEntries(research.planning_catalog.skills.map(skill => [skill.id, { summoned: !optInAfterBaseline.includes(skill.id) && (skill.id !== 'hound' || ['level20-wolf-hound', 'level20-hound'].includes(name)) && (skill.id !== 'wolf-pack' || !['level20-no-wolf', 'level20-hound'].includes(name)) }]))
     groups.warrior.effective_level = name === 'level20-wolf-warrior7' ? 7 : 20
     return { metric: 'averageDps', case: 'default', includeSupportVariants: false,
-      overrides: { spirit: 500, effective_level: 20, gem_level_bonus: 0, quality: 20, bones_of_ullr_efficiency_percent: 0, target: { level: 85 }, groups },
+      overrides: { spirit: 500, free_warriors_from_sceptre: 2, effective_level: 20, gem_level_bonus: 0, quality: 20, bones_of_ullr_efficiency_percent: 0, target: { level: 85 }, groups },
     }
   }
   const groups = { hound: { summoned: name === 'hound' } }
@@ -27,7 +27,7 @@ export function benchmarkOptions(name, research) {
   const selected = name === 'empty' ? [] : ['bounded', 'warrior-mage'].includes(name) ? ['warrior', 'frost-mage'] : name === 'warrior-mage-lightning' ? ['warrior', 'frost-mage', 'lightning-wraith'] : null
   if (selected) for (const skill of research.planning_catalog.skills) groups[skill.id] = { summoned: selected.includes(skill.id) }
   const spirit = ['empty', 'zero-spirit'].includes(name) ? 0 : name === 'bounded' ? 40 : name === 'large' ? 500 : name.startsWith('warrior-mage') ? 100 : 344
-  return { metric: 'averageDps', case: 'default', includeSupportVariants: name === 'variants', overrides: { spirit, effective_level: 10, quality: 20, groups } }
+  return { metric: 'averageDps', case: 'default', includeSupportVariants: name === 'variants', overrides: { spirit, free_warriors_from_sceptre: 2, effective_level: 10, quality: 20, groups } }
 }
 
 export function benchmarkAnswer(result) {

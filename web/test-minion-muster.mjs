@@ -323,17 +323,17 @@ test('1.0.0 Muster rejects non-Undead recipients, accepts Bind Spectre Wraiths, 
 })
 
 test('a regular boss-damage loser becomes the Muster winner through complete composition search', () => {
-  const f = fixture(['warrior', 'frost-mage'], ['Muster'])
+  const f = fixture(['sniper', 'frost-mage'], ['Muster'])
   f.b.character.spirit = 40
-  f.b.current_minions.free_warriors_from_sceptre = 0
-  f.r.planning_catalog.skills.find(g => g.id === 'warrior').max_count = 1
+  f.overrides.groups.sniper.presence = { present: 0.1, acting: 0.1 }
+  f.r.planning_catalog.skills.find(g => g.id === 'sniper').max_count = 1
   f.r.planning_catalog.skills.find(g => g.id === 'frost-mage').max_count = 20
   const s = f.normalize()
   const best = rows => rows.reduce((a, b) => a.metrics.damage.singleTarget > b.metrics.damage.singleTarget ? a : b)
   const regular = best(searchRegularMinions(s, f.r.damage_assumptions).candidates)
   const winner = best(searchMusterMinions(s, f.r.damage_assumptions).candidates)
   assert.deepEqual(regular.allocations, [row('frost-mage', 20)])
-  assert.deepEqual(winner.allocations, [row('frost-mage', 19, ['Muster']), row('warrior', 1, ['Muster'])])
+  assert.deepEqual(winner.allocations, [row('frost-mage', 19, ['Muster']), row('sniper', 1, ['Muster'])])
   const before = evaluateMinionCandidate(s, f.r.damage_assumptions, winner.allocations.map(a => ({ ...a, supports: [] }))).candidate
   assert.ok(before.metrics.damage.singleTarget < regular.metrics.damage.singleTarget)
   assert.ok(winner.metrics.damage.singleTarget > regular.metrics.damage.singleTarget * 1.07)

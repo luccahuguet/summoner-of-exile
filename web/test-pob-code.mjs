@@ -547,6 +547,20 @@ test('importPobCode combines duplicate minion groups, skips count=0 gems and rea
   assert.ok(imported.ignored.some(i => i.includes('Skeletal Sniper (Count 0)')))
 })
 
+test('PoB Count cannot grant Warriors when the selected equipment rules them out', async () => {
+  const code = await exportLineupToPobCode({
+    spirit: 100, commonLevel: 7, quality: 0,
+    allocations: [{ group: 'warrior', count: 3, level: 7, quality: 0, supports: [] }],
+  })
+  for (const base of [{ free_warriors_from_sceptre: 0 }, { discipline_level: 5 }, { uniques: ['chober-chaber'] }]) {
+    const imported = await importPobCode(code, research, base)
+    assert.equal(imported.ok, true)
+    assert.deepEqual(imported.sandboxRows, [])
+    assert.deepEqual(imported.minions, [])
+    assert.match(imported.warnings.join(' '), /sceptre that grants Skeletal Warrior/)
+  }
+})
+
 test('Rapid Attacks I PoB2 export, alias import, and unmodeled Rapid Attacks II rejection', async () => {
   const code = await exportLineupToPobCode({
     spirit: 100,

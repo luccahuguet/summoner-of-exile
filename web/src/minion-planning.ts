@@ -342,7 +342,7 @@ export interface PlanningOverrides {
   sceptre_mods?: SceptreMods
   ascendancy?: AscendancyOverrides
   map_mods?: MapModifiers
-  uniques?: string[] // Preset provenance metadata only. Picking a unique fills editable inputs above; calculateArmy never double-counts uniques.
+  uniques?: string[] // Unique presets fill editable stats. Hand conflicts also rule out a Warrior sceptre.
   support_sockets?: number
   max_support_gems?: number
   support_gems_by_level?: SupportGemsByLevel
@@ -432,6 +432,7 @@ export function reservationSummary(snapshot: PlanningSnapshot) {
   })
 }
 export function reservationGroupSummary(snapshot: PlanningSnapshot, group: PlanningSnapshot['groups'][number], skillGemLevel?: number, supports?: readonly string[]) {
+  if (group.skill.grant === 'sceptre' && !group.grantAvailable) return `${group.skill.name}: requires ${group.missing.join(' and ')}`
   const efficiency = reservationEfficiency(group.skill, snapshot.resources.reservationModifiers)
   const base = baseSpiritForSkillGem(group, skillGemLevel, snapshot.resources.gemLevelBonus, supports)
   const cost = base && calculateArmy([{ name: group.skill.name, count: 1, base_spirit: base, role: 'Reservation summary' }], efficiency)
@@ -1123,6 +1124,12 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
 export function journalDamageAssumptions(journal: PlanningJournal, assumptions: DamageAssumptions): DamageAssumptions {
   return { ...assumptions, frost_mage_quality: journal.current_minions.skeletal_frost_mages.quality ?? 0, bind_spectre_quality: journal.skills.bind_spectre.quality ?? 0 }
 }
+
+// A zero count selects Other or Stoic. Positive custom counts are legacy grant assumptions.
+export function hasWarriorSceptre(freeCount: number, disciplineLevel: number | undefined, uniques: readonly UniqueItemId[]) {
+  return freeCount > 0 && disciplineLevel === undefined && !findUniqueSceptreConflict(uniques)
+}
+
 export function normalizeMinionPlanning(journal: PlanningJournal, research: PlanningResearch, overrides: PlanningOverrides = {}) {
   const catalog = research.planning_catalog
   validatePlanningCatalog(catalog)
@@ -1261,7 +1268,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   const stage: ProgressionStage | null = normalizeProgressionStage(overrides.stage)
   const uniques: UniqueItemId[] = normalizeUniqueIds(overrides.uniques)
   if (disciplineLevel !== null && freeWarriorsFromSceptre.value !== null && freeWarriorsFromSceptre.value > 0) {
-    diagnostic('sceptre', 'sceptre-overlap', 'Discipline aura (Stoic Sceptre) and free sceptre Warriors (Rattling Sceptre) are both active. In one weapon set, a single sceptre grants only one of them.')
+    diagnostic('sceptre', 'sceptre-overlap', 'Stoic Sceptre grants Discipline instead of Skeletal Warrior. The saved free Warrior count is ignored.')
   }
   const groups = catalog.skills.filter(skill => !skill.disabled_reason).map(skill => {
     keys(overrides.groups?.[skill.id], ['base_level', 'effective_level', 'quality', 'unlocked', 'summoned', 'support_sockets', 'base_spirit', 'presence'], `group ${skill.id}`)
@@ -1352,7 +1359,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     const applicableEfficiency = reservationEfficiency(skill, reservationModifiers)
     if (baseSpirit.value) calculateArmy([{ name: skill.name, count: 1, base_spirit: baseSpirit.value, role: 'Reservation validation' }], applicableEfficiency)
     const grantAvailable = skill.grant === 'sceptre'
-      ? observation.base_level != null
+      ? observation.base_level != null && hasWarriorSceptre(freeWarriorsFromSceptre.value!, overrides.discipline_level, uniques)
       : skill.grant === 'ascendancy' && (
         change.unlocked === true
         || (change.unlocked !== false && (observation.unlocked === true || (skill.id === 'hound' && ascendancy?.class === 'infernalist')))
@@ -1365,6 +1372,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
         missing.push(`common gem level ${skill.min_cut_level} to engrave ${skill.gem} (current: ${commonGemLevel})`)
       }
     }
+    if (skill.grant === 'sceptre' && !grantAvailable) missing.push('a sceptre that grants Skeletal Warrior')
     if (skill.grant === 'ascendancy' && !grantAvailable) missing.push('ascendancy grant')
     if (skill.model_levels === null || Object.values(skill.coverage).some(c => c === 'unscored')) missing.push('ordinary attack/pool model')
     if (level === null) missing.push('effective level')
@@ -1398,7 +1406,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
       diagnostic('pins', 'pinned-skill-gems', `Pinned ${pinnedSkillGems.map(g => g.skill.name).join(', ')} cannot fit in your owned skill gems (${formatSkillInventory(skillGemsByLevel)}). Each distinct Uncut Skill Gem skill or Bind Spectre species needs its own gem at or above its unlock level. Unpin a minion or add skill gems.`)
     }
   }
-  if (spirit.value !== null && pinned.every(g => g.inputs.baseSpirit.value !== null)) {
+  if (spirit.value !== null && pinned.every(g => g.eligible && g.inputs.baseSpirit.value !== null)) {
     const masterySupport = catalog.supports.find(s => s.name === 'Minion Mastery')
     const masteryAllowed = masterySupport !== undefined && !excludedSupports.includes('Minion Mastery')
     const maxMasteryByGems = !masteryAllowed ? 0

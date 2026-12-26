@@ -2023,7 +2023,7 @@ if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the pub
   assert.deepEqual(impossibleFullSupports.afterFix, {
     checked: false,
     warnings: 0,
-    cardCount: 6,
+    cardCount: 2,
     firstCard: impossibleFullSupports.afterFix.firstCard,
     hasEmptyCard: false,
     pageOverflow: 0,

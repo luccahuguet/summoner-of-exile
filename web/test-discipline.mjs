@@ -55,7 +55,7 @@ test('normalizeMinionPlanning validates discipline_level, keeps 0 native Spirit,
   assert.equal(stoicLv5.resources.extraShield, 41, 'Lv 5 Discipline grants +41 Total ES even with +4 Minion skill levels')
   assert.equal(stoicLv5.diagnostics.some(d => d.code === 'sceptre-overlap'), false)
 
-  // Both Rattling free Warriors and Stoic Discipline active emits a non-blocking diagnostic.
+  // A legacy overlap keeps Discipline and reports the inactive Warrior count.
   const overlap = normalizeMinionPlanning(defaultPublicJournal, research, {
     spirit: 100,
     free_warriors_from_sceptre: 2,
@@ -63,6 +63,7 @@ test('normalizeMinionPlanning validates discipline_level, keeps 0 native Spirit,
     effective_level: 7,
   })
   assert.equal(overlap.resources.extraShield, 62)
+  assert.equal(overlap.groups.find(g => g.id === 'warrior').eligible, false)
   assert.ok(overlap.diagnostics.some(d => d.scope === 'sceptre' && d.code === 'sceptre-overlap'))
 
   for (const invalid of [0, -2, 21, 5.5, NaN]) {
@@ -324,10 +325,12 @@ test('CLI minion-estimates.mjs reports Discipline Lv N (+X ES, 0 Spirit) when ac
       support_sockets: 2,
       groups: Object.fromEntries(research.planning_catalog.skills.map(s => [
         s.id,
-        { summoned: s.id === 'sniper' || s.id === 'frost-mage' },
+        { summoned: ['sniper', 'frost-mage', 'warrior'].includes(s.id) },
       ])),
     }))
     const output = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', planPath], { encoding: 'utf8' })
+    assert.match(output, /sceptre that grants Skeletal Warrior/)
+    assert.doesNotMatch(output, /[0-9]+ Skeletal Warrior|warrior action timing/)
     assert.match(output, /Discipline Lv 5 \(\+41 ES, 0 Spirit\)/)
   } finally {
     rmSync(dir, { recursive: true, force: true })

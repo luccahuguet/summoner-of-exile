@@ -436,7 +436,7 @@ const isGroupIncluded = (group: PlanningSnapshot['groups'][number]) =>
 const canUnlockAscendancy = (group: PlanningSnapshot['groups'][number]) =>
   group.skill.grant === 'ascendancy' && group.missing.length === 1 && group.missing[0] === 'ascendancy grant'
 const canShowLevelControl = (group: PlanningSnapshot['groups'][number]) =>
-  group.eligible || !group.missing.some(reason => reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ascendancy grant' || reason === 'ordinary attack/pool model')
+  (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
 function PoolLevelControl(props: {
   id: string
   label: string
@@ -2135,7 +2135,7 @@ export default function GeneratedMinions(props: {
       } else {
         setDraft(previous => {
           const { discipline_level: _disc, ...rest } = previous
-          return rest
+          return { ...rest, free_warriors_from_sceptre: 0 }
         })
       }
     })
@@ -2859,14 +2859,14 @@ export default function GeneratedMinions(props: {
     const next = checked ? (existing.includes(nodeId) ? existing : [...existing, nodeId]) : existing.filter(id => id !== nodeId)
     setReservation({ passives: next })
   }
+  const warriorEnabled = () => draft().groups?.warrior?.summoned !== false && !activeUniqueSceptreConflict() && !disciplineActive()
   const step1Summary = createMemo(() => {
     const inputs = currentInputs()
     const parts: string[] = []
     const spirit = inputs.spirit
     parts.push(typeof spirit === 'number' && Number.isFinite(spirit) && spirit >= 0 ? `${number.format(spirit)} Spirit` : 'Spirit unset')
-    const warriorEnabled = draft().groups?.warrior?.summoned !== false
     const freeWarriors = inputs.free_warriors_from_sceptre
-    if (warriorEnabled && typeof freeWarriors === 'number' && Number.isFinite(freeWarriors) && freeWarriors > 0) {
+    if (warriorEnabled() && typeof freeWarriors === 'number' && Number.isFinite(freeWarriors) && freeWarriors > 0) {
       parts.push(`${number.format(freeWarriors)} free ${freeWarriors === 1 ? 'Warrior' : 'Warriors'}`)
     }
     const disc = inputs.discipline_level
@@ -2913,24 +2913,18 @@ export default function GeneratedMinions(props: {
     const spirit = inputs.spirit
     const validSpirit = typeof spirit === 'number' && Number.isFinite(spirit) && spirit >= 0
     const spiritText = validSpirit ? `${number.format(spirit)} Spirit` : 'Spirit unset'
-    const warriorEnabled = draft().groups?.warrior?.summoned !== false
     const count = inputs.free_warriors_from_sceptre
     const disc = inputs.discipline_level
     const discText = isValidDisciplineLevel(disc) ? `Discipline Lv ${disc} (+${number.format(disciplineExtraShield(disc))} ES)` : ''
     let freeText = ''
     if (validSpirit) {
       if (discText) {
-        if (warriorEnabled && typeof count === 'number' && Number.isFinite(count) && count > 0) {
-          const warriorNote = count === 2 ? 'Rattling Sceptre (2 free Warriors)' : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
-          freeText = `${warriorNote} · ${discText}`
-        } else {
-          freeText = `Stoic Sceptre · ${discText}`
-        }
+        freeText = `Stoic Sceptre · ${discText}`
       } else if (sceptreType() === 'stoic' && count === 0) {
         freeText = disciplineActive()
           ? (disc === undefined ? 'Stoic Sceptre · Discipline level unset' : 'Stoic Sceptre · Invalid Discipline level')
           : 'Stoic Sceptre (Discipline off)'
-      } else if (warriorEnabled && typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+      } else if (warriorEnabled() && typeof count === 'number' && Number.isFinite(count) && count >= 0) {
         freeText = count === 2
           ? 'Rattling Sceptre (2 free Warriors)'
           : count === 0
@@ -4338,11 +4332,11 @@ export default function GeneratedMinions(props: {
                         </Show>
                       </div>
                     </Show>
-                    <p class="sceptre-note">Discipline reserves 0 Spirit natively (persistent supports like Clarity or Vitality are unmodeled), applies to minions assumed in your Presence, and is not raised by + Minion skill levels.</p>
+                    <p class="sceptre-note">Stoic Sceptre grants no Skeletal Warriors. Discipline reserves 0 Spirit natively (persistent supports like Clarity or Vitality are unmodeled), applies to minions assumed in your Presence, and is not raised by + Minion skill levels.</p>
                   </div>
                 </Show>
                 <Show when={sceptreType() === 'other'}>
-                  <p class="sceptre-note">No free Skeletal Warriors and no Discipline aura.</p>
+                  <p class="sceptre-note">Free and paid Skeletal Warriors require a sceptre that grants Skeletal Warrior. Discipline requires a Stoic Sceptre.</p>
                 </Show>
                 <Show when={isCustomFreeWarriors()}>
                   <div class="sceptre-custom-count" role="status">
