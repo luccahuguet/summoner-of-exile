@@ -1871,9 +1871,9 @@ if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the pub
     assert.equal(submitted, 0, 'Invalid inputs cannot apply')
     assert.equal(saved, null, 'Invalid inputs cannot save')
   }
-  assert.equal(level20.pool.length, 18)
+  assert.equal(level20.pool.length, 19)
   assert.equal(level20.viewport, width, 'The browser uses the requested desktop or phone width')
-  assert.ok(level20.pool.every(input => !input.disabled), 'All eighteen visible non-Infernalist profiles remain eligible at effective level 20 (Infernal Hound stays locked)')
+  assert.ok(level20.pool.every(input => !input.disabled), 'All nineteen visible non-Infernalist profiles remain eligible at effective level 20 (Infernal Hound stays locked)')
   assert.equal(level20.overflow, 0, 'The expanded minion pool fits the viewport')
   assert.ok(level20.badges.length >= 10, 'Every visible eligible minion shows a live cost badge')
   for (const badge of level20.badges) {
