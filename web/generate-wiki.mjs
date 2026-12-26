@@ -315,6 +315,9 @@ const SKILL_REFERENCE_ANCHORS = {
     { anchor: 'faridun-impaler-spectre-pos-t2062-checked-2026-12-12', label: 'Faridun Impaler Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
+  'drowned-crawler': [
+    { anchor: 'drowned-crawler-spectre-pos-5s5p74-checked-2026-12-26', label: 'Drowned Crawler Spectre gate' },
+  ],
   'forgotten-stag': [
     { anchor: 'forgotten-stag-spectre-pos-5s5p71-checked-2026-12-16', label: 'Forgotten Stag Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
@@ -581,7 +584,9 @@ function buildSpiritSummary(skill, patch) {
       spiritConfidence = evidence?.confidence ?? 'medium'
       spiritNote = evidence?.note ?? 'Default Spirit from creator observation (base vs build-reduced unknown). Editable under Custom base Spirit.'
     } else {
-      provenanceLabel = 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
+      provenanceLabel = source === 'player_10_spectres'
+        ? 'Spectre · 1.0 estimate · Player-reported Spirit'
+        : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
       spiritConfidence = evidence?.confidence ?? 'low'
       spiritNote = evidence?.note ?? 'Default Spirit uses pre-1.0 export formula. Editable under Custom base Spirit.'
     }
@@ -868,7 +873,9 @@ function buildSourcesForSkill(skill, catalog, rawMinions, validRefSlugs) {
     addSource(
       skill.reservation.source === 'ghazzy_10_spectres'
         ? 'GhazzyTV 1.0 Bind Spectre Spirit testing video (2026-12-13)'
-        : `Spirit reservation source (${skill.reservation.source})`,
+        : skill.reservation.source === 'player_10_spectres'
+          ? 'In-game base Spirit report (December 2026)'
+          : `Spirit reservation source (${skill.reservation.source})`,
       fileUrls[skill.reservation.source],
       skill.reservation.evidence?.patch ?? patch,
       skill.reservation.evidence?.confidence ?? 'high',
@@ -1976,6 +1983,7 @@ export function buildWikiModel({
     spectreSkillCount: spectreMinions.length,
     nonSpectreSkillCount: nonSpectreMinions.length,
     creatorObservedSpectres,
+    playerObservedSpectres: spectreMinions.filter(entry => entry.spirit.source === 'player_10_spectres'),
     minSupportSockets: supportSocketRange[0],
     maxSupportSockets: supportSocketRange[1],
     defaultSupportSockets,
@@ -2222,6 +2230,7 @@ function renderGuidePage(model, siteUrl) {
   const grantedMinionNames = formatList(g.grantedMinions.map(entry => entry.name))
   const companionNames = formatList(g.companionMinions.map(entry => entry.name))
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
+  const playerSpectreNames = formatList(g.playerObservedSpectres.map(entry => entry.name))
   const bonesText = g.bonesOfUllr
     ? `Bones of Ullr (${g.bonesOfUllr.rolledRangeText.replace(/^\(([^)]+)\)/, '$1')})`
     : 'Bones of Ullr'
@@ -2399,7 +2408,7 @@ function renderGuidePage(model, siteUrl) {
             <p class="wiki-eyebrow">Editable calculator assumptions</p>
             <h3>Editable estimates and unmodeled boundaries</h3>
             <ul class="wiki-list">
-              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
+              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, ${escapeHtml(playerSpectreNames)} from a player report, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
               <li>Step 0 stage presets are editable starting setups only with zero hidden bonuses.</li>
               <li>Power level kill-time (${formatNum(g.defaultRareKillThresholdSeconds)} s) and hold-time (${formatNum(g.defaultHoldThresholdSeconds)} s) targets, combat uptime sliders, and sensitivity bands are modeling tools rather than confirmed survivability verdicts.</li>
               <li>Command skills, player defences, minion resistances, boss skills and phases, aggro, body-blocking, and unmodeled ascendancies stay explicitly outside scored numbers.</li>
@@ -2455,7 +2464,8 @@ function renderDevelopersPage(model, siteUrl) {
     return `${a.count} × ${entry.name}`
   })
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
-  const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length
+  const playerSpectreNames = formatList(g.playerObservedSpectres.map(entry => entry.name))
+  const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length - g.playerObservedSpectres.length
 
   const upstreamRowsHtml = d.upstream.map(row => `
     <tr data-upstream="${escapeHtml(row.key)}">
@@ -2509,7 +2519,7 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-spirit',
       area: 'Bind Spectre Spirit costs',
-      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
+      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). ${playerSpectreNames} uses a player-reported base cost. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
       status: 'Estimate',
       ref: refs.spectreSpirit,
     },
@@ -3245,8 +3255,8 @@ function renderScoringAndLimitsSection(entry, model) {
     ? `Eligible for Muster and counts as Undead reviving type "${skill.reviving_type}"${isSpectre ? ' (all Bind Spectre species share one reviving type)' : ''}.`
     : 'Non-Undead minion: cannot take Muster and does not add an Undead reviving type for Muster.'
 
-  const spectreMusterAssumption = skill.id === 'unearthed-runecaster'
-    ? 'Muster credit: Unearthed Runecaster carries both the Undead monster tag and the Bind Spectre Undead skill type, and is assumed to share one Muster reviving type across all Bind Spectre species.'
+  const spectreMusterAssumption = skill.id === 'unearthed-runecaster' || skill.id === 'drowned-crawler'
+    ? `Muster credit: ${skill.name} carries both the Undead monster tag and the Bind Spectre Undead skill type, and is assumed to share one Muster reviving type across all Bind Spectre species.`
     : 'Muster credit: Bind Spectre carries the Undead skill type, assumed to cover this species and share one Muster reviving type across all Spectres.'
 
   const confirmedBullets = [
