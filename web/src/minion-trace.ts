@@ -2,7 +2,7 @@ import { bossPresetProvenanceNote, formatBossPresetSummary, type ResolvedBossPre
 import { armyIceArmourMultiplier, armyShockMultiplier, ascendancyClassLabels, ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceUrl, calculateArmyArmourBreak, calculateArmyMetrics, calculateFreezeControl, campaignTarget, corrosionArmourBreakPercent, defaultArmourBreakHorizonSeconds, defaultRageMode, effectiveElementalHitResistance, effectiveGemLevelWithSupports, effectiveMapElementalResistance, formatAscendancyScoredSummary, formatMapModifiersSummary, formatSceptreMods, freezeDamageScale, fullyBrokenArmourDurationSeconds, fullyBrokenArmourPhysicalDamageTakenIncrease, getAscendancyMeta, hasMinionMastery, iceArmourHitDamageReduction, infernalistNodes, lichNodes, mapIncomingDpsMultiplier, mapLifeMultiplier, mapModifiersProvenanceNote, maxEffectiveGemLevel, monsterBaseMaxResistancePercent, normalizeMapModifiers, pobUnholyMightSourceUrl, poisonMaxStacks, rankingObjectiveWeights, resolveEffectiveMapModifiers, sceptreModSourceUrl, scoreArmyMetrics, shockDamageTaken, spectreProfiles, summarizeArmyHits, uniquePoiseMultiplier, unscoredAscendancyNotes, type ArmyScoreReference, type ArmyTrace, type AscendancyClass, type DamageAssumptions, type DamageMetric, type HitComponent, type HitRange, type PoolTrace, type RageHitTrace, type RankingObjective, type TypedHit, type UnholyMightTrace } from './minion-budget.ts'
 import { ravenousSwarmCoverageWarning, spectreAttackCoverageWarnings } from './minion-delivery.ts'
 import { contributionInputs, metricsFor, type MinionCandidate } from './minion-search.ts'
-import { appliesReservation, reservationEfficiency, reservationScopeLabels, type PlanningSnapshot } from './minion-planning.ts'
+import { appliesReservation, formatWarriorLevel, reservationEfficiency, reservationScopeLabels, type PlanningSnapshot } from './minion-planning.ts'
 
 // Calculation trace for one ranked lineup. Every number comes from the scoring functions themselves:
 // calculateArmyMetrics records its intermediate values, metricsFor scales per-summon contributions exactly
@@ -74,6 +74,7 @@ const tiny = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 })
 export const traceNumber = (value: number) => !Number.isFinite(value) ? String(value) : Math.abs(value) >= 100 ? whole.format(value) : Math.abs(value) >= 1 ? fine.format(value) : tiny.format(value)
 const factor = (value: number) => `×${tiny.format(value)}`
 const pct = (value: number) => `${fine.format(100 * value)}%`
+const preMasteryLevel = (group: string, level: number) => group === 'warrior' ? `Lv ${level} before supports` : `base ${level}`
 type DamageType = keyof TypedHit
 const typeLabels: Record<DamageType, string> = { physical: 'Physical', cold: 'Cold', fire: 'Fire', lightning: 'Lightning', chaos: 'Chaos' }
 const span = (range: HitRange) => range[0] === range[1] ? traceNumber(range[0]) : `${traceNumber(range[0])}–${traceNumber(range[1])}`
@@ -416,7 +417,7 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
             : `${effectiveLevel} (base ${unit.effective_level}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
         : String(effectiveLevel)
     const lines: TraceLine[] = [
-      { label: 'Gem level', value: gemLevelText, sources: [src.group(group, 'effectiveLevel', `${name} gem level`), ...(hasMastery ? [src.support('Minion Mastery')] : [])] },
+      { label: 'Gem level', value: formatWarriorLevel(snapshotGroup, unit) ?? gemLevelText, sources: [src.group(group, 'effectiveLevel', `${name} gem level`), ...(hasMastery ? [src.support('Minion Mastery')] : [])] },
       { label: 'Quality', value: `${unit.quality ?? 0}%`, sources: [src.group(group, 'quality', `${name} quality`)] },
       ...spectreBaseSpiritLines,
       ...reservationEfficiencyLines,
@@ -594,8 +595,8 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
       : ''
     const masteryPoolNote = pool.baseGemLevel !== undefined
       ? (pool.minionMasteryLevelBonus
-          ? ` (base ${pool.baseGemLevel} + ${pool.minionMasteryLevelBonus} from Minion Mastery)`
-          : ` (base ${pool.baseGemLevel}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
+          ? ` (${preMasteryLevel(group, pool.baseGemLevel)} + ${pool.minionMasteryLevelBonus} from Minion Mastery)`
+          : ` (${preMasteryLevel(group, pool.baseGemLevel)}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
       : ''
     return [{
       label: unit.name,
@@ -712,8 +713,8 @@ function componentSection(hit: HitComponent, damage: Metrics['damage'], freeze: 
     ? 'Base hit'
     : t.baseGemLevel != null
       ? (t.minionMasteryLevelBonus
-          ? `Base hit at gem level ${t.gemLevel} (base ${t.baseGemLevel} + ${t.minionMasteryLevelBonus} Minion Mastery)`
-          : `Base hit at gem level ${t.gemLevel} (base ${t.baseGemLevel}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
+          ? `Base hit at gem level ${t.gemLevel} (${preMasteryLevel(group, t.baseGemLevel)} + ${t.minionMasteryLevelBonus} Minion Mastery)`
+          : `Base hit at gem level ${t.gemLevel} (${preMasteryLevel(group, t.baseGemLevel)}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
       : `Base hit at gem level ${t.gemLevel}`
   const lines: TraceLine[] = [
     { label: baseHitLabel, value: hitText(t.base), sources: known([src.base(t.profile), t.baseGemLevel != null ? src.support('Minion Mastery') : undefined, addedAttackColdSource ?? undefined]) },

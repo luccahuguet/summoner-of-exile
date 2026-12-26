@@ -1423,7 +1423,7 @@ test('Warrior auto/custom pool control persists, exports, restores and agrees wi
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { async writeText(value) { writes.push(value) } } } })
   t.after(() => { if (previousNavigator) Object.defineProperty(globalThis, 'navigator', previousNavigator); else delete globalThis.navigator })
   await view.control('copy-combination').props.onClick()
-  assert.match(writes[0], /Skeletal Warrior · level 10/)
+  assert.match(writes[0], /Skeletal Warrior · Assumed common Lv 8 \+ gear 2(?: \+ Minion Mastery 1 = combat Lv 11| = combat Lv 10)/)
   assert.doesNotMatch(writes[0], /;/)
 
   const directory = mkdtempSync(join(tmpdir(), 'poe2-follow-'))
@@ -1906,6 +1906,38 @@ test('minions with the most shared supports come first and align common prefixes
   }
 })
 
+test('Warrior levels agree in the expanded lineup, Copy and Super copy', async t => {
+  const { copied } = browserAddress(t)
+  const groups = Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }]))
+  const base = {
+    groups, spirit: 38, free_warriors_from_sceptre: 2, effective_level: 7, gem_level_bonus: 2,
+    warrior_follows_common_level: false, warrior_sceptre_level: 3,
+    support_sockets: 2, require_full_supports: true,
+    excluded_supports: research.planning_catalog.supports.map(s => s.name).filter(n => !['Heavy Swing', 'Minion Mastery'].includes(n)),
+  }
+  for (const [patch, expected, spirit] of [
+    [{}, 'Sceptre Lv 3 + gear 2 + Minion Mastery 1 = combat Lv 6', 25],
+    [{ require_full_supports: false, max_support_gems: 0 }, 'Sceptre Lv 3 + gear 2 = combat Lv 5', 25],
+    [{ warrior_follows_common_level: true }, 'Assumed common Lv 7 + gear 2 + Minion Mastery 1 = combat Lv 10', 22],
+    [{ warrior_sceptre_level: undefined, groups: { ...groups, warrior: { effective_level: 5 } } }, 'Legacy final override Lv 5 + Minion Mastery 1 = combat Lv 6', 25],
+    [{ warrior_sceptre_level: 18 }, 'Sceptre Lv 18 + gear 2 + Minion Mastery 1 = combat Lv 21', 38],
+    [{ warrior_sceptre_level: 20, gem_level_bonus: 20 }, 'Sceptre Lv 20 + gear 20 = combat Lv 40 (Minion Mastery capped at Lv 40)', 32],
+  ]) {
+    const result = compareMinionOptions(defaultPublicJournal, research, { overrides: { ...base, ...patch } })
+    assert.equal(result.rows[0].candidate.resources.spirit.max, spirit)
+    const view = await clientView(t, undefined, 'default', {}, v => v.GeneratedResults({ result }))
+    const warrior = view.nodes().find(n => n.type === 'li' && n.props?.['data-minion'] === 'Skeletal Warrior')
+    assert.ok(text(warrior).includes(expected + ' · quality'), text(warrior))
+    await view.control('copy-combination').props.onClick()
+    assert.ok(copied.at(-1).includes(`Skeletal Warrior · ${expected} · quality`), expected)
+    await view.control('super-copy-combination').props.onClick()
+    assert.ok(copied.at(-1).includes(`Skeletal Warrior**: ${expected} · quality`), expected)
+    assert.ok(copied.at(-1).includes(`**Gem level**: ${expected}`), expected)
+    assert.doesNotMatch(copied.at(-1), /base 5 \+ 1 from Minion Mastery|;/)
+    view.dispose()
+  }
+})
+
 test('each combination copies only essential lineup information with independent clipboard feedback', async t => {
   const result = compareMinionOptions(journal, research, { overrides: { ...overrides,
     support_gems_by_level: { 4: 'unlimited' },
@@ -1942,7 +1974,7 @@ test('each combination copies only essential lineup information with independent
   assert.match(writes[0], /firing basis: conditional on ability to act/)
   assert.match(writes[0], /Capacity: .*full-count raw \/ .*available/)
   assert.match(writes[0], /present 100% · able to act 100%/)
-  assert.match(writes[0], /Skeletal Warrior · level 7 · quality 0% · present 0% · able to act 0%/)
+  assert.match(writes[0], /Skeletal Warrior · Legacy final override Lv 7 = combat Lv 7 · quality 0% · present 0% · able to act 0%/)
   assert.match(writes[0], /Configured reviving types retain Muster credit while dead/)
   assert.match(writes[0], /Muster: \+14% \(2 types\)/)
   assert.match(writes[0], /Life 100000\.5/)
@@ -1955,12 +1987,13 @@ test('each combination copies only essential lineup information with independent
   // Per-minion share lines add about 110 characters each. Catalog or ID dumps would run to many thousands.
   assert.ok(writes[0].length < 2600, `A summary must not include the catalog or generated IDs (${writes[0].length})`)
   for (const unit of result.rows[0].candidate.units) {
-    assert.ok(writes[0].includes(`${unit.count} × ${unit.name} · level ${unit.effective_level} · quality ${unit.quality}%`))
+    const level = unit.damage_profile === 'warrior' ? 'Legacy final override Lv 7 = combat Lv 7' : `level ${unit.effective_level}`
+    assert.ok(writes[0].includes(`${unit.count} × ${unit.name} · ${level} · quality ${unit.quality}%`))
     for (const support of unit.supports) assert.ok(writes[0].includes(support))
   }
   const visible = view.nodes().filter(node => node.props?.class === 'generated-supports').slice(0, row.candidate.units.length)
   assert.deepEqual([...writes[0].matchAll(/^Supports: (.*)$/gm)].map(([, supports]) => supports), visible.map(list => list.children.filter(node => node.type === 'li').map(text).join(' | ')), 'Copied supports follow the visible slot order')
-  assert.deepEqual([...writes[0].matchAll(/^\d+ × (.*?) · level/gm)].map(([, name]) => name), visible.map(list => list.props['aria-label'].replace(' proposed supports', '')), 'Copied minions follow the visible lineup order')
+  assert.deepEqual([...writes[0].matchAll(/^\d+ × (.*?) · /gm)].map(([, name]) => name), visible.map(list => list.props['aria-label'].replace(' proposed supports', '')), 'Copied minions follow the visible lineup order')
   pending.resolve()
   await operation
   assert.equal(buttons[0].props.disabled, false)
@@ -2094,7 +2127,7 @@ test('independent Warrior sceptre level agrees across saved browser inputs, work
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { async writeText(value) { writes.push(value) } } } })
   t.after(() => { if (previous) Object.defineProperty(globalThis, 'navigator', previous); else delete globalThis.navigator })
   await view.control('copy-combination').props.onClick()
-  assert.match(writes[0], /Skeletal Warrior · level (?:7|8 \(base 7 \+ 1 from Minion Mastery\)) · quality 20%/)
+  assert.match(writes[0], /Skeletal Warrior · Sceptre Lv 5 \+ gear 2(?: = combat Lv 7| \+ Minion Mastery 1 = combat Lv 8) · quality 20%/)
   assert.match(writes[0], /Gem level 11 · \+ Minion skill levels: \+2/)
   assert.doesNotMatch(writes[0], /;/)
   const directory = mkdtempSync(join(tmpdir(), 'poe2-warrior-level-'))
