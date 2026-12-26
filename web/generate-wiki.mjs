@@ -2512,7 +2512,7 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-actors',
       area: `${g.spectreSkillCount} Bind Spectre species`,
-      source: `Committed patch ${snap.generated.patch} actor tables snapshot. Spectre spell and attack scaling is a labeled 1.0 estimate until PoB2 updates it.`,
+      source: `Drowned Crawler uses PoB2’s Spectres.lua export (commit ${shortHash(snap.generated.pob2Commit)}). Other Spectres use patch ${snap.generated.patch} actor tables. Spell and attack scaling remain 1.0 estimates.`,
       status: 'Estimate',
       ref: refs.dataRepin,
     },

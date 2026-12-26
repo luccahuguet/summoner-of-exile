@@ -409,7 +409,7 @@ const defaultBaseSpiritCaption = (skill: PlanningSnapshot['groups'][number]['ski
     ? skill.reservation.source === 'ghazzy_10_spectres'
       ? 'Blank uses 1.0 creator observation (base vs build-reduced unknown)'
       : skill.reservation.source === 'player_10_spectres'
-        ? 'Blank uses 58 Spirit from a 1.0 player report (pre-1.0 estimate 67)'
+        ? `Blank uses ${skill.reservation.constant?.[0]} Spirit from a 1.0 player report (pre-1.0 estimate ${skill.reservation.pre10_estimate})`
         : 'Blank uses pre-1.0 Spectre cost'
     : skill.reservation.constant
       ? 'Blank uses fixed Spirit cost'

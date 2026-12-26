@@ -388,7 +388,7 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
         : snapshotGroup?.skill.reservation.source === 'ghazzy_10_spectres'
           ? 'GhazzyTV 1.0 creator observation, 2026-12-13 · base vs build-reduced unknown'
           : snapshotGroup?.skill.reservation.source === 'player_10_spectres'
-            ? '1.0 player report, December 2026 · pre-1.0 formula 67'
+            ? `1.0 player report · pre-1.0 formula ${snapshotGroup.skill.reservation.pre10_estimate}`
             : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
       return [{ label: 'Base Spirit', value: `${span(unit.base_spirit)} (${suffix})`, sources: [baseSource] }]
     })()

@@ -449,7 +449,7 @@ test('real data/minions.yml resolves all 22 modeled skills and 42 supports clean
     for (const value of Object.values(node)) countDirectives(value)
   }
   countDirectives(rawCatalog)
-  assert.equal(refCount, 181, 'Expected 181 $ref bindings across data/minions.yml')
+  assert.equal(refCount, 182, 'Expected 182 $ref bindings across data/minions.yml')
   assert.equal(refLevelsCount, 11, 'Expected 11 $ref_levels bindings across data/minions.yml')
   assert.equal(overrideCount, 18, 'Expected 10 Bind Spectre min_cut_level overrides + 8 observed 1.0 Spectre reservation overrides')
 

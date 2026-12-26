@@ -1020,6 +1020,7 @@ planning_catalog:
               reason: 'A player checked the base cost in 1.0 before reservation efficiency. The pre-1.0 formula gives 67.'
               references: 'REFERENCES.md#drowned-crawler-spectre-pos-5s5p74-checked-2026-12-26'
           - *crawler_cost
+        pre10_estimate: { $ref: actors.drowned-crawler.pob_pre10_spectre_reservation }
         source: player_10_spectres
         evidence:
           source: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
@@ -1038,7 +1039,7 @@ planning_catalog:
         action: "attack"
         components: ["Basic Attack (Swipe, Leap and combo stages unscored)"]
         values:
-          base_interval_seconds: {"value": {"$ref": "actors.drowned-crawler.attack_time"}, "kind": "sourced", "source": "spectres#L16308-L16347", "confidence": "high", "note": "Assume one Basic Attack per 1.17 s of melee uptime. Swipe, Leap, combo stages and AI rotation are unscored."}
+          base_interval_seconds: {"value": {"$ref": "actors.drowned-crawler.attack_time"}, "kind": "sourced", "source": "spectres#L16308-L16347", "confidence": "high", "note": "Actor attackTime 1.17 s used by MeleeAtAnimationSpeedComboTEMP (Basic Attack). Scoring Basic Attack continuously during melee uptime without Swipe, Leap, combo stages or AI rotation is an unsourced assumption."}
           actor_range_units: {"value": {"$ref": "actors.drowned-crawler.attack_range"}, "kind": "sourced", "source": "spectres#L16308-L16347", "confidence": "high", "note": "Raw actor attackRange becomes weaponData.range in CalcActiveSkill. It is not a verified firing or acquisition distance."}
           melee_reach_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Effective target-center reach is unmeasured."}
           firing_distance_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Basic Attack is melee. A firing distance is not applicable."}

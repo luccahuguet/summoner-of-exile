@@ -3,7 +3,8 @@ import test from 'node:test'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { calculateArmyCapacity, calculateArmyHits, calculateArmyMetrics } from './src/minion-budget.ts'
 import { compareMinionOptions } from './src/minion-comparison.ts'
-import { defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
+import { spectreCoverageWarnings } from './src/minion-delivery.ts'
+import { defaultPublicJournal, normalizeMinionPlanning, validatePlanningCatalog } from './src/minion-planning.ts'
 import { traceLineup, traceSections } from './src/minion-trace.ts'
 import { encodeXmlToPobCode, importPobCode, pobSkillMappings } from './src/pob-code.ts'
 import { decodeShareUrl, encodeShareUrl, publicDefaultInputs } from './src/share-url.ts'
@@ -12,6 +13,30 @@ const research = loadResolvedMinionCatalog()
 const id = 'drowned-crawler'
 const actor = 'Metadata/Monsters/DrownedCrawler/DrownedCrawler__'
 const skill = research.planning_catalog.skills.find(s => s.id === id)
+
+test('Drowned Crawler distinguishes actor timing from the assumed Basic Attack rotation', () => {
+  const interval = skill.delivery.values.base_interval_seconds
+  assert.equal(interval.value, 1.17)
+  assert.equal(interval.kind, 'sourced')
+  assert.match(interval.note, /attackTime 1\.17 s.*Scoring Basic Attack continuously.*unsourced assumption/)
+  assert.match(spectreCoverageWarnings[id], /Basic Attack only.*1\.17 s.*Swipe, Leap, combo stages and AI rotation are unscored/)
+})
+
+test('a pre-Crawler share link keeps Faridun Impaler on and Drowned Crawler off', () => {
+  const decoded = decodeShareUrl('?v=4&lvl=20&on=faridun-impaler', research)
+  assert.equal(decoded.error, undefined)
+  const { groups } = normalizeMinionPlanning(defaultPublicJournal, research, decoded.state.overrides)
+  assert.equal(groups.find(g => g.id === 'faridun-impaler').inputs.summoned.value, true)
+  assert.equal(groups.find(g => g.id === id).inputs.summoned.value, false)
+})
+
+test('player-reported Spirit requires the species’ pre-1.0 estimate', () => {
+  const catalog = structuredClone(research.planning_catalog)
+  const { reservation } = catalog.skills.find(s => s.id === id)
+  assert.equal(reservation.pre10_estimate, 67)
+  delete reservation.pre10_estimate
+  assert.throws(() => validatePlanningCatalog(catalog), /Invalid player-reported Spirit costs: drowned-crawler/)
+})
 
 test('Drowned Crawler scores one Physical Basic Attack per 1.17 s of melee uptime', () => {
   assert.equal(skill.delivery.actor, actor)
@@ -45,6 +70,11 @@ test('Drowned Crawler ranks at 58 Spirit, keeps the old estimate visible and hon
   const candidate = result.rows[0].candidate
   assert.deepEqual(candidate.allocations.map(a => [a.group, a.count]), [[id, 2]])
   const section = traceSections(result, candidate, traceLineup(result, candidate))[0].sections.find(s => s.title.endsWith(skill.name))
+  const attack = section.sections.find(s => s.title === skill.delivery.components[0])
+  const source = attack.lines.find(line => line.label.startsWith('Base hit')).sources[0]
+  assert.equal(source.kind, 'Assumption')
+  assert.equal(source.confidence, 'low')
+  assert.equal(source.note, spectreCoverageWarnings[id])
   const base = section.lines.find(line => line.label === 'Base Spirit')
   assert.match(base.value, /^58 .*player report.*67/)
   assert.equal(base.sources[0].confidence, 'medium')

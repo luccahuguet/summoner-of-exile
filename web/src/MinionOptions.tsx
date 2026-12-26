@@ -18,7 +18,7 @@ export default function MinionOptions(props: { compareFeedbackMinMs?: number; is
         <BrandMark class="hero-brand-mark" />
         <div class="hero-copy">
           <p class="patch-badge">
-            Updated for 1.0.0 game data. Spectre scaling is an estimate, Vaal Guard and Plague Harvester Spirit use 1.0 creator observations. Drowned Crawler uses a player report. Other Spectre costs are pre-1.0.
+            Updated for 1.0.0 game data. Spectre scaling is an estimate. Vaal Guard and Plague Harvester Spirit use 1.0 creator observations. Drowned Crawler uses a player report. Other Spectre costs are pre-1.0.
           </p>
           <h1>Minion setup optimizer</h1>
           <p class="lede">Enter your Spirit and the minion gems you have. Summoner of Exile ranks the strongest minion lineups for that Spirit by damage, durability, and Freeze.</p>
