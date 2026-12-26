@@ -11421,6 +11421,73 @@
       "pob_file": "src/Data/Minions.lua",
       "pob_key": "RaisedSkeletonCleric"
     },
+    "crag-leaper": {
+      "attack_range": {
+        "column": "MaximumAttackDistance",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 6
+      },
+      "attack_time": {
+        "column": "AttackSpeed",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 0.99
+      },
+      "crit_chance": {
+        "column": "AttackCrit",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 5
+      },
+      "damage": {
+        "column": "DamageMultiplier",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 1.08
+      },
+      "damage_spread": {
+        "column": "DamageSpread",
+        "patch": "1.0.1.2",
+        "row": 64,
+        "table": "MonsterTypes",
+        "value": 0.2
+      },
+      "experience_multiplier": {
+        "column": "ExperienceMultiplier",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 60
+      },
+      "game_name": "Crag Leaper",
+      "kind": "spectre",
+      "life": {
+        "column": "LifeMultiplier",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 0.6
+      },
+      "monster_type_id": "SandLeaper",
+      "monster_type_row": 64,
+      "monster_variety_id": "Metadata/Monsters/SandLeaper02/DesertLeaper1_",
+      "monster_variety_row": 780,
+      "name": "Crag Leaper",
+      "pob_file": "src/Data/Spectres.lua",
+      "pob_key": "Metadata/Monsters/SandLeaper02/DesertLeaper1_",
+      "pob_pre10_spectre_reservation": {
+        "column": "ExperienceMultiplier",
+        "patch": "1.0.1.2",
+        "row": 780,
+        "table": "MonsterVarieties",
+        "value": 34
+      }
+    },
     "faridun-impaler": {
       "attack_range": {
         "column": "MaximumAttackDistance",

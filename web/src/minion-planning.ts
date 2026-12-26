@@ -1035,7 +1035,7 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
   ensure(object(catalog) && catalog.version === 1, 'Unsupported planning catalog version')
   ensure(object(catalog.source) && /^[a-f0-9]{40}$/.test(catalog.source.commit) && typeof catalog.source.game_patch === 'string' && catalog.source.game_patch.trim(), 'Missing catalog version provenance')
   ensure(catalog.source.commit === minionSnapshotCommit, 'Catalog source does not match the calculator snapshot')
-  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres'])
+  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres', 'player_10_spectres'])
   const validCatalogSourceEntry = ([key, value]: [string, unknown]) =>
     typeof value === 'string' && (
       externalCatalogSourceKeys.has(key)

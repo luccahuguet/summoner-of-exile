@@ -156,7 +156,7 @@ test('built web/dist emits /wiki/, /wiki/minions/, every modeled minion page, st
   assert.ok(existsSync(distDir), 'web/dist must exist before running wiki tests (run npm test or npm run build)')
   const catalog = loadResolvedMinionCatalog()
   const skills = catalog.planning_catalog.skills
-  assert.ok(skills.length >= 21, `Expected at least 21 modeled skills, got ${skills.length}`)
+  assert.ok(skills.length >= 22, `Expected at least 22 modeled skills, got ${skills.length}`)
 
   const hubPath = join(distDir, 'wiki', 'index.html')
   const indexPath = join(distDir, 'wiki', 'minions', 'index.html')
@@ -450,7 +450,7 @@ test('strict data-parity check: every generated minion page matches loadResolved
     if (skill.species !== null) {
       const expectedBadge = skill.reservation.source === 'ghazzy_10_spectres'
         ? 'Spectre · 1.0 estimate · 1.0 creator Spirit'
-        : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
+        : skill.id === 'crag-leaper' ? 'Spectre · 1.0 estimate · 1.0 player report' : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
       assert.equal(badgeText, expectedBadge, `${skill.id}: Spectre provenance badge mismatch`)
     } else {
       assert.equal(badgeText, `Pinned ${planning.source.game_patch}`, `${skill.id}: non-Spectre provenance badge mismatch`)
@@ -458,6 +458,10 @@ test('strict data-parity check: every generated minion page matches loadResolved
 
     // 10. Strict Confirmed vs Assumptions card separation (assumed intervals and Spectre Muster NEVER in Confirmed card).
     const confirmedCard = extractElementByAttr(html, 'article', 'data-card', 'confirmed', skill.id)
+    if (skill.id === 'crag-leaper') {
+      assert.match(confirmedCard, /1\.0\.1\.2/)
+      assert.match(visible, /Vastiri Outskirts/)
+    }
     const assumptionsCard = extractElementByAttr(html, 'article', 'data-card', 'assumptions', skill.id)
     const baseIntervalKind = skill.delivery.values.base_interval_seconds.kind
 
@@ -498,7 +502,7 @@ test('strict data-parity check: every generated minion page matches loadResolved
 test('minions index and every minion detail page show Undead / Not Undead badges matching isUndeadMinion() plus Muster legend', () => {
   const catalog = loadResolvedMinionCatalog()
   const skills = catalog.planning_catalog.skills
-  assert.equal(skills.length, 21, `Expected 21 modeled skills, got ${skills.length}`)
+  assert.equal(skills.length, 22, `Expected 22 modeled skills, got ${skills.length}`)
 
   const indexHtml = readFileSync(join(distDir, 'wiki', 'minions', 'index.html'), 'utf8')
 
@@ -514,7 +518,7 @@ test('minions index and every minion detail page show Undead / Not Undead badges
   assert.ok(legendHtml.includes('#muster"'), '/wiki/minions/: legend must link to REFERENCES.md#muster')
   assertAllLinksValid(legendHtml, '/wiki/minions/ muster legend', distDir)
 
-  // 2. Every single one of the 21 minion cards on /wiki/minions/ carries a matching Undead / Not Undead text badge.
+  // 2. Every single one of the 22 minion cards on /wiki/minions/ carries a matching Undead / Not Undead text badge.
   const cardMatches = [...indexHtml.matchAll(/<article\b[^>]*\bdata-minion-card="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gi)]
   assert.equal(cardMatches.length, skills.length, `/wiki/minions/: expected ${skills.length} minion cards, got ${cardMatches.length}`)
   const allIndexUndeadBadges = [...indexHtml.matchAll(/\bdata-undead="(true|false)"/gi)]
@@ -543,7 +547,7 @@ test('minions index and every minion detail page show Undead / Not Undead badges
     assert.ok(detailBadge.className.split(/\s+/).includes(expectedClass), `${skill.id} detail hero: missing ${expectedClass} class`)
   }
 
-  // 4. Explicit regression checks for non-Undead minions, all 8 Skeletal minions, and all 9 Bind Spectre species.
+  // 4. Explicit regression checks for non-Undead minions, all 8 Skeletal minions, and all 10 Bind Spectre species.
   const expectedNotUndeadIds = ['hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm']
   for (const id of expectedNotUndeadIds) {
     const badge = extractUndeadBadge(cardsById.get(id), `/wiki/minions/ non-undead ${id}`)
@@ -559,7 +563,7 @@ test('minions index and every minion detail page show Undead / Not Undead badges
   }
 
   const spectreSkills = skills.filter(skill => skill.species !== null)
-  assert.equal(spectreSkills.length, 9, `Expected 9 Bind Spectre species, got ${spectreSkills.length}`)
+  assert.equal(spectreSkills.length, 10, `Expected 10 Bind Spectre species, got ${spectreSkills.length}`)
   for (const skill of spectreSkills) {
     const badge = extractUndeadBadge(cardsById.get(skill.id), `/wiki/minions/ spectre ${skill.id}`)
     assert.equal(badge.flag, 'true', `${skill.id} must have data-undead="true"`)

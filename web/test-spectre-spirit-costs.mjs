@@ -44,6 +44,7 @@ test('modeled Spectres have sourced 1.0 bind locations and stable labels', () =>
     'unearthed-runecaster': 'Bind in Act 1 · Lost Catacombs (Expedition)',
     'faridun-impaler': 'Bind in Act 2 · The Spires of Deshar',
     'forgotten-stag': 'Bind in Act 5 · Eternal Pantheon',
+    'crag-leaper': 'Bind in Act 2 · Vastiri Outskirts',
   })
   assert.equal(formatSpectreBindLocation(null), null)
   assert.equal(formatSpectreBindLocation(undefined), null)
@@ -67,7 +68,7 @@ const ghazzyVideoUrl = 'https://youtu.be/_sgbRRJrWIw'
 const expectedAnchor = 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14'
 const onlyGroups = ids => Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ids.includes(s.id) }]))
 
-test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained pre-1.0 default Spirit costs and provenance', () => {
+test('all 10 modeled Bind Spectres have exact 1.0 observed or retained pre-1.0 default Spirit costs and provenance', () => {
   const expected = [
     ['frost-wraith', 59, 'spectres', false],
     ['lightning-wraith', 71, 'spectres', false],
@@ -78,10 +79,11 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
     ['unearthed-runecaster', 60, 'spectres', false],
     ['faridun-impaler', 67, 'spectres', false],
     ['forgotten-stag', 65, 'ghazzy_10_spectres', true],
+    ['crag-leaper', 22, 'player_10_spectres', false],
   ]
 
   const spectres = research.planning_catalog.skills.filter(s => s.species !== null)
-  assert.equal(spectres.length, 9, 'Catalog has exactly 9 modeled Bind Spectre species')
+  assert.equal(spectres.length, 10, 'Catalog has exactly 10 modeled Bind Spectre species')
   assert.equal(research.planning_catalog.source.files.ghazzy_10_spectres, ghazzyVideoUrl)
 
   for (const [id, cost, sourceKey, isCreatorObs] of expected) {
@@ -90,9 +92,12 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
     assert.deepEqual(skill.reservation.constant, [cost, cost], `${id} default base Spirit`)
     assert.equal(skill.reservation.source, sourceKey, `${id} reservation.source`)
     assert.ok(skill.reservation.evidence, `${id} has explicit reservation.evidence`)
-    assert.equal(skill.reservation.evidence.confidence, 'low', `${id} evidence confidence stays within valid schema`)
+    assert.equal(skill.reservation.evidence.confidence, id === 'crag-leaper' ? 'medium' : 'low', `${id} evidence confidence stays within valid schema`)
     assert.ok(!skill.reservation.evidence.note.includes(';'), `${id} reservation evidence note has no semicolons`)
-    if (isCreatorObs) {
+    if (id === 'crag-leaper') {
+      assert.equal(skill.reservation.evidence.source, research.planning_catalog.source.files.player_10_spectres)
+      assert.match(skill.reservation.evidence.patch, /2026-12-17/)
+    } else if (isCreatorObs) {
       assert.equal(skill.reservation.evidence.source, ghazzyVideoUrl)
       assert.match(skill.reservation.evidence.patch, /2026-12-13/)
       assert.match(skill.reservation.evidence.note, /GhazzyTV/i)
@@ -287,7 +292,7 @@ test('calculation trace and Super copy surface GhazzyTV 2026-12-13 provenance, p
   assert.ok(!customModeling.includes(ghazzyVideoUrl), 'Overridden Vaal Guard does not list GhazzyTV as an active Modeling Assumption')
 })
 
-test('validatePlanningCatalog keeps PoB2 commit pinning on existing source keys and limits external HTTPS exception to ghazzy_10_spectres', () => {
+test('validatePlanningCatalog keeps PoB2 commit pinning on existing source keys and limits external HTTPS exceptions to Spectre observations', () => {
   const validClone = structuredClone(research.planning_catalog)
   validatePlanningCatalog(validClone)
 

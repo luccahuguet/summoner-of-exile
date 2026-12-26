@@ -315,6 +315,9 @@ const SKILL_REFERENCE_ANCHORS = {
     { anchor: 'faridun-impaler-spectre-pos-t2062-checked-2026-12-12', label: 'Faridun Impaler Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
+  'crag-leaper': [
+    { anchor: 'crag-leaper-spectre-pos-5s5p75-checked-2026-12-26', label: 'Crag Leaper Spectre and Spirit evidence' },
+  ],
   'forgotten-stag': [
     { anchor: 'forgotten-stag-spectre-pos-5s5p71-checked-2026-12-16', label: 'Forgotten Stag Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
@@ -576,7 +579,11 @@ function buildSpiritSummary(skill, patch) {
 
   if (skill.species !== null) {
     provenanceTone = 'estimate'
-    if (source === 'ghazzy_10_spectres') {
+    if (source === 'player_10_spectres') {
+      provenanceLabel = 'Spectre · 1.0 estimate · 1.0 player report'
+      spiritConfidence = evidence.confidence
+      spiritNote = evidence.note
+    } else if (source === 'ghazzy_10_spectres') {
       provenanceLabel = 'Spectre · 1.0 estimate · 1.0 creator Spirit'
       spiritConfidence = evidence?.confidence ?? 'medium'
       spiritNote = evidence?.note ?? 'Default Spirit from creator observation (base vs build-reduced unknown). Editable under Custom base Spirit.'
@@ -868,7 +875,9 @@ function buildSourcesForSkill(skill, catalog, rawMinions, validRefSlugs) {
     addSource(
       skill.reservation.source === 'ghazzy_10_spectres'
         ? 'GhazzyTV 1.0 Bind Spectre Spirit testing video (2026-12-13)'
-        : `Spirit reservation source (${skill.reservation.source})`,
+        : skill.reservation.source === 'player_10_spectres'
+          ? 'Player measurements of base Spirit (2026-12-17)'
+          : `Spirit reservation source (${skill.reservation.source})`,
       fileUrls[skill.reservation.source],
       skill.reservation.evidence?.patch ?? patch,
       skill.reservation.evidence?.confidence ?? 'high',
@@ -1976,6 +1985,7 @@ export function buildWikiModel({
     spectreSkillCount: spectreMinions.length,
     nonSpectreSkillCount: nonSpectreMinions.length,
     creatorObservedSpectres,
+    playerObservedSpectres: spectreMinions.filter(entry => entry.spirit.source === 'player_10_spectres'),
     minSupportSockets: supportSocketRange[0],
     maxSupportSockets: supportSocketRange[1],
     defaultSupportSockets,
@@ -2399,7 +2409,7 @@ function renderGuidePage(model, siteUrl) {
             <p class="wiki-eyebrow">Editable calculator assumptions</p>
             <h3>Editable estimates and unmodeled boundaries</h3>
             <ul class="wiki-list">
-              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
+              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, ${escapeHtml(formatList(g.playerObservedSpectres.map(entry => entry.name)))} from player measurements, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
               <li>Step 0 stage presets are editable starting setups only with zero hidden bonuses.</li>
               <li>Power level kill-time (${formatNum(g.defaultRareKillThresholdSeconds)} s) and hold-time (${formatNum(g.defaultHoldThresholdSeconds)} s) targets, combat uptime sliders, and sensitivity bands are modeling tools rather than confirmed survivability verdicts.</li>
               <li>Command skills, player defences, minion resistances, boss skills and phases, aggro, body-blocking, and unmodeled ascendancies stay explicitly outside scored numbers.</li>
@@ -2455,7 +2465,7 @@ function renderDevelopersPage(model, siteUrl) {
     return `${a.count} × ${entry.name}`
   })
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
-  const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length
+  const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length - g.playerObservedSpectres.length
 
   const upstreamRowsHtml = d.upstream.map(row => `
     <tr data-upstream="${escapeHtml(row.key)}">
@@ -2502,14 +2512,14 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-actors',
       area: `${g.spectreSkillCount} Bind Spectre species`,
-      source: `Committed patch ${snap.generated.patch} actor tables snapshot. Spectre spell and attack scaling is a labeled 1.0 estimate until PoB2 updates it.`,
+      source: `Committed patch ${snap.generated.patch} actor tables snapshot with Crag Leaper from 1.0.1.2. Spectre spell and attack scaling is a labeled 1.0 estimate until PoB2 updates it.`,
       status: 'Estimate',
       ref: refs.dataRepin,
     },
     {
       key: 'spectre-spirit',
       area: 'Bind Spectre Spirit costs',
-      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
+      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). Player measurements cover ${formatList(g.playerObservedSpectres.map(entry => entry.name))}. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
       status: 'Estimate',
       ref: refs.spectreSpirit,
     },
@@ -3250,7 +3260,9 @@ function renderScoringAndLimitsSection(entry, model) {
     : 'Muster credit: Bind Spectre carries the Undead skill type, assumed to cover this species and share one Muster reviving type across all Spectres.'
 
   const confirmedBullets = [
-    `Pinned PoE2 ${model.patch} actor and skill tables across effective levels 1–${maxEffectiveGemLevel}.`,
+    skill.id === 'crag-leaper'
+      ? `Crag Leaper actor stats from PoE2 1.0.1.2 match the pinned ${model.patch} PoB2 export. Skill tables cover effective levels 1–${maxEffectiveGemLevel}.`
+      : `Pinned PoE2 ${model.patch} actor and skill tables across effective levels 1–${maxEffectiveGemLevel}.`,
     entry.spirit.isLevelScaled
       ? `Pinned Lv 1–${maxEffectiveGemLevel} Spirit reservation table (${entry.spirit.costs[0]} to ${entry.spirit.costs[maxEffectiveGemLevel - 1]} Spirit).`
       : entry.spirit.maxSpirit === 0
@@ -3272,7 +3284,7 @@ function renderScoringAndLimitsSection(entry, model) {
       ? `Assumed base action interval (${formatNum(entry.timing.baseInterval)} s${entry.timing.cooldown ? ` cooldown cadence from ${formatNum(entry.timing.attackTime)} s attack time` : ''}): ${baseIntervalField.note}`
       : null,
     isSpectre ? spectreMusterAssumption : null,
-    isSpectre ? `Bind Spectre 1.0 estimate: ${isSpellProfile(entry.profile) ? `uses the ${model.patch} Summon Spectre +${formatNum((spectreSpellMultiplier - 1) * 100)}% final spell modifier without pre-1.0 attack-damage ratio` : `uses estimated 1.0 Spectre attack scaling on pinned ${model.patch} actor tables`}.` : null,
+    isSpectre ? `Bind Spectre 1.0 estimate: ${isSpellProfile(entry.profile) ? `uses the ${model.patch} Summon Spectre +${formatNum((spectreSpellMultiplier - 1) * 100)}% final spell modifier without pre-1.0 attack-damage ratio` : `uses estimated 1.0 Spectre attack scaling on the imported actor stats`}.` : null,
     isSpectre ? `Spirit cost default (${entry.spirit.maxSpirit} Spirit): ${entry.spirit.spiritNote}` : null,
     coverageWarning,
     `Firing uptime assumption: ${entry.uptimeLabel}. Unmeasured in live combat.`,
