@@ -92,7 +92,7 @@ export {
 export type { AscendancyBaseClassGroup, AscendancyCatalogEntry, AscendancyClass, AscendancyModelingStatus, AscendancyOverrides, BaseClassId, InfernalistAscendancyOverrides, InfernalistNodeKey, LichAscendancyOverrides, LichNodeKey, ResolvedAscendancy, UnmodeledAscendancyClass, UnmodeledAscendancyOverrides }
 import { isBossPresetId, type BossPresetId } from './boss-presets.ts'
 import { deliveryFields, type MinionDelivery } from './minion-delivery.ts'
-import { canonicalUniqueIds, findUniqueSceptreConflict, isUniqueItemId, normalizeUniqueIds, type UniqueItemId } from './unique-items.ts'
+import { canonicalUniqueIds, findUniqueSceptreConflict, isUniqueItemId, normalizeUniqueIds, selectedUniqueEffects, type UniqueItemId } from './unique-items.ts'
 export { canonicalUniqueIds, normalizeUniqueIds }
 export type { UniqueItemId }
 
@@ -142,7 +142,7 @@ export interface PlanningCatalog {
     disabled_reason?: string | null
     bind_location?: SpectreBindLocation | null
     pack?: { sizes: number[]; quality_per_actor?: number | null }
-    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; source: string; evidence?: AssumptionEvidence }
+    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; pre10_estimate?: number; ghazzy_overlay?: number; source: string; evidence?: AssumptionEvidence }
     coverage: Metrics; quality_coverage: Metrics; source: string; delivery: MinionDelivery
     // Optional short public context note resolved from data/minions.yml (anchored in REFERENCES.md).
     context_tip?: string
@@ -227,48 +227,50 @@ export interface ProgressionStagePreset {
   readonly assumptionSummary: string
 }
 
+function stagePreset(values: Omit<ProgressionStagePreset, 'shortHint' | 'assumptionSummary'>, includesUniques = false): ProgressionStagePreset {
+  const { effective_level: level, gem_level_bonus: bonus, spirit, free_warriors_from_sceptre: free } = values
+  const sceptre = free ? 'Rattling Sceptre' : 'Other / no sceptre'
+  return Object.freeze({
+    ...values,
+    shortHint: `Lv ${level} · +${bonus} · ${spirit} Spirit`,
+    assumptionSummary: `Lv ${level}, +${bonus} minion level${bonus === 1 ? '' : 's'}, ${spirit} Spirit, ${sceptre} (${free} free Warriors)${includesUniques ? ', including selected uniques' : ''}`,
+  })
+}
+
 // Editable starting modeling assumptions (REFERENCES.md#step-0-progression-stage-presets).
 // Pure preset metadata: calculateArmy and search scoring never read stage or add hidden modifiers.
 export const progressionStages: readonly ProgressionStagePreset[] = Object.freeze([
-  Object.freeze({
+  stagePreset({
     id: 'early-campaign',
     label: 'Early campaign',
-    shortHint: 'Lv 7 · +1 · 220 Spirit',
     effective_level: 7,
     gem_level_bonus: 1,
     spirit: 220,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 7, +1 minion level, 220 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'late-campaign',
     label: 'Late campaign',
-    shortHint: 'Lv 13 · +3 · 320 Spirit',
     effective_level: 13,
     gem_level_bonus: 3,
     spirit: 320,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 13, +3 minion levels, 320 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'early-maps',
     label: 'Early maps',
-    shortHint: 'Lv 15 · +5 · 380 Spirit',
     effective_level: 15,
     gem_level_bonus: 5,
     spirit: 380,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 15, +5 minion levels, 380 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'endgame',
     label: 'Endgame',
-    shortHint: 'Lv 19 · +8 · 440 Spirit',
     effective_level: 19,
     gem_level_bonus: 8,
     spirit: 440,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 19, +8 minion levels, 440 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
 ])
 
@@ -279,8 +281,17 @@ export const progressionStageById: Readonly<Record<ProgressionStage, Progression
 export const isProgressionStage = (value: unknown): value is ProgressionStage =>
   typeof value === 'string' && Object.hasOwn(progressionStageById, value)
 
-export function getProgressionStage(id: ProgressionStage): ProgressionStagePreset {
-  return progressionStageById[id]
+export function getProgressionStage(id: ProgressionStage, uniques?: readonly string[]): ProgressionStagePreset {
+  const base = progressionStageById[id]
+  if (!uniques?.length) return base
+  const ids = uniques.filter(isUniqueItemId)
+  const effects = selectedUniqueEffects(ids)
+  return stagePreset({
+    ...base,
+    spirit: base.spirit + effects.spirit,
+    gem_level_bonus: base.gem_level_bonus + effects.gem_level_bonus,
+    free_warriors_from_sceptre: findUniqueSceptreConflict(ids) ? 0 : base.free_warriors_from_sceptre,
+  }, ids.length > 0)
 }
 
 export function validateProgressionStage(value: unknown): ProgressionStage | undefined {
@@ -301,13 +312,11 @@ export function matchesProgressionStagePreset(
   stage: ProgressionStage,
   inputs: Pick<PlanningOverrides, 'effective_level' | 'gem_level_bonus' | 'spirit' | 'free_warriors_from_sceptre' | 'discipline_level'> & { uniques?: readonly string[] },
 ): boolean {
-  const preset = progressionStageById[stage]
-  const hasSceptreConflict = Boolean(findUniqueSceptreConflict((inputs.uniques ?? []).filter(isUniqueItemId)))
-  const expectedFreeWarriors = hasSceptreConflict ? 0 : preset.free_warriors_from_sceptre
+  const preset = getProgressionStage(stage, inputs.uniques)
   return (inputs.effective_level ?? defaultGemLevel) === preset.effective_level
     && (inputs.gem_level_bonus ?? 0) === preset.gem_level_bonus
     && inputs.spirit === preset.spirit
-    && inputs.free_warriors_from_sceptre === expectedFreeWarriors
+    && inputs.free_warriors_from_sceptre === preset.free_warriors_from_sceptre
     && inputs.discipline_level === undefined
 }
 
@@ -316,21 +325,20 @@ export function applyProgressionStageOverrides<T extends PlanningOverrides>(
   stage: ProgressionStage,
   options?: { omitDefaultStage?: boolean },
 ): T {
-  const preset = progressionStageById[stage]
+  const preset = getProgressionStage(stage, current.uniques)
   const { discipline_level: _disc, stage: _prevStage, ...rest } = current
-  const hasSceptreConflict = Boolean(findUniqueSceptreConflict((current.uniques ?? []).filter(isUniqueItemId)))
   return {
     ...rest,
     ...(options?.omitDefaultStage && stage === defaultProgressionStage ? {} : { stage }),
     effective_level: preset.effective_level,
     gem_level_bonus: preset.gem_level_bonus,
     spirit: preset.spirit,
-    free_warriors_from_sceptre: hasSceptreConflict ? 0 : preset.free_warriors_from_sceptre,
+    free_warriors_from_sceptre: preset.free_warriors_from_sceptre,
   } as T
 }
 
-export function formatProgressionStageSummary(stage: ProgressionStage, customized = false): string {
-  const preset = progressionStageById[stage]
+export function formatProgressionStageSummary(stage: ProgressionStage, customized = false, uniques?: readonly string[]): string {
+  const preset = getProgressionStage(stage, uniques)
   return `${preset.label}${customized ? ' (edited)' : ''} (${preset.assumptionSummary})`
 }
 
@@ -342,7 +350,7 @@ export interface PlanningOverrides {
   sceptre_mods?: SceptreMods
   ascendancy?: AscendancyOverrides
   map_mods?: MapModifiers
-  uniques?: string[] // Preset provenance metadata only. Picking a unique fills editable inputs above; calculateArmy never double-counts uniques.
+  uniques?: string[] // Unique presets fill editable stats. Hand conflicts also rule out a Warrior sceptre.
   support_sockets?: number
   max_support_gems?: number
   support_gems_by_level?: SupportGemsByLevel
@@ -432,6 +440,7 @@ export function reservationSummary(snapshot: PlanningSnapshot) {
   })
 }
 export function reservationGroupSummary(snapshot: PlanningSnapshot, group: PlanningSnapshot['groups'][number], skillGemLevel?: number, supports?: readonly string[]) {
+  if (group.skill.grant === 'sceptre' && !group.grantAvailable) return `${group.skill.name}: requires ${group.missing.join(' and ')}`
   const efficiency = reservationEfficiency(group.skill, snapshot.resources.reservationModifiers)
   const base = baseSpiritForSkillGem(group, skillGemLevel, snapshot.resources.gemLevelBonus, supports)
   const cost = base && calculateArmy([{ name: group.skill.name, count: 1, base_spirit: base, role: 'Reservation summary' }], efficiency)
@@ -456,7 +465,10 @@ export function formatGroupSpiritBadge(snapshot: PlanningSnapshot, group: Planni
   if (maxCost === 0) return '0 Spirit'
   const cost = `${freeCount ? `${freeCount} free + ` : ''}${spiritRange(minCost!, maxCost)} Spirit`
   const badge = maxAffordable === null ? cost : `${cost} · max ${maxAffordable}`
-  return group.id === 'plague-harvester' && !group.hasCustomBaseSpirit ? `${badge} · GhazzyTV shows 60` : badge
+  const { constant, ghazzy_overlay } = group.skill.reservation
+  return !group.hasCustomBaseSpirit && ghazzy_overlay && constant && ghazzy_overlay !== constant[0]
+    ? `${badge} · base ${constant[0]}, GhazzyTV shows ${ghazzy_overlay}`
+    : badge
 }
 export const defaultCompanionLimit = 1
 const isCompanion = (group: PlanningGroup) => group.skill.tags.includes('companion')
@@ -1036,7 +1048,7 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
   ensure(object(catalog) && catalog.version === 1, 'Unsupported planning catalog version')
   ensure(object(catalog.source) && /^[a-f0-9]{40}$/.test(catalog.source.commit) && typeof catalog.source.game_patch === 'string' && catalog.source.game_patch.trim(), 'Missing catalog version provenance')
   ensure(catalog.source.commit === minionSnapshotCommit, 'Catalog source does not match the calculator snapshot')
-  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres', 'insomnia_10_spectres'])
+  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres', 'player_10_spectres'])
   const validCatalogSourceEntry = ([key, value]: [string, unknown]) =>
     typeof value === 'string' && (
       externalCatalogSourceKeys.has(key)
@@ -1079,6 +1091,12 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
     ensure(reservation.constant === null || range(reservation.constant), 'Invalid constant reservation')
     ensure(reservation.costs === null || Array.isArray(reservation.costs) && reservation.levels && reservation.costs.length === reservation.levels[1] - reservation.levels[0] + 1 && [...reservation.costs].every(v => integer(v)), 'Invalid reservation level table')
     ensure(!(reservation.constant && reservation.costs), 'Ambiguous reservation source')
+    if (reservation.ghazzy_overlay !== undefined) {
+      ensure(reservation.source === 'player_10_spectres' && integer(reservation.ghazzy_overlay, 1), `Invalid GhazzyTV Spirit overlay: ${skill.id}`)
+    }
+    if (reservation.source === 'player_10_spectres') {
+      ensure(reservation.constant && reservation.constant[0] === reservation.constant[1] && integer(reservation.pre10_estimate, 1), `Invalid player-reported Spirit costs: ${skill.id}`)
+    }
     metrics(skill.coverage); metrics(skill.quality_coverage); source(skill.source); source(reservation.source)
     if (reservation.evidence !== undefined) {
       keys(reservation.evidence, ['source', 'patch', 'confidence', 'note'], `${skill.id} reservation evidence`)
@@ -1124,6 +1142,12 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
 export function journalDamageAssumptions(journal: PlanningJournal, assumptions: DamageAssumptions): DamageAssumptions {
   return { ...assumptions, frost_mage_quality: journal.current_minions.skeletal_frost_mages.quality ?? 0, bind_spectre_quality: journal.skills.bind_spectre.quality ?? 0 }
 }
+
+// A zero count selects Other or Stoic. Positive custom counts are legacy grant assumptions.
+export function hasWarriorSceptre(freeCount: number, disciplineLevel: number | undefined, uniques: readonly UniqueItemId[]) {
+  return freeCount > 0 && disciplineLevel === undefined && !findUniqueSceptreConflict(uniques)
+}
+
 export function normalizeMinionPlanning(journal: PlanningJournal, research: PlanningResearch, overrides: PlanningOverrides = {}) {
   const catalog = research.planning_catalog
   validatePlanningCatalog(catalog)
@@ -1258,11 +1282,11 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   const sceptreMods = normalizeSceptreMods(overrides.sceptre_mods)
   const ascendancy = resolveAscendancy(normalizeAscendancy(overrides.ascendancy))
   const mapMods = normalizePlanningMapModifiers(overrides.map_mods)
-  // Validated preset provenance only. Never read by calculateArmy or search scoring.
   const stage: ProgressionStage | null = normalizeProgressionStage(overrides.stage)
+  // Unique hand slots affect Warrior eligibility. Stats come from the editable inputs.
   const uniques: UniqueItemId[] = normalizeUniqueIds(overrides.uniques)
   if (disciplineLevel !== null && freeWarriorsFromSceptre.value !== null && freeWarriorsFromSceptre.value > 0) {
-    diagnostic('sceptre', 'sceptre-overlap', 'Discipline aura (Stoic Sceptre) and free sceptre Warriors (Rattling Sceptre) are both active. In one weapon set, a single sceptre grants only one of them.')
+    diagnostic('sceptre', 'sceptre-overlap', 'Stoic Sceptre grants Discipline instead of Skeletal Warrior. The saved free Warrior count is ignored.')
   }
   const groups = catalog.skills.filter(skill => !skill.disabled_reason).map(skill => {
     keys(overrides.groups?.[skill.id], ['base_level', 'effective_level', 'quality', 'unlocked', 'summoned', 'support_sockets', 'base_spirit', 'presence'], `group ${skill.id}`)
@@ -1353,7 +1377,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     const applicableEfficiency = reservationEfficiency(skill, reservationModifiers)
     if (baseSpirit.value) calculateArmy([{ name: skill.name, count: 1, base_spirit: baseSpirit.value, role: 'Reservation validation' }], applicableEfficiency)
     const grantAvailable = skill.grant === 'sceptre'
-      ? observation.base_level != null
+      ? observation.base_level != null && hasWarriorSceptre(freeWarriorsFromSceptre.value!, overrides.discipline_level, uniques)
       : skill.grant === 'ascendancy' && (
         change.unlocked === true
         || (change.unlocked !== false && (observation.unlocked === true || (skill.id === 'hound' && ascendancy?.class === 'infernalist')))
@@ -1366,6 +1390,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
         missing.push(`common gem level ${skill.min_cut_level} to engrave ${skill.gem} (current: ${commonGemLevel})`)
       }
     }
+    if (skill.grant === 'sceptre' && !grantAvailable) missing.push('a sceptre that grants Skeletal Warrior')
     if (skill.grant === 'ascendancy' && !grantAvailable) missing.push('ascendancy grant')
     if (skill.model_levels === null || Object.values(skill.coverage).some(c => c === 'unscored')) missing.push('ordinary attack/pool model')
     if (level === null) missing.push('effective level')
@@ -1399,7 +1424,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
       diagnostic('pins', 'pinned-skill-gems', `Pinned ${pinnedSkillGems.map(g => g.skill.name).join(', ')} cannot fit in your owned skill gems (${formatSkillInventory(skillGemsByLevel)}). Each distinct Uncut Skill Gem skill or Bind Spectre species needs its own gem at or above its unlock level. Unpin a minion or add skill gems.`)
     }
   }
-  if (spirit.value !== null && pinned.every(g => g.inputs.baseSpirit.value !== null)) {
+  if (spirit.value !== null && pinned.every(g => g.eligible && g.inputs.baseSpirit.value !== null)) {
     const masterySupport = catalog.supports.find(s => s.name === 'Minion Mastery')
     const masteryAllowed = masterySupport !== undefined && !excludedSupports.includes('Minion Mastery')
     const maxMasteryByGems = !masteryAllowed ? 0

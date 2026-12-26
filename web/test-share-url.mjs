@@ -268,6 +268,7 @@ test('v=1 share links decode with 100% backward compatibility and v=2 links use 
   assert.equal(v1NoFw.error, undefined)
   assert.equal(v1NoFw.state.overrides.spirit, 150)
   assert.equal(v1NoFw.state.overrides.free_warriors_from_sceptre, 0)
+  assert.equal(normalizeMinionPlanning(defaultPublicJournal, research, v1NoFw.state.overrides).groups.find(g => g.id === 'warrior').eligible, false)
   assert.equal(v1NoFw.state.overrides.groups?.hound?.unlocked, true)
   assert.deepEqual(decodeShareUrl(encodeShareUrl(v1NoFw.state, research), research).state, v1NoFw.state)
 
@@ -302,6 +303,7 @@ test('v=1 share links decode with 100% backward compatibility and v=2 links use 
   assert.equal(v1Disc.state.overrides.free_warriors_from_sceptre, 2)
   assert.equal(v1Disc.state.overrides.discipline_level, 5)
   const v1DiscSnap = normalizeMinionPlanning(defaultPublicJournal, research, v1Disc.state.overrides)
+  assert.equal(v1DiscSnap.groups.find(g => g.id === 'warrior').eligible, false)
   assert.ok(v1DiscSnap.diagnostics.some(d => d.code === 'sceptre-overlap'), '?v=1&disc=5 preserves the legacy sceptre-overlap diagnostic')
 
   // Explicit ?v=1&fw=0&disc=5 preserves fw=0 and disc=5 with no overlap.

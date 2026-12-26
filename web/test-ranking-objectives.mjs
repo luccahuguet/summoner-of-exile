@@ -18,7 +18,7 @@ const subsets = values => values.reduce((rows, value) => [...rows, ...rows.map(r
 // A calibrated target gives timely control a nonzero, objective-dependent share.
 const target = { level: 60, armour: 300, cold_resistance: 20, fire_resistance: 20, lightning_resistance: 20, freeze_threshold: 400, life: 6000 }
 
-function fixture({ names, supports, maxCounts = {}, spirit = 100, requireFullSupports = false, supportSockets, freeWarriors = 0, effectiveLevel = 12 }) {
+function fixture({ names, supports, maxCounts = {}, spirit = 100, requireFullSupports = false, supportSockets, freeWarriors = 2, effectiveLevel = 12 }) {
   const r = structuredClone(research)
   r.planning_catalog.supports = r.planning_catalog.supports.filter(s => supports.includes(s.name))
   for (const skill of r.planning_catalog.skills) skill.max_count = maxCounts[skill.id] ?? 2
@@ -150,7 +150,7 @@ test('switching objectives changes rankings on a damage versus durability trade-
   assert.notEqual(dps.rows[0].candidate.id, defensive.rows[0].candidate.id, 'Pure DPS and Defensive pick different #1 armies')
   assert.ok(dps.rows[0].dpsScore >= defensive.rows[0].dpsScore, 'Pure DPS #1 has at least the Defensive #1 DPS')
   assert.ok(defensive.rows[0].durabilityScore > dps.rows[0].durabilityScore, 'Defensive #1 is more durable than Pure DPS #1')
-  assert.equal(dps.rows[0].dpsScore, 100, 'Pure DPS #1 is the maximum damage army')
+  assert.equal(dps.rows[0].candidate.metrics.damage.singleTarget, dps.reference.damage, 'Pure DPS #1 is the maximum damage army')
   for (const row of dps.rows) assert.equal(row.fitScore, row.dpsScore)
   assert.match(fitBreakdownLine(dps.rows[0], 'dps'), /^Score 100 = DPS 100 × 100%$/)
   assert.equal(fitBreakdownLine({ fitScore: 87.64, dpsScore: 87.64, durabilityScore: 50, controlScore: 0 }, 'dps'), 'Score 87.6 = DPS 87.6 × 100%')

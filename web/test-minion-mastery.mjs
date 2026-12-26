@@ -145,7 +145,7 @@ test('Minion Mastery extraction, catalog overlay, icon provenance, and PoB2 / GG
   assert.deepEqual(cat.requires, ['Minion'])
   assert.deepEqual(cat.excludes, ['SingleLevelSkill'])
   assert.deepEqual(cat.coverage, { damage: 'scored', freeze: 'scored', durability: 'scored' })
-  assert.equal(cat.compatible_groups.length, 21, 'Minion Mastery is compatible with all 21 modeled groups')
+  assert.equal(cat.compatible_groups.length, 22, 'Minion Mastery is compatible with all 22 modeled groups')
   assert.deepEqual([...cat.compatible_groups].sort(), [...allGroupIds].sort())
   assert.equal(research.model_assumptions.minion_mastery_support.value.supported_minion_skill_gem_level_plus, 1)
   assert.equal(research.model_assumptions.minion_mastery_support.value.max_modeled_effective_level, 40)
@@ -357,17 +357,17 @@ test('Minion Mastery +1 combat level scaling matches L+1 across damage, spells, 
     effective_level: 15,
     free_warriors_from_sceptre: 0,
     discipline_level: 7,
-    groups: onlyGroups(['warrior']),
+    groups: onlyGroups(['sniper']),
   })
   assert.equal(snapDisc.resources.extraShield, disciplineExtraShield(7))
-  const wDisc = unitFor(snapDisc.groups.find(g => g.id === 'warrior'), { group: 'warrior', count: 1, supports: ['Minion Mastery'] })
-  const wDiscBase16 = unitFor(
-    normalizeMinionPlanning(journal, research, { spirit: 100, effective_level: 16, free_warriors_from_sceptre: 0, discipline_level: 7, groups: onlyGroups(['warrior']) }).groups.find(g => g.id === 'warrior'),
-    { group: 'warrior', count: 1, supports: [] },
+  const sniperDisc = unitFor(snapDisc.groups.find(g => g.id === 'sniper'), { group: 'sniper', count: 1, supports: ['Minion Mastery'] })
+  const sniperDiscBase16 = unitFor(
+    normalizeMinionPlanning(journal, research, { spirit: 100, effective_level: 16, free_warriors_from_sceptre: 0, discipline_level: 7, groups: onlyGroups(['sniper']) }).groups.find(g => g.id === 'sniper'),
+    { group: 'sniper', count: 1, supports: [] },
   )
-  const capMastery = calculateArmyCapacity([wDisc], 1, baseAssumptions, {}, snapDisc.resources.extraShield)
-  const capLv16 = calculateArmyCapacity([wDiscBase16], 1, baseAssumptions, {}, disciplineExtraShield(7))
-  const capDiscLv8 = calculateArmyCapacity([wDiscBase16], 1, baseAssumptions, {}, disciplineExtraShield(8))
+  const capMastery = calculateArmyCapacity([sniperDisc], 1, baseAssumptions, {}, snapDisc.resources.extraShield)
+  const capLv16 = calculateArmyCapacity([sniperDiscBase16], 1, baseAssumptions, {}, disciplineExtraShield(7))
+  const capDiscLv8 = calculateArmyCapacity([sniperDiscBase16], 1, baseAssumptions, {}, disciplineExtraShield(8))
   assert.deepEqual(capMastery, capLv16, 'Discipline stays at Lv 7 ES (+62) with Minion Mastery')
   assert.ok(capMastery.available < capDiscLv8.available, 'Discipline does NOT gain +1 to Lv 8 (+74) from Minion Mastery')
 })
@@ -414,18 +414,17 @@ test('Exact search matches brute-force oracle 100% across Spirit breakpoints, ex
   assert.equal(extraCopy.rows[0].candidate.resources.spirit.max, 76)
   assert.ok(extraCopy.rows[0].candidate.allocations[0].supports.includes('Minion Mastery'))
 
-  // Case C: Tight 2-type Muster breakpoint (Frost Mage Lv 20 39->38 + Warrior Lv 20 20->19 = 57 Spirit)
-  const musterTight = assertOracleParity('Frost Mage + Warrior Lv 20 Muster at 57 Spirit', {
+  // Case C: Tight 2-type Muster breakpoint (Frost Mage Lv 20 39->38 + Cleric Lv 20 20->19 = 57 Spirit)
+  const musterTight = assertOracleParity('Frost Mage + Cleric Lv 20 Muster at 57 Spirit', {
     spirit: 57,
     free_warriors_from_sceptre: 0,
     effective_level: 20,
-    warrior_follows_common_level: true,
     support_sockets: 2,
-    required_groups: ['frost-mage', 'warrior'],
-    groups: onlyGroups(['frost-mage', 'warrior']),
+    required_groups: ['frost-mage', 'cleric'],
+    groups: onlyGroups(['frost-mage', 'cleric']),
     excluded_supports: excludeExcept(['Controlled Destruction', 'Muster', 'Minion Mastery', 'Rage I']),
   })
-  assert.ok(musterTight.rows.length > 0, 'Pinned Frost Mage + Warrior Lv 20 fit in 57 Spirit via Minion Mastery on both')
+  assert.ok(musterTight.rows.length > 0, 'Pinned Frost Mage + Cleric Lv 20 fit in 57 Spirit via Minion Mastery on both')
   assert.equal(musterTight.rows[0].candidate.resources.spirit.max, 57)
   assert.ok(musterTight.rows[0].candidate.allocations.every(a => a.supports.includes('Minion Mastery')))
   assert.ok(!musterTight.diagnostics.some(d => d.code === 'pinned-spirit'), 'No false pinned-spirit diagnostic when Minion Mastery makes pins fit')
@@ -435,9 +434,8 @@ test('Exact search matches brute-force oracle 100% across Spirit breakpoints, ex
     spirit: 76,
     free_warriors_from_sceptre: 0,
     effective_level: 20,
-    warrior_follows_common_level: true,
     support_sockets: 2,
-    groups: onlyGroups(['frost-mage', 'warrior', 'cleric']),
+    groups: onlyGroups(['frost-mage', 'sniper', 'cleric']),
     excluded_supports: excludeExcept(['Controlled Destruction', 'Muster', 'Minion Mastery', 'Meat Shield I', 'Rage I']),
   }
   assertOracleParity('Mixed 3-group varying-cost shared mode', mixedOverrides, { includeSupportVariants: false })
@@ -449,18 +447,16 @@ test('Exact search matches brute-force oracle 100% across Spirit breakpoints, ex
     spirit: 90,
     free_warriors_from_sceptre: 0,
     effective_level: 15,
-    warrior_follows_common_level: true,
     support_sockets: 2,
-    groups: onlyGroups(['frost-mage', 'warrior']),
+    groups: onlyGroups(['frost-mage', 'cleric']),
     excluded_supports: excludeExcept(['Controlled Destruction', 'Elemental Penetration', 'Minion Mastery', 'Muster', 'Rage I']),
   })
   const swarmBp = assertOracleParity('Ravenous Swarm Lv 8 -> 9 breakpoint', {
     spirit: 70,
     free_warriors_from_sceptre: 0,
     effective_level: 8,
-    warrior_follows_common_level: true,
     support_sockets: 2,
-    groups: onlyGroups(['ravenous-swarm', 'warrior']),
+    groups: onlyGroups(['ravenous-swarm', 'cleric']),
     excluded_supports: excludeExcept(['Minion Mastery', 'Brutality II', 'Rage I', 'Armour Demolisher II']),
   })
   const swarmTop = swarmBp.rows[0].candidate.allocations.find(a => a.group === 'ravenous-swarm')
@@ -486,10 +482,9 @@ test('Exact search matches brute-force oracle 100% across Spirit breakpoints, ex
     spirit: 58,
     free_warriors_from_sceptre: 0,
     effective_level: 20,
-    warrior_follows_common_level: true,
     support_sockets: 2,
     support_gems_by_level: { 4: 3, 5: 1 },
-    groups: onlyGroups(['frost-mage', 'warrior']),
+    groups: onlyGroups(['frost-mage', 'cleric']),
     excluded_supports: excludeExcept(['Controlled Destruction', 'Minion Mastery', 'Muster', 'Rage I']),
   })
   assert.ok(oneTier5.rows.length > 0)

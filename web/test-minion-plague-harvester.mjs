@@ -168,7 +168,7 @@ test('Plague Harvester catalog metadata, opt-in behavior, legal supports, custom
   assert.equal(skill.default_included, false)
   assert.equal(skill.min_cut_level, 7)
   assert.deepEqual(skill.reservation.constant, [84, 84])
-  assert.equal(skill.reservation.source, 'insomnia_10_spectres')
+  assert.equal(skill.reservation.source, 'player_10_spectres')
   assert.equal(skill.delivery.actor, 'Metadata/Monsters/PlagueBringer/PlagueBringer')
   assert.equal(skill.delivery.skill, 'MeleeAtAnimationSpeedComboTEMP2')
   assert.equal(skill.delivery.values.base_interval_seconds.value, 1.755)

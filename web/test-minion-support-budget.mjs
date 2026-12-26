@@ -479,7 +479,7 @@ test('support attribute limits are cumulative across skills and enforce full-sup
 
 test('exact search with support attribute limits and support_gems_by_level matches exhaustive oracle across modes', () => {
   const b = structuredClone(journal), r = structuredClone(research)
-  b.current_minions.free_warriors_from_sceptre = 0
+  b.current_minions.free_warriors_from_sceptre = 1
   const ids = ['warrior', 'frost-mage', 'sniper']
   const pool = ['Rage I', 'Brutality I', 'Elemental Armament II', 'Cold Attunement', 'Lightning Attunement', 'Muster', 'Elemental Army', 'Maim']
   r.planning_catalog.supports = r.planning_catalog.supports.filter(s => pool.includes(s.name))

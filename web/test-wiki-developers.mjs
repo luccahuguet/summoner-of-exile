@@ -505,6 +505,9 @@ test('provenance snapshot metadata matches committed data and current extraction
   assert.ok(text.includes('belong to Grinding Gear Games'))
   assert.ok(text.includes('not affiliated with or endorsed by Grinding Gear Games'))
   assert.ok([...section.matchAll(/data-provenance="[^"]+"/g)].length >= 5, 'provenance table must cover the catalog areas')
+  const actors = visibleText(rawElement(section, 'tr', 'data-provenance', 'spectre-actors', 'Spectre actor sources'))
+  assert.match(actors, /Drowned Crawler.*PoB2.*Spectres\.lua/)
+  assert.ok(actors.includes(COMMITTED_SNAPSHOT_PINS['generated-pob2-commit'].slice(0, 8)))
   assert.ok(section.includes('/blob/main/REFERENCES.md#'), 'provenance rows must link REFERENCES anchors')
 
   const provenanceDoc = readFileSync(join(repoRoot, 'docs', 'data-provenance.md'), 'utf8')

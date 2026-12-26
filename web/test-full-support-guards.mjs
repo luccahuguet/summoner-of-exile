@@ -132,6 +132,7 @@ test('audit reproducers: require_full_supports never sockets Corrosion or Armour
       attributes: { strength: 0 },
       require_full_supports: true,
       groups: onlyGroups(['warrior']),
+      free_warriors_from_sceptre: 2,
     },
   })
   assert.equal(repro3Warrior.completion, 'complete')
@@ -246,7 +247,7 @@ test('positive cases: Ravenous Swarm, Poison-only skills, and explicit fixedSupp
     overrides: {
       spirit: 60,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 2,
       require_full_supports: true,
       groups: onlyGroups(['warrior']),
@@ -282,14 +283,14 @@ test('evaluateMinionCandidate, evaluateMusterCandidate, and compareCustomArmy Sa
       overrides: {
         spirit: 180,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         require_full_supports: requireFull,
         groups: onlyGroups(['frost-mage', 'warrior']),
       },
     })
     const allocations = [
       { group: 'frost-mage', count: 1, supports: ['Armour Demolisher I', 'Cold Attunement', 'Corrosion', 'Rapid Casting I'] },
-      { group: 'warrior', count: 1, supports: ['Armour Demolisher II', 'Brutality I', 'Corrosion', 'Rage I'] },
+      { group: 'warrior', count: 2, supports: ['Armour Demolisher II', 'Brutality I', 'Corrosion', 'Rage I'] },
     ]
 
     const reg = evaluateMinionCandidate(cmp.snapshot, cmp.assumptions, allocations)
@@ -336,7 +337,7 @@ test('infeasible full-socket setups after guarding dead Corrosion / Armour Demol
     overrides: {
       spirit: 180,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 5,
       require_full_supports: true,
       required_groups: ['lightning-wraith'],
@@ -461,7 +462,7 @@ test('exhaustive brute-force oracle parity for require_full_supports: true with 
           spirit: 80,
           effective_level: 10,
           bones_of_ullr_efficiency_percent: 0,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           support_sockets: 3,
           require_full_supports: true,
           target: { armour: 600, cold_resistance: 30, fire_resistance: 30, lightning_resistance: 30 },
@@ -479,7 +480,7 @@ test('exhaustive brute-force oracle parity for require_full_supports: true with 
           spirit: 80,
           effective_level: 10,
           bones_of_ullr_efficiency_percent: 0,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           support_sockets: 3,
           require_full_supports: true,
           target: { armour: 600, cold_resistance: 30, fire_resistance: 30, lightning_resistance: 30 },
@@ -497,7 +498,7 @@ test('exhaustive brute-force oracle parity for require_full_supports: true with 
           spirit: 80,
           effective_level: 10,
           bones_of_ullr_efficiency_percent: 0,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           support_sockets: 3,
           require_full_supports: true,
           target: { armour: 600, cold_resistance: 30, fire_resistance: 30, lightning_resistance: 30 },
@@ -515,7 +516,7 @@ test('exhaustive brute-force oracle parity for require_full_supports: true with 
           spirit: 80,
           effective_level: 10,
           bones_of_ullr_efficiency_percent: 0,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           support_sockets: 2,
           require_full_supports: true,
           attributes: { intelligence: 5 },
@@ -534,7 +535,7 @@ test('exhaustive brute-force oracle parity for require_full_supports: true with 
     const setsByGroup = new Map(groups.map(g => [g.id, buildFullSubsets(g, snapshot, assumptions)]))
     const expected = []
     for (let rs = 0; rs <= 1; rs++) for (let fm = 0; fm <= 1; fm++) for (let w = 0; w <= 2; w++) {
-      if (rs * 30 + fm * 43 + w * 22 > 80) continue
+      if (rs * 30 + fm * 43 > 80) continue
       const picked = [['frost-mage', fm], ['ravenous-swarm', rs], ['warrior', w]].filter(([, c]) => c > 0)
       if (!picked.length) continue
       const visit = (idx, allocs) => {

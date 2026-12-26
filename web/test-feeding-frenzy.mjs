@@ -62,7 +62,7 @@ const mkUnit = (profile, name, level, supports = [], extra = {}) => ({
   ...extra,
 })
 
-test('Feeding Frenzy I and II catalog metadata, .datc64 provenance, 20 damageable groups, and Ravenous Swarm exclusion', () => {
+test('Feeding Frenzy I and II catalog metadata, .datc64 provenance, 21 damageable groups, and Ravenous Swarm exclusion', () => {
   const supports = research.planning_catalog.supports
   assert.equal(supports.length, 42, 'Catalog models 42 supports')
   assert.equal(new Set(supports.map(s => s.family)).size, 29, 'Catalog models 29 support families')
@@ -71,7 +71,7 @@ test('Feeding Frenzy I and II catalog metadata, .datc64 provenance, 20 damageabl
     .filter(skill => skill.id !== 'ravenous-swarm')
     .map(skill => skill.id)
     .sort()
-  assert.equal(expectedDamageable.length, 20, 'Exactly 20 damageable minion and Spectre groups')
+  assert.equal(expectedDamageable.length, 21, 'Exactly 21 damageable minion and Spectre groups')
 
   const specs = [
     ['Feeding Frenzy I', 3, 'SupportFeedingFrenzyPlayer', 'Metadata/Items/Gems/SupportGemFeedingFrenzy', 'FeedingFrenzySupport', 30, 20],
@@ -222,7 +222,7 @@ test('mutual exclusion of Feeding Frenzy I + II and Ravenous Swarm rejection acr
   // Search evaluation and compareCustomArmy
   const compared = compareMinionOptions(journal, research, {
     overrides: {
-      spirit: 100,
+      free_warriors_from_sceptre: 1, spirit: 100,
       effective_level: 10,
       groups: onlyGroups(['warrior', 'ravenous-swarm']),
     },
@@ -258,7 +258,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
     overrides: {
       spirit: 40,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 2,
       excluded_supports: smallPool(ffPool),
       groups: onlyGroups(['warrior']),
@@ -312,7 +312,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
       overrides: {
         spirit: 80,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: false,
         excluded_supports: smallPool(['Feeding Frenzy I', 'Feeding Frenzy II', 'Meat Shield I', 'Meat Shield II', 'Cold Attunement', 'Muster']),
@@ -325,7 +325,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
       overrides: {
         spirit: 70,
         effective_level: 13,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: true,
         excluded_supports: smallPool(['Feeding Frenzy I', 'Feeding Frenzy II', 'Meat Shield I', 'Muster']),
@@ -338,7 +338,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
       overrides: {
         spirit: 90,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: false,
         support_gems_by_level: { 1: 2, 3: 1, 4: 1 },
@@ -353,7 +353,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
       overrides: {
         spirit: 60,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: false,
         support_gems_by_level: { 1: 4, 3: 1, 4: 0 },
@@ -367,7 +367,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
       overrides: {
         spirit: 74,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         max_support_gems: 1,
         require_full_supports: false,
@@ -421,7 +421,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
     overrides: {
       spirit: 40,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 2,
       support_gems_by_level: { 1: 4, 3: 1, 4: 0 },
       excluded_supports: smallPool(['Feeding Frenzy I', 'Feeding Frenzy II', 'Brutality I']),
@@ -435,7 +435,7 @@ test('exact search vs brute-force oracle across all 4 objectives, tradeoff prese
     overrides: {
       spirit: 40,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 2,
       attributes: { intelligence: 0 },
       excluded_supports: smallPool(['Feeding Frenzy I', 'Feeding Frenzy II', 'Brutality I']),
@@ -451,7 +451,7 @@ test('trace provenance, Area Power (offence up / holding down), discrete cadence
     overrides: {
       spirit: 80,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 1,
       groups: onlyGroups(['warrior', 'frost-mage']),
     },
   })

@@ -168,7 +168,7 @@ test('useful window shows the declared window when Life caps it', () => {
 })
 
 test('calculation trace documents Rage I ramped default, optional steady-state toggle, assumptions and pinned source', () => {
-  const result = compareMinionOptions(journal, research, { overrides: { spirit: 120, effective_level: 3, groups: onlyGroups(['warrior']) } })
+  const result = compareMinionOptions(journal, research, { overrides: { free_warriors_from_sceptre: 2, spirit: 120, effective_level: 3, groups: onlyGroups(['warrior']) } })
   const custom = compareCustomArmy(result, [{ group: 'warrior', count: 2, supports: ['Brutality I', 'Rage I'] }])
   assert.equal(custom.status, 'feasible', custom.messages.join(' · '))
   const trace = assertTraceMatches(result, custom, 'Warrior with Brutality I and Rage I (ramped)')
@@ -183,7 +183,7 @@ test('calculation trace documents Rage I ramped default, optional steady-state t
   assert.match(rageLine.sources[0].source, /src\/Data\/Skills\/sup_str\.lua#L6056-L6087$/)
   assert.match(rageLine.sources[0].note, /subsequent hits.*uniform hit spacing.*Reaver/)
 
-  const steadyResult = compareMinionOptions(journal, research, { overrides: { spirit: 120, effective_level: 3, combat: { rage_mode: 'steady' }, groups: onlyGroups(['warrior']) } })
+  const steadyResult = compareMinionOptions(journal, research, { overrides: { free_warriors_from_sceptre: 2, spirit: 120, effective_level: 3, combat: { rage_mode: 'steady' }, groups: onlyGroups(['warrior']) } })
   const steadyCustom = compareCustomArmy(steadyResult, [{ group: 'warrior', count: 2, supports: ['Brutality I', 'Rage I'] }])
   assert.equal(steadyCustom.status, 'feasible', steadyCustom.messages.join(' · '))
   const steadyTrace = assertTraceMatches(steadyResult, steadyCustom, 'Warrior with Brutality I and Rage I (steady)')
@@ -195,7 +195,7 @@ test('calculation trace documents Rage I ramped default, optional steady-state t
 })
 
 test('calculation trace documents Rapid Attacks I INC assumption, Rage I ramp-up note, and Vaal Guard cooldown bound', () => {
-  const result = compareMinionOptions(journal, research, { overrides: { spirit: 200, effective_level: 10, groups: onlyGroups(['warrior', 'vaal-guard']) } })
+  const result = compareMinionOptions(journal, research, { overrides: { free_warriors_from_sceptre: 2, spirit: 200, effective_level: 10, groups: onlyGroups(['warrior', 'vaal-guard']) } })
   // Warrior with Brutality I + Rapid Attacks I
   const warriorOnly = compareCustomArmy(result, [{ group: 'warrior', count: 2, supports: ['Brutality I', 'Rapid Attacks I'] }])
   assert.equal(warriorOnly.status, 'feasible', warriorOnly.messages.join(' · '))

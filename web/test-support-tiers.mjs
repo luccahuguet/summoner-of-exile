@@ -234,7 +234,7 @@ test('all 9 multi-tier support families enforce strict mutual exclusion in direc
 
   const { snapshot, assumptions } = prepareMinionComparison(journal, research, {
     overrides: {
-      spirit: 200,
+      free_warriors_from_sceptre: 1, spirit: 200,
       effective_level: 10,
       groups: { 'ravenous-swarm': { summoned: true } },
     },
@@ -485,7 +485,7 @@ test('generalized dominance pruning and Pass 2 Pareto match independent brute-fo
           spirit: 100,
           effective_level: 7,
           support_sockets: 2,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           support_gems_by_level: { 1: 2, 2: 1, 3: 1, 4: 1 },
           excluded_supports: smallPool(['Brutality I', 'Brutality II', 'Rapid Casting I', 'Rapid Casting II', 'Rapid Attacks I', 'Rapid Attacks II', 'Meat Shield I', 'Meat Shield II', 'Cold Attunement', 'Controlled Destruction']),
           groups: onlyGroups(['frost-mage', 'warrior']),
@@ -517,7 +517,7 @@ test('generalized dominance pruning and Pass 2 Pareto match independent brute-fo
           spirit: 60,
           effective_level: 7,
           support_sockets: 2,
-          free_warriors_from_sceptre: 0,
+          free_warriors_from_sceptre: 2,
           excluded_supports: smallPool(['Meat Shield I', 'Meat Shield II', 'Brutality II', 'Rage I']),
           groups: onlyGroups(['warrior']),
         },
@@ -702,7 +702,7 @@ test('PoB2 import/export, GGG .build export, and calculation trace cover all 8 n
   // 4. Calculation trace labels Brutality II, Rapid Attacks II, Meat Shield II, Armour Demolisher II cleanly with zero semicolons.
   const cmp = compareMinionOptions(journal, research, {
     overrides: {
-      spirit: 200,
+      free_warriors_from_sceptre: 1, spirit: 200,
       effective_level: 10,
       groups: onlyGroups(['ravenous-swarm', 'warrior']),
     },

@@ -199,7 +199,7 @@ test('exact search with Ice Armour matches independent brute-force oracle on bal
   const groups = Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: allowedIds.has(s.id) }]))
   const baseOverrides = {
     spirit: 100,
-    free_warriors_from_sceptre: 0,
+    free_warriors_from_sceptre: 2,
     effective_level: 7,
     support_sockets: 2,
     groups,
@@ -271,7 +271,7 @@ test('exact search with Ice Armour matches independent brute-force oracle on bal
   // Verify that enabling Ice Armour (4/6) materially raises Frost Mage lineups and can flip a non-Frost-Mage leader on defensive!
   const flipOverrides = (uptime) => ({
     spirit: 95,
-    free_warriors_from_sceptre: 0,
+    free_warriors_from_sceptre: 2,
     effective_level: 7,
     support_sockets: 2,
     groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'frost-mage' || s.id === 'warrior' }])),
@@ -294,7 +294,7 @@ test('exact search with Ice Armour matches independent brute-force oracle on bal
   // Also verify with Frost Mage acting = 0 that exact search gives zero Ice Armour benefit and matches oracle!
   const idleOverrides = {
     spirit: 95,
-    free_warriors_from_sceptre: 0,
+    free_warriors_from_sceptre: 2,
     effective_level: 7,
     support_sockets: 2,
     groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, s.id === 'frost-mage' ? { summoned: true, presence: { present: 1, acting: 0 } } : { summoned: s.id === 'warrior' }])),

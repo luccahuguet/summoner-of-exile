@@ -138,7 +138,8 @@ test('planning files reproduce the shared comparison, validate configurable supp
   const partialRepro = { ...impossibleFull, require_full_supports: false }
   writeFileSync(path, stringify(partialRepro))
   const partialOut = execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' })
-  assert.match(partialOut, /2 Skeletal Warrior/)
+  assert.match(partialOut, /Skeletal Warrior: requires a sceptre that grants Skeletal Warrior/)
+  assert.doesNotMatch(partialOut, /[0-9]+ Skeletal Warrior/)
   assert.match(partialOut, /1 Skeletal Sniper/)
   assert.doesNotMatch(partialOut, /'No minions'|#4 supports: none/)
   // Default omission matches require_full_supports: false.
@@ -146,7 +147,7 @@ test('planning files reproduce the shared comparison, validate configurable supp
   writeFileSync(path, stringify(omittedRepro))
   const omittedOut = execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' })
   assert.match(omittedOut, /Support gem limit: 1 · 0–2 supports per skill/)
-  assert.match(omittedOut, /2 Skeletal Warrior/)
+  assert.doesNotMatch(omittedOut, /[0-9]+ Skeletal Warrior/)
   assert.doesNotMatch(omittedOut, /'No minions'/)
   assert.equal(readFileSync(researchPath, 'utf8'), researchBefore)
 })

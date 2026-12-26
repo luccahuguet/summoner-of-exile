@@ -100,7 +100,7 @@ export const shareParamDocs: Readonly<Record<Param, ShareParamDoc>> = {
   v: { meaning: `Share link format version. New links write v=${shareVersion}, and older v=1 through v=3 links still load.`, versions: allShareVersions, versionNote: 'v=1 links also keep Infernal Hound unlocked for non-Infernalist setups unless groups.hound.unlocked=false is explicit.' },
   stage: { meaning: 'Step 0 progression stage preset id. Omitted means the default stage.', versions: stageVersions, versionNote: 'Versions 1 and 2 ignore it.' },
   spirit: { meaning: `Total Spirit. Omitted means ${legacyPreV4Spirit} in v=1 through v=3 and ${publicDefaultBudget.spirit} in v=${shareVersion}.`, versions: allShareVersions },
-  fw: { meaning: 'Free Skeletal Warriors granted by the sceptre at 0 Spirit.', versions: allShareVersions, versionNote: `Omitted means ${legacyV2FreeWarriors} in v=2 and ${legacyV1FreeWarriors} in v=1 and v=3. In v=${shareVersion}, omitted means ${publicDefaultBudget.free_warriors_from_sceptre}.` },
+  fw: { meaning: 'Free Skeletal Warriors granted by the sceptre at 0 Spirit. Zero also disables paid Warriors.', versions: allShareVersions, versionNote: `Omitted means ${legacyV2FreeWarriors} in v=2 and ${legacyV1FreeWarriors} in v=1 and v=3. In v=${shareVersion}, omitted means ${publicDefaultBudget.free_warriors_from_sceptre}.` },
   disc: { meaning: 'Stoic Sceptre Discipline aura gem level.', versions: allShareVersions },
   smods: { meaning: `Sceptre ally modifiers as key:value pairs (${keyList(sceptreModParamKeys)}). Added damage keys take a min-max range.`, versions: allShareVersions },
   asc: { meaning: 'Ascendancy class, plus dot-separated node tokens for Infernalist and Lich.', versions: allShareVersions },

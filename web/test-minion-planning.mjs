@@ -283,7 +283,7 @@ test('Physical supports retain pinned tiers, families and compatibility without 
   const catalog = research.planning_catalog
   validatePlanningCatalog(catalog)
   for (const [name, tier, family, compatible] of [
-    ['Heavy Swing', 4, 'HeavySwing', ['warrior', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'forgotten-stag']],
+    ['Heavy Swing', 4, 'HeavySwing', ['warrior', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'drowned-crawler', 'forgotten-stag']],
     // Skeletal Cleric has no Damage/Attack skill type, so neither support is legal there.
     ['Heft', 5, 'Heft', catalog.skills.map(s => s.id).filter(id => id !== 'cleric')],
     ['Brutality I', 1, 'Brutality', catalog.skills.map(s => s.id).filter(id => id !== 'cleric')],
@@ -334,7 +334,7 @@ test('defaultPublicJournal provides neutral defaults without personal journal st
   assert.equal(snapshot.resources.reservationModifiers[0].percent, 0)
   assert.equal(snapshot.resources.freeWarriorsFromSceptre.value, 0)
   assert.equal(snapshot.resources.freeWarriorsFromSceptre.kind, 'observed')
-  assert.equal(group(snapshot, 'warrior').eligible, true)
+  assert.equal(group(snapshot, 'warrior').eligible, false)
   assert.equal(group(snapshot, 'warrior').freeCount, 0)
   assert.equal(group(snapshot, 'hound').eligible, false)
   assert.ok(group(snapshot, 'hound').missing.includes('ascendancy grant'))
@@ -359,6 +359,7 @@ test('free_warriors_from_sceptre override is validated, normalized into warrior.
 
   const cleared = normalizeMinionPlanning(journal, research, { effective_level: 7, free_warriors_from_sceptre: 0 })
   assert.equal(group(cleared, 'warrior').freeCount, 0)
+  assert.equal(group(cleared, 'warrior').grantAvailable, false)
   assert.equal(cleared.resources.freeWarriorsFromSceptre.value, 0)
   assert.equal(cleared.resources.freeWarriorsFromSceptre.kind, 'assumed')
 
@@ -373,6 +374,14 @@ test('free_warriors_from_sceptre override is validated, normalized into warrior.
   assert.equal(group(withoutGrant, 'warrior').grantAvailable, false)
   assert.equal(group(withoutGrant, 'warrior').freeCount, 0)
   assert.equal(withoutGrant.resources.freeWarriorsFromSceptre.value, 2)
+  assert.equal(group(withoutGrant, 'warrior').eligible, false)
+  delete noGrant.equipment
+  assert.equal(group(normalizeMinionPlanning(noGrant, research, { free_warriors_from_sceptre: 2 }), 'warrior').eligible, false)
+  for (const uniques of [['chober-chaber'], ['guiding-palm-fire'], ['trenchtimbre', 'prism-guardian']]) {
+    const conflict = group(normalizeMinionPlanning(journal, research, { uniques }), 'warrior')
+    assert.equal(conflict.freeCount, 0)
+    assert.equal(conflict.eligible, false)
+  }
 
   assert.equal(group(normalizeMinionPlanning(defaultPublicJournal, research, { effective_level: 7, free_warriors_from_sceptre: 255 }), 'warrior').freeCount, 255)
   for (const value of [-1, 1.5, null, NaN, Infinity, -Infinity, '2', false, 256, Number.MAX_SAFE_INTEGER + 1]) {

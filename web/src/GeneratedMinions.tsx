@@ -7,7 +7,7 @@ import { attributionLine, attributionSummary, attributionTags, compareCustomArmy
 import type { MinionAllocation } from './minion-search'
 import { comparisonCacheKey, defaultComparisonCacheSize, LruCache, stabilityCacheKey } from './comparison-cache'
 import { applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
-import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
+import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreSpiritDefaults, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
 import { calculateSpiritTotal, type SpiritHelperInputs } from './spirit-helper'
 import { encodeShareUrl, legacyPreV4GemLevelBonus, legacyPreV4Spirit, legacyV1FreeWarriors, legacyV2FreeWarriors, publicDefaultBudget as defaultBudget, publicDefaultInputs as initialDefaultInputs, publicDefaultLevels as defaultLevels, type ShareDecodeResult, type ShareState } from './share-url'
 import { buildWrongNumberIssueUrl, formatBrowserContext, readConfiguredIssuesUrl, REPO_URL, resolveIssuesUrl } from './issue-link'
@@ -402,13 +402,13 @@ const inputIconPaths = {
 } as const
 const actorCountNote = (unit: MinionUnit) =>
   unit.actors_per_count ? ` (${minionActorCount(unit)} ${unit.damage_profile === 'wolf_pack' ? 'wolves' : unit.damage_profile === 'hound' ? 'hounds' : unit.damage_profile === 'ravenous_swarm' ? 'swarms' : 'minions'})` : ''
-const baseSpiritCaption = 'Plague Harvester defaults to 84 Spirit before efficiency. GhazzyTV shows 60 with unknown efficiency. Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.'
+const baseSpiritCaption = `${spectreSpiritDefaults} Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.`
 const defaultBaseSpiritCaption = (skill: PlanningSnapshot['groups'][number]['skill']) =>
   skill.species !== null
     ? skill.reservation.source === 'ghazzy_10_spectres'
       ? 'Blank uses 1.0 creator observation (base vs build-reduced unknown)'
-      : skill.reservation.source === 'insomnia_10_spectres'
-        ? 'Blank uses the player-reported base of 84 Spirit'
+      : skill.reservation.source === 'player_10_spectres'
+        ? `Blank uses ${skill.reservation.constant?.[0]} Spirit from a 1.0 player report (pre-1.0 estimate ${skill.reservation.pre10_estimate})`
         : 'Blank uses pre-1.0 Spectre cost'
     : skill.reservation.constant
       ? 'Blank uses fixed Spirit cost'
@@ -437,7 +437,7 @@ const isGroupIncluded = (group: PlanningSnapshot['groups'][number]) =>
 const canUnlockAscendancy = (group: PlanningSnapshot['groups'][number]) =>
   group.skill.grant === 'ascendancy' && group.missing.length === 1 && group.missing[0] === 'ascendancy grant'
 const canShowLevelControl = (group: PlanningSnapshot['groups'][number]) =>
-  group.eligible || !group.missing.some(reason => reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ascendancy grant' || reason === 'ordinary attack/pool model')
+  (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
 function PoolLevelControl(props: {
   id: string
   label: string
@@ -626,7 +626,7 @@ function MinionPool(props: {
                   <span>{group().skill.name}
                     <Show when={group().eligible && formatGroupSpiritBadge(snapshot(), group())}>{badge => <span class="minion-cost-badge" title={`${reservationGroupSummary(snapshot(), group())}${props.hasSkillInventory && group().usesSkillGem && !levelState().isCustom ? ' · shown at best owned skill gem' : ''}`}>{badge()}</span>}</Show>
                     <Show when={bindLocation()}>{location => <span id={bindLocationId} class="spectre-bind-location" data-bind-location={id}>{location()}</span>}</Show>
-                    <Show when={poolCommandNotes[id]}>{note => <small>{note()}</small>}</Show><Show when={id === 'hound' && group().eligible}><small>{props.loyalPack && group().inputs.summoned.value === true ? '3 hounds (Loyal Pack)' : '1 hound'} · Infernalist · Instability command and Ignite aura not scored</small></Show><Show when={id === 'wolf-pack'}><small>{group().actorsPerCount === null ? 'Wolf count unavailable' : `${group().actorsPerCount} wolves per pack`} · Companion · basic attacks only</small></Show><Show when={id === 'cleric'}><small>Muster + capacity only · healing and revival unmodeled</small></Show><Show when={id === 'rhoa-companion'}><small>Opt-in unmounted attacks · riding unmodeled</small></Show><Show when={id === 'ravenous-swarm'}><small>{group().actorsPerCount === null ? 'Swarm count unavailable' : `${group().actorsPerCount} swarms per cast`} · Opt-in · hits + Poison + Armour Break · 0 HP pool</small></Show><Show when={id === 'vaal-guard'}><small>Opt-in · Explosive Grenade only · 1.0 estimate</small></Show><Show when={id === 'gargantuan-wasp'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'plague-harvester'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'powered-zealot'}><small>Opt-in · 1 Spark hit/cast estimate · rotation unmodeled</small></Show><Show when={id === 'unearthed-runecaster'}><small>Opt-in · Basic Spell only · Rune Blast unscored</small></Show><Show when={id === 'faridun-impaler'}><small>Opt-in · Basic Attack only · 10 skills + Bleed unscored</small></Show><Show when={id === 'forgotten-stag'}><small>Opt-in · Basic Attack only · Corrupted Blood and skills unscored</small></Show><Show when={!group().eligible}><small id={`${id}-requirements`}>{canUnlockAscendancy(group()) ? 'Requires Infernalist ascendancy — check to unlock, or pick Infernalist in Step 0.' : `Requires ${group().missing.join(' and ')}.`}</small></Show><Show when={pinned() && !included()}><small class="minion-pin-warning" id={`${id}-pin-warning`}>Pinned but not available. Unpin it or enable it to get lineups.</small></Show></span>
+                    <Show when={poolCommandNotes[id]}>{note => <small>{note()}</small>}</Show><Show when={id === 'hound' && group().eligible}><small>{props.loyalPack && group().inputs.summoned.value === true ? '3 hounds (Loyal Pack)' : '1 hound'} · Infernalist · Instability command and Ignite aura not scored</small></Show><Show when={id === 'wolf-pack'}><small>{group().actorsPerCount === null ? 'Wolf count unavailable' : `${group().actorsPerCount} wolves per pack`} · Companion · basic attacks only</small></Show><Show when={id === 'cleric'}><small>Muster + capacity only · healing and revival unmodeled</small></Show><Show when={id === 'rhoa-companion'}><small>Opt-in unmounted attacks · riding unmodeled</small></Show><Show when={id === 'ravenous-swarm'}><small>{group().actorsPerCount === null ? 'Swarm count unavailable' : `${group().actorsPerCount} swarms per cast`} · Opt-in · hits + Poison + Armour Break · 0 HP pool</small></Show><Show when={id === 'vaal-guard'}><small>Opt-in · Explosive Grenade only · 1.0 estimate</small></Show><Show when={id === 'gargantuan-wasp'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'plague-harvester'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'powered-zealot'}><small>Opt-in · 1 Spark hit/cast estimate · rotation unmodeled</small></Show><Show when={id === 'unearthed-runecaster'}><small>Opt-in · Basic Spell only · Rune Blast unscored</small></Show><Show when={id === 'faridun-impaler'}><small>Opt-in · Basic Attack only · 10 skills + Bleed unscored</small></Show><Show when={id === 'drowned-crawler'}><small>Opt-in · Basic Attack only · Swipe and Leap unscored</small></Show><Show when={id === 'forgotten-stag'}><small>Opt-in · Basic Attack only · Corrupted Blood and skills unscored</small></Show><Show when={!group().eligible}><small id={`${id}-requirements`}>{canUnlockAscendancy(group()) ? 'Requires Infernalist ascendancy — check to unlock, or pick Infernalist in Step 0.' : `Requires ${group().missing.join(' and ')}.`}</small></Show><Show when={pinned() && !included()}><small class="minion-pin-warning" id={`${id}-pin-warning`}>Pinned but not available. Unpin it or enable it to get lineups.</small></Show></span>
                 </label>
                 <div class="minion-pool-controls">
                   <Show when={showLevel()}>
@@ -2136,7 +2136,7 @@ export default function GeneratedMinions(props: {
       } else {
         setDraft(previous => {
           const { discipline_level: _disc, ...rest } = previous
-          return rest
+          return { ...rest, free_warriors_from_sceptre: 0 }
         })
       }
     })
@@ -2382,11 +2382,11 @@ export default function GeneratedMinions(props: {
     const inputs = currentInputs()
     const rawStage = draft().stage
     if (rawStage !== undefined && isProgressionStage(rawStage)) {
-      const preset = getProgressionStage(rawStage)
+      const preset = getProgressionStage(rawStage, inputs.uniques)
       return { id: preset.id, preset, customized: !matchesProgressionStagePreset(preset.id, inputs) }
     }
     if (matchesProgressionStagePreset(defaultProgressionStage, inputs)) {
-      const preset = getProgressionStage(defaultProgressionStage)
+      const preset = getProgressionStage(defaultProgressionStage, inputs.uniques)
       return { id: preset.id, preset, customized: false }
     }
     return { id: null as ProgressionStage | null, preset: null, customized: true }
@@ -2650,13 +2650,17 @@ export default function GeneratedMinions(props: {
     const levelBonus = `+${preset.gem_level_bonus} minion level${preset.gem_level_bonus === 1 ? '' : 's'}`
     return {
       stageId: preset.id,
-      text: `${preset.label} starting assumptions. Starts at ${preset.spirit} Spirit, gem level ${preset.effective_level}, ${levelBonus}, and ${sceptreText}. All values stay editable.`,
+      text: `${preset.label} starting assumptions${selectedUniques().length ? ' including selected uniques' : ''}. Starts at ${preset.spirit} Spirit, gem level ${preset.effective_level}, ${levelBonus}, and ${sceptreText}. All values stay editable.`,
     }
   })
   const spiritHintText = createMemo(() => {
     const base = "Your character's total Spirit available for minions."
     const preset = stageHintPreset()
     if (!preset) return base
+    const baseSpirit = getProgressionStage(preset.id).spirit
+    if (preset.spirit !== baseSpirit) {
+      return `${base} ${preset.label} starts at ${baseSpirit} Spirit. Your total is ${preset.spirit} Spirit including selected uniques.`
+    }
     const source = preset.id === defaultProgressionStage ? 'early campaign default' : `${preset.label} preset`
     return `${base} Starts at ${preset.spirit} (${source}).`
   })
@@ -2860,14 +2864,14 @@ export default function GeneratedMinions(props: {
     const next = checked ? (existing.includes(nodeId) ? existing : [...existing, nodeId]) : existing.filter(id => id !== nodeId)
     setReservation({ passives: next })
   }
+  const warriorEnabled = () => draft().groups?.warrior?.summoned !== false && !activeUniqueSceptreConflict() && !disciplineActive()
   const step1Summary = createMemo(() => {
     const inputs = currentInputs()
     const parts: string[] = []
     const spirit = inputs.spirit
     parts.push(typeof spirit === 'number' && Number.isFinite(spirit) && spirit >= 0 ? `${number.format(spirit)} Spirit` : 'Spirit unset')
-    const warriorEnabled = draft().groups?.warrior?.summoned !== false
     const freeWarriors = inputs.free_warriors_from_sceptre
-    if (warriorEnabled && typeof freeWarriors === 'number' && Number.isFinite(freeWarriors) && freeWarriors > 0) {
+    if (warriorEnabled() && typeof freeWarriors === 'number' && Number.isFinite(freeWarriors) && freeWarriors > 0) {
       parts.push(`${number.format(freeWarriors)} free ${freeWarriors === 1 ? 'Warrior' : 'Warriors'}`)
     }
     const disc = inputs.discipline_level
@@ -2914,29 +2918,23 @@ export default function GeneratedMinions(props: {
     const spirit = inputs.spirit
     const validSpirit = typeof spirit === 'number' && Number.isFinite(spirit) && spirit >= 0
     const spiritText = validSpirit ? `${number.format(spirit)} Spirit` : 'Spirit unset'
-    const warriorEnabled = draft().groups?.warrior?.summoned !== false
     const count = inputs.free_warriors_from_sceptre
     const disc = inputs.discipline_level
     const discText = isValidDisciplineLevel(disc) ? `Discipline Lv ${disc} (+${number.format(disciplineExtraShield(disc))} ES)` : ''
     let freeText = ''
     if (validSpirit) {
       if (discText) {
-        if (warriorEnabled && typeof count === 'number' && Number.isFinite(count) && count > 0) {
-          const warriorNote = count === 2 ? 'Rattling Sceptre (2 free Warriors)' : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
-          freeText = `${warriorNote} · ${discText}`
-        } else {
-          freeText = `Stoic Sceptre · ${discText}`
-        }
+        freeText = `Stoic Sceptre · ${discText}`
       } else if (sceptreType() === 'stoic' && count === 0) {
         freeText = disciplineActive()
           ? (disc === undefined ? 'Stoic Sceptre · Discipline level unset' : 'Stoic Sceptre · Invalid Discipline level')
           : 'Stoic Sceptre (Discipline off)'
-      } else if (warriorEnabled && typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+      } else if (count === 0) {
+        freeText = 'No Warrior sceptre'
+      } else if (warriorEnabled() && typeof count === 'number' && Number.isFinite(count) && count > 0) {
         freeText = count === 2
           ? 'Rattling Sceptre (2 free Warriors)'
-          : count === 0
-            ? 'No Warrior sceptre'
-            : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
+          : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
       }
     }
     return { spiritText, freeText }
@@ -4024,7 +4022,7 @@ export default function GeneratedMinions(props: {
                           class="step0-chip step0-stage-chip"
                           classList={{ active: isSelected(), 'is-edited': isEdited() }}
                           aria-pressed={isSelected()}
-                          title={`Starting assumptions: ${stage.assumptionSummary}`}
+                          title={`Starting assumptions: ${getProgressionStage(stage.id, selectedUniques()).assumptionSummary}`}
                           onClick={() => selectProgressionStage(stage.id)}
                         >{stage.label}</button>
                       )
@@ -4339,11 +4337,11 @@ export default function GeneratedMinions(props: {
                         </Show>
                       </div>
                     </Show>
-                    <p class="sceptre-note">Discipline reserves 0 Spirit natively (persistent supports like Clarity or Vitality are unmodeled), applies to minions assumed in your Presence, and is not raised by + Minion skill levels.</p>
+                    <p class="sceptre-note">Stoic Sceptre grants no Skeletal Warriors. Discipline reserves 0 Spirit natively (persistent supports like Clarity or Vitality are unmodeled), applies to minions assumed in your Presence, and is not raised by + Minion skill levels.</p>
                   </div>
                 </Show>
                 <Show when={sceptreType() === 'other'}>
-                  <p class="sceptre-note">No free Skeletal Warriors and no Discipline aura.</p>
+                  <p class="sceptre-note">Free and paid Skeletal Warriors require a sceptre that grants Skeletal Warrior. Discipline requires a Stoic Sceptre.</p>
                 </Show>
                 <Show when={isCustomFreeWarriors()}>
                   <div class="sceptre-custom-count" role="status">

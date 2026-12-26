@@ -320,7 +320,7 @@ test('zero Spirit, free minima, finite zero-cost bounds, intervals and unknown S
   const bounded = searchRegularMinions(zero, r.damage_assumptions, { allowedGroups: ['warrior'] })
   assert.equal(bounded.candidates.length, 510, 'Each count 1–255 with or without the available Cold support (free Warrior forced)')
   const zeroNoFree = normalizeMinionPlanning(b, r, { spirit: 0, free_warriors_from_sceptre: 0, groups: { warrior: { base_spirit: [0, 0] } } })
-  assert.equal(searchRegularMinions(zeroNoFree, r.damage_assumptions, { allowedGroups: ['warrior'] }).candidates.length, 511, 'Empty plus each count 1–255 when free Warriors are 0')
+  assert.deepEqual(searchRegularMinions(zeroNoFree, r.damage_assumptions, { allowedGroups: ['warrior'] }).candidates.map(c => c.allocations), [[]], 'Zero reservation cannot supply the missing Warrior grant')
   const interval = normalizeMinionPlanning(b, r, { spirit: 4, groups: { 'frost-mage': { base_spirit: [2, 5] } } })
   assert.ok(evaluateMinionCandidate(interval, r.damage_assumptions, [allocation('frost-mage')]).reasons.includes('Spirit budget'))
   b.character.spirit = null
@@ -510,10 +510,10 @@ test('Rage I search counts and best lineup, melee compatibility, alias normaliza
   delete r.planning_catalog.skills.find(skill => skill.id === 'forgotten-stag').disabled_reason
   const snapshot = normalizeMinionPlanning(b, r, {
     spirit: 60, effective_level: 14, quality: 0, support_sockets: 2,
-    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
+    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'drowned-crawler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
   })
   const assumptions = journalDamageAssumptions(b, r.damage_assumptions)
-  const meleeGroups = ['warrior', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'forgotten-stag']
+  const meleeGroups = ['warrior', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'drowned-crawler', 'forgotten-stag']
   const nonMeleeGroups = ['sniper', 'arsonist', 'frost-mage', 'storm-mage', 'cleric', 'frost-wraith', 'lightning-wraith', 'vaal-guard', 'powered-zealot', 'unearthed-runecaster']
   const rageMeta = snapshot.catalog.supports.find(s => s.name === 'Rage I')
   assert.equal(rageMeta.tier, 1)
@@ -522,7 +522,7 @@ test('Rage I search counts and best lineup, melee compatibility, alias normaliza
   // Every melee group accepts Rage I and alias Rage; every non-melee group rejects it.
   const wide = normalizeMinionPlanning(b, r, {
     spirit: 400, effective_level: 14, quality: 0, support_sockets: 4,
-    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'ravenous-swarm': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
+    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'ravenous-swarm': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'drowned-crawler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
   })
   for (const id of meleeGroups) {
     const count = Math.max(1, wide.groups.find(g => g.id === id).freeCount)
@@ -566,11 +566,11 @@ test('Rapid Attacks I compatibility, alias normalization, exclusions, and Lucca 
   const [b, r] = fresh()
   delete r.planning_catalog.skills.find(skill => skill.id === 'powered-zealot').disabled_reason
   delete r.planning_catalog.skills.find(skill => skill.id === 'forgotten-stag').disabled_reason
-  const attackGroups = ['warrior', 'sniper', 'arsonist', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'vaal-guard', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'forgotten-stag']
+  const attackGroups = ['warrior', 'sniper', 'arsonist', 'reaver', 'brute', 'hound', 'wolf-pack', 'rhoa-companion', 'ravenous-swarm', 'vaal-guard', 'gargantuan-wasp', 'plague-harvester', 'faridun-impaler', 'drowned-crawler', 'forgotten-stag']
   const nonAttackGroups = ['frost-mage', 'storm-mage', 'cleric', 'frost-wraith', 'lightning-wraith', 'powered-zealot', 'unearthed-runecaster']
   const wide = normalizeMinionPlanning(b, r, {
     spirit: 400, effective_level: 14, quality: 0, support_sockets: 4,
-    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'ravenous-swarm': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
+    groups: { 'wolf-pack': { summoned: true }, 'rhoa-companion': { summoned: true }, 'ravenous-swarm': { summoned: true }, 'vaal-guard': { summoned: true }, 'gargantuan-wasp': { summoned: true }, 'plague-harvester': { summoned: true }, 'powered-zealot': { summoned: true }, 'unearthed-runecaster': { summoned: true }, 'faridun-impaler': { summoned: true }, 'drowned-crawler': { summoned: true }, 'forgotten-stag': { summoned: true }, hound: { summoned: true } },
   })
   const assumptions = journalDamageAssumptions(b, r.damage_assumptions)
   const meta = wide.catalog.supports.find(s => s.name === 'Rapid Attacks I')

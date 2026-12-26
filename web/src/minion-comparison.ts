@@ -600,6 +600,7 @@ function describeReason(snapshot: PlanningSnapshot, reason: string, active: Mini
   const group = snapshot.groups.find(g => g.id === id)
   const name = group?.skill.name ?? id
   if (code === 'Invalid allocation') return `${name}: enter a whole-number count`
+  if (code === 'Unavailable group' && group?.skill.grant === 'sceptre' && !group.grantAvailable) return `${name} requires ${group.missing.join(' and ')}`
   if (code === 'Unavailable group') return `${name} is outside the current minion pool or locked at these inputs`
   if (code === 'Count bounds' && group) return `${name}: count must be from ${Math.max(1, group.freeCount)} to ${group.skill.max_count}`
   if (code.startsWith('Support socket limit')) return `${name}: more supports than ${code.match(/\d+/)?.[0] ?? 'its'} sockets`
@@ -641,7 +642,7 @@ function previewArmy(snapshot: PlanningSnapshot, assumptions: DamageAssumptions,
     if (!resolved) return null
     const supports = new Map(snapshot.catalog.supports.flatMap(s => [s.name, ...s.aliases].map(name => [name, s.name] as const)))
     const groups = resolved.map(a => snapshot.groups.find(g => g.id === a.group))
-    if (groups.some(g => !g || g.inputs.baseSpirit.value === null)) return null
+    if (groups.some(g => !g || g.inputs.baseSpirit.value === null || (g.skill.grant === 'sceptre' && !g.grantAvailable))) return null
     // Same Muster context as evaluateMusterCandidate: Undead groups with Muster, counting distinct Undead reviving types.
     const supported = resolved.filter((a, i) => isUndeadMinion(groups[i]!.skill) && a.supports.some(name => supports.get(name) === 'Muster')).map(a => a.group)
     const multiplier = supported.length ? musterDamageMultiplier([...new Set(groups.filter(g => isUndeadMinion(g!.skill)).map(g => g!.revivingType))]) : 1

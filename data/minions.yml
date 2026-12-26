@@ -4,7 +4,7 @@ context: Automatic minion attacks. No player damage skills or minion commands. I
 score_note: Score weights follow the selected Priority. Balanced is the default with 60% damage, 20% minion durability and 20% timely Freeze control (equivalent to 40% DPS and 60% composite Safety, where Safety is (Protection / Control + 50% DPS) / 1.5 and rounds only for display). Pure DPS uses 100% damage. DPS + Freeze control uses 75% damage and 25% timely Freeze control. Defensive uses 40% damage, 35% minion durability and 25% timely Freeze control. Damage and durability use feasible-domain maxima. Timely control is absolute against the declared window and target, never normalized against a Freeze maximum. Every Priority is an explicit user preference describing modeled potential, not measured survival probabilities. Scores cannot be compared across different Priorities or encounter cases, and small score differences are weaker evidence than practical minion survival.
 coverage_note: Protection / Control averages army durability potential and timely first-Freeze credit. Durability uses native minion pools, Meat Shield, Feeding Frenzy and Minion Mastery. Freeze uses supported Cold weighted by native buildup bonuses, including Frost Mages' 100% more buildup, with assumed Shock and target Cold resistance. First-Freeze estimates use constant average buildup for non-Rage Cold sources and a hit-by-hit Rage ramp from 0 Rage for ramped-Rage melee sources against Poise thresholds. The boss uses level Poise × 6 (the Unique modifier). Pack targets are modeled as Normal monsters and use base level Poise. Datamined Magic (×1.26) and Rare (×2.25) Poise multipliers are unmodeled. A supplied threshold applies to both. Control saturates in the first half of the useful window and fades to zero at its end. Known target Life shortens that window to modeled kill time. Pack scoring divides combined damage/buildup among homogeneous average targets. Aggro, actual survival, repeated Freeze uptime, buildup decay, Freeze duration and personal defenses remain unscored.
 
-budget_note: Predicted reservation divides each skill's base Spirit cost by (1 + applicable reservation efficiency / 100) and rounds each paid summon to the nearest integer, following PoB2. Free Warriors granted by a sceptre reserve 0 Spirit. Base Spirit costs for skeletal minions and companions come from extracted Content Update 1.0.0 tables (PoB2 commit dcfa74d1). Vaal Guard (32) uses the GhazzyTV overlay (https://youtu.be/_sgbRRJrWIw, 2026-12-13). Plague Harvester (84) uses the base reported by a player before efficiency. The overlay shows 60 for Plague Harvester. Both overlay costs may include discounts. Other available Bind Spectre species (Frost Wraith 59, Lightning Wraith 71, Gargantuan Wasp 84, Unearthed Runecaster 60, Faridun Impaler 67) still use PoB2's pre-1.0 formula (may be up to 35% lower in 1.0.0). Powered Zealot is hidden while we fix its Spark damage model. Its pre-1.0 Spirit estimate is 55. Forgotten Stag is hidden while we model its Corrupted Blood spread. The retained GhazzyTV 1.0 Spirit observation is 65. Enter observed in-game gem costs under Custom base Spirit for available Spectres. Standard gem quality adds damage or other non-reservation bonuses rather than reservation efficiency.
+budget_note: Predicted reservation divides each skill's base Spirit cost by (1 + applicable reservation efficiency / 100) and rounds each paid summon to the nearest integer, following PoB2. Free Warriors granted by a sceptre reserve 0 Spirit. Base Spirit costs for skeletal minions and companions come from extracted Content Update 1.0.0 tables (PoB2 commit dcfa74d1). Vaal Guard (32) uses the GhazzyTV overlay (https://youtu.be/_sgbRRJrWIw, 2026-12-13). Plague Harvester (84) uses the base reported by a player before efficiency. The overlay shows 60 for Plague Harvester. Both overlay costs may include discounts. Drowned Crawler uses 58 base Spirit from a December 2026 player check (medium confidence, pre-1.0 formula 67). Other available Bind Spectre species (Frost Wraith 59, Lightning Wraith 71, Gargantuan Wasp 84, Unearthed Runecaster 60, Faridun Impaler 67) still use PoB2's pre-1.0 formula (may be up to 35% lower in 1.0.0). Powered Zealot is hidden while we fix its Spark damage model. Its pre-1.0 Spirit estimate is 55. Forgotten Stag is hidden while we model its Corrupted Blood spread. The retained GhazzyTV 1.0 Spirit observation is 65. Enter observed in-game gem costs under Custom base Spirit for available Spectres. Standard gem quality adds damage or other non-reservation bonuses rather than reservation efficiency.
 damage_assumptions:
   spectre_effective_level: 8
   warrior_effective_level: 7
@@ -43,7 +43,7 @@ assumption_evidence:
     source: https://www.reddit.com/r/pathofexile2builds/comments/1i2uj0z/minion_types_deep_dive_all_minions_compared/
     patch: 'assumed to carry to 1.0.0. January 2025 reports, patch unspecified'
     confidence: low
-    note: Firsthand reports support sensitivity to pathfinding and range, not these numerical percentages. Melee uptime is shared by Warriors, Reavers, Brutes, Hound, Wolf Pack, the opt-in unmounted Rhoa Companion, the opt-in Ravenous Swarm, the opt-in Gargantuan Wasp, the opt-in Plague Harvester, and the opt-in Faridun Impaler. The retained melee model for Forgotten Stag uses this uptime too. Forgotten Stag is hidden while we model its Corrupted Blood spread. No riding fraction is subtracted from it. Ranged uptime by Mages, Frost Wraiths, the opt-in Vaal Guard, the opt-in Unearthed Runecaster, Arsonists and Snipers. Lightning Wraith has its own firing input. No survival or Shock correlation is assumed.
+    note: Firsthand reports support sensitivity to pathfinding and range, not these numerical percentages. Melee uptime is shared by Warriors, Reavers, Brutes, Hound, Wolf Pack, the opt-in unmounted Rhoa Companion, the opt-in Ravenous Swarm, the opt-in Gargantuan Wasp, the opt-in Plague Harvester, the opt-in Faridun Impaler and the opt-in Drowned Crawler. The retained melee model for Forgotten Stag uses this uptime too. Forgotten Stag is hidden while we model its Corrupted Blood spread. No riding fraction is subtracted from it. Ranged uptime by Mages, Frost Wraiths, the opt-in Vaal Guard, the opt-in Unearthed Runecaster, Arsonists and Snipers. Lightning Wraith has its own firing input. No survival or Shock correlation is assumed.
   ranged_firing_uptime: *uptime_evidence
   lightning_firing_uptime: *uptime_evidence
   shock_uptime:
@@ -324,7 +324,7 @@ sources:
     url: https://poe2db.tw/us/Efficiency_I
   - label: GhazzyTV 1.0 Bind Spectre testing video (creator observations, uploaded 2026-12-13 — Vaal Guard 32, Plague Harvester 60, Forgotten Stag 65)
     url: https://youtu.be/_sgbRRJrWIw
-  - label: Plague Harvester 84 base Spirit reported by u/Insomnia--- (2026-12-17)
+  - label: Plague Harvester 84 and Drowned Crawler 58 base Spirit reported by u/Insomnia--- (2026-12-17)
     url: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
   - label: Ghazzy/Lollash campaign guide
     url: https://www.poe-vault.com/poe2/witch/infernalist/minion-leveling-build
@@ -377,15 +377,15 @@ planning_catalog:
       minion_skills: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dcfa74d121b8c4763270b2524bf000428176a774/src/Data/Skills/minion.lua
       spectre_skills: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dcfa74d121b8c4763270b2524bf000428176a774/src/Data/Skills/spectre.lua
       minion_setup: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dcfa74d121b8c4763270b2524bf000428176a774/src/Modules/CalcActiveSkill.lua
+      player_10_spectres: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
       ghazzy_10_spectres: https://youtu.be/_sgbRRJrWIw
-      insomnia_10_spectres: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
   skill_requirements:
     character_levels: [ 0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90 ]
     intelligence: [ 0, 9, 14, 21, 28, 35, 41, 48, 57, 65, 74, 82, 92, 103, 113, 116, 126, 137, 147, 157 ]
   limits:
     [
       "Minion, companion, Spectre actor, support gem, and shared level tables are pinned to extracted Content Update 1.0.0 GGPK data (unreleased PoB2 dev commit dcfa74d1, which includes PR #2725 1.0 Export), checked against the official Content Update 1.0.0 patch notes (2026-12-07, revised 2026-12-08 NZT) and poe2db.tw. Every 1.0.0 change (Skeletal Brute +20% damage, Infernal Hound non-Companion status and opt-in Loyal Pack, Controlled Destruction 30%, Brutality I rework, Undead-only Muster and 4 s base Poison duration) is confirmed directly in the exported 1.0.0 tables.",
-      "Vaal Guard (32) uses the GhazzyTV overlay (https://youtu.be/_sgbRRJrWIw, 2026-12-13). Plague Harvester (84) uses the base reported by a player before efficiency. The overlay shows 60 for Plague Harvester. Both overlay costs may include discounts. Other available Bind Spectre species (Frost Wraith 59, Lightning Wraith 71, Gargantuan Wasp 84, Unearthed Runecaster 60, Faridun Impaler 67) still use PoB2's pre-1.0 export formula (may be up to 35% lower in 1.0.0). No formula or percentage is extrapolated across species. Powered Zealot is hidden while we fix its Spark damage model. Its pre-1.0 Spirit estimate is 55. Forgotten Stag is hidden while we model its Corrupted Blood spread. The retained GhazzyTV 1.0 Spirit observation is 65. Enter in-game gem costs under Custom base Spirit when known.",
+      "Vaal Guard (32) uses the GhazzyTV overlay (https://youtu.be/_sgbRRJrWIw, 2026-12-13). Plague Harvester (84) uses the base reported by a player before efficiency. The overlay shows 60 for Plague Harvester. Both overlay costs may include discounts. Drowned Crawler uses 58 base Spirit from a December 2026 player check (medium confidence, pre-1.0 formula 67). Other available Bind Spectre species (Frost Wraith 59, Lightning Wraith 71, Gargantuan Wasp 84, Unearthed Runecaster 60, Faridun Impaler 67) still use PoB2's pre-1.0 export formula (may be up to 35% lower in 1.0.0). No formula or percentage is extrapolated across species. Powered Zealot is hidden while we fix its Spark damage model. Its pre-1.0 Spirit estimate is 55. Forgotten Stag is hidden while we model its Corrupted Blood spread. The retained GhazzyTV 1.0 Spirit observation is 65. Enter in-game gem costs under Custom base Spirit when known.",
       "Frost Wraith, Lightning Wraith and Powered Zealot spell damage uses the 1.0.0 Summon Spectre +25% final damage stat without the pre-1.0 attack-damage ratio (matching GGG's stated reductions of about 25% less at gem level 10 and 55% less at gem level 20). PoB2's calculation engine has not yet updated Spectre scaling, so Spectre damage stays labeled as a 1.0 estimate.",
       "Vaal Guard and Gargantuan Wasp are opt-in Bind Spectre attack estimates using pinned 1.0.0 actor tables. GGG's 1.0 fix targets Spectre spells and flat added attack damage, so their base attack hits keep the estimated Spectre attack scaling and flat added attack Cold is not applied to them. Vaal Guard scores Explosive Grenade only, one grenade per 2 s cooldown with 20% Physical converted to Fire. Its basic attacks and Oil Grenade Exposure are unscored. Multishot I and Multishot II are scored on Vaal Guard using its 2 s cooldown cadence (1.5 s attack time means the 20% less attack speed penalty does not slow grenade throws) and count extra grenades strictly as distinct pack targets only (single-target grenade overlap is unmodeled). Pierce I stays excluded by model convention because Explosive Grenade is a bouncing detonated area grenade with no modeled direct-hit projectile and unverified bouncing Pierce behavior. Gargantuan Wasp's combo attack is not exported, so it is scored as one full hit every 1.755 s. Its Dash and Life Leech are unscored. Both are non-Undead monsters. Their Muster eligibility rests on the Summon Spectre Undead skill type (medium confidence), and every Spectre species shares one Undead reviving type.",
       "The Powered Zealot Bind Spectre spell model uses pinned 1.0.0 actor and Spark tables with pre-1.0 default Spirit 55 (dagger variant 50, distinct actor from GhazzyTV's Chaos Zealot 34, editable under Custom base Spirit). Unsourced modeling assumption: scores Spark only as one hit per 1.2 s cast on the primary target (single target 1, pack 1) using ranged firing uptime and the 1.0 Summon Spectre ×1.25 spell estimate. Spark Nova, Lightning Blast, basic attacks, wandering Spark hits per target and AI skill rotation are unmodeled. Multishot I, Multishot II and Pierce I are excluded by model convention because wandering Spark hits per target are unmodeled, and Magnified Area I is excluded because Spark has no Area tag. Because Powered Zealot casts native Lightning Spark (+150% increased Shock chance), it enables assumed Shock uptime when able to fire. It is a non-Undead Humanoid monster, so Muster credit rests on the Summon Spectre Undead skill type (medium confidence), sharing one Undead reviving type with every Spectre species.",
@@ -817,7 +817,9 @@ planning_catalog:
         constant:
           - $ref: actors.plague-harvester.pob_pre10_spectre_reservation
           - $ref: actors.plague-harvester.pob_pre10_spectre_reservation
-        source: insomnia_10_spectres
+        pre10_estimate: { $ref: actors.plague-harvester.pob_pre10_spectre_reservation }
+        ghazzy_overlay: 60
+        source: player_10_spectres
         evidence:
           source: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
           patch: '1.0.0 (2026-12-17 player report)'
@@ -983,6 +985,66 @@ planning_catalog:
           impact_radius_units: {"value": null, "kind": "unknown", "source": "spectres#L2875-L2930", "confidence": "low", "note": "Basic Attack has no Area tag or modeled area hit. Arena and Cascade are unscored."}
           chain_distance_metres: {"value": null, "kind": "unknown", "source": "spectres#L2875-L2930", "confidence": "low", "note": "No chain jump distance is established for this modeled action."}
           detonation_time_ms: {"value": null, "kind": "unknown", "source": "spectres#L2875-L2930", "confidence": "low", "note": "No detonation-time value is established for this modeled action."}
+      source: spectres
+    - id: drowned-crawler
+      name: Drowned Crawler
+      gem: Bind Spectre
+      species: Drowned Crawler
+      bind_location:
+        act: 3
+        area: The Drowned City
+        source: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/dcfa74d121b8c4763270b2524bf000428176a774/src/Data/Spectres.lua#L16308-L16347
+        secondary_source: https://poe2db.tw/us/Drowned_Crawler
+        confidence: high
+      reviving_type: spectre
+      profiles: [ drowned_crawler ]
+      tags: [ minion, persistent, undead, attack, melee, physical ]
+      grant: null
+      default_included: false
+      min_cut_level: { $ref: active_skills.bind-spectre.gem.tier, override: { value: 7, reason: 'Bound Spectre gem record exports crafting level 0 while Bind Spectre engraving level 7 comes from medium-confidence poe2db 0.5.5 data (not exported in 1.0.0.1 tables)', references: 'REFERENCES.md#skill-availability' } }
+      max_count: 255
+      model_levels: [ 1, 40 ]
+      reservation:
+        scope: undead
+        levels: [ 1, 40 ]
+        costs: null
+        constant:
+          - &crawler_cost
+            $ref: actors.drowned-crawler.pob_pre10_spectre_reservation
+            override:
+              value: 58
+              reason: 'A player checked the base cost in 1.0 before reservation efficiency. The pre-1.0 formula gives 67.'
+              references: 'REFERENCES.md#drowned-crawler-spectre-pos-5s5p74-checked-2026-12-26'
+          - *crawler_cost
+        pre10_estimate: { $ref: actors.drowned-crawler.pob_pre10_spectre_reservation }
+        source: player_10_spectres
+        evidence:
+          source: https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/
+          patch: '1.0 (December 2026 player report, checked 2026-12-26)'
+          confidence: medium
+          note: 'u/Insomnia--- reported 58 base Spirit before efficiency in December 2026. The pre-1.0 formula gives 67. Editable under Custom base Spirit.'
+      context_tip:
+        text: 'Bind in Act 3 at The Drowned City. A player checked 58 base Spirit in 1.0. PoB2 lists 67. Only Basic Attack counts toward damage.'
+        references: 'REFERENCES.md#drowned-crawler-spectre-pos-5s5p74-checked-2026-12-26'
+      coverage: { damage: scored, freeze: scored, durability: scored }
+      quality_coverage: { damage: scored, freeze: scored, durability: none }
+      delivery:
+        version: 1
+        actor: "Metadata/Monsters/DrownedCrawler/DrownedCrawler__"
+        skill: "MeleeAtAnimationSpeedComboTEMP"
+        action: "attack"
+        components: ["Basic Attack (Swipe, Leap and combo stages unscored)"]
+        values:
+          base_interval_seconds: {"value": {"$ref": "actors.drowned-crawler.attack_time"}, "kind": "sourced", "source": "spectres#L16308-L16347", "confidence": "high", "note": "Actor attackTime 1.17 s used by MeleeAtAnimationSpeedComboTEMP (Basic Attack). Scoring Basic Attack continuously during melee uptime without Swipe, Leap, combo stages or AI rotation is an unsourced assumption."}
+          actor_range_units: {"value": {"$ref": "actors.drowned-crawler.attack_range"}, "kind": "sourced", "source": "spectres#L16308-L16347", "confidence": "high", "note": "Raw actor attackRange becomes weaponData.range in CalcActiveSkill. It is not a verified firing or acquisition distance."}
+          melee_reach_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Effective target-center reach is unmeasured."}
+          firing_distance_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Basic Attack is melee. A firing distance is not applicable."}
+          acquisition_distance_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "AI target acquisition distance has not been sourced or measured. Firing uptime does not establish it."}
+          projectile_speed_metres_per_second: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Basic Attack has no projectile."}
+          projectile_lifetime_ms: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Basic Attack has no projectile."}
+          impact_radius_units: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "Basic Attack has no Area tag or modeled area hit."}
+          chain_distance_metres: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "No chain jump distance is established for this modeled action."}
+          detonation_time_ms: {"value": null, "kind": "unknown", "source": "spectres#L16308-L16347", "confidence": "low", "note": "No detonation-time value is established for this modeled action."}
       source: spectres
     - id: forgotten-stag
       name: Forgotten Stag
@@ -1371,7 +1433,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: HeavySwing
-      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Melee ]
       excludes: []
       model_exclusion_group: null
@@ -1385,7 +1447,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Heft
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -1399,7 +1461,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Brutality
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit, DamageOverTime ]
       excludes: []
       model_exclusion_group: null
@@ -1413,7 +1475,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Brutality
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit, DamageOverTime ]
       excludes: []
       model_exclusion_group: null
@@ -1438,7 +1500,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ Hit ]
       excludes: []
@@ -1464,7 +1526,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ Hit ]
       excludes: []
@@ -1490,7 +1552,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ Hit ]
       excludes: []
@@ -1575,7 +1637,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Elemental Armament
-      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Attack, Hit, AND ]
       excludes: []
       model_exclusion_group: null
@@ -1589,7 +1651,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Elemental Armament
-      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Attack, Hit, AND ]
       excludes: []
       model_exclusion_group: null
@@ -1614,7 +1676,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ Hit ]
       excludes: []
@@ -1641,7 +1703,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion ]
       excludes: [ MinionsAreUndamagable ]
@@ -1668,7 +1730,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion ]
       excludes: [ MinionsAreUndamagable ]
@@ -1695,7 +1757,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion ]
       excludes: [ MinionsAreUndamagable ]
@@ -1722,7 +1784,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion ]
       excludes: [ MinionsAreUndamagable ]
@@ -1748,7 +1810,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ Hit ]
       excludes: []
@@ -1803,7 +1865,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion ]
       excludes: [ MinionsAreUndamagable ]
@@ -1830,7 +1892,7 @@ planning_catalog:
           reaver,
           brute,
           cleric,
-          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesMinion, Persistent, AND ]
       excludes: [ MinionsAreUndamagable ]
@@ -1845,7 +1907,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Maim
-      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Attack, Hit, AND ]
       excludes: []
       model_exclusion_group: null
@@ -1898,7 +1960,7 @@ planning_catalog:
           arsonist,
           reaver,
           brute,
-          cleric, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag
+          cleric, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag
         ]
       requires: [ CreatesUndeadMinion ]
       excludes: []
@@ -1927,7 +1989,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Rage
-      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Melee, Hit, AND ]
       excludes: []
       model_exclusion_group: null
@@ -1941,7 +2003,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Rage
-      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Melee, Hit, AND ]
       excludes: []
       model_exclusion_group: null
@@ -1955,7 +2017,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Rapid Attacks
-      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Attack ]
       excludes: [ Herald, NoAttackOrCastTime ]
       model_exclusion_group: null
@@ -1969,7 +2031,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Rapid Attacks
-      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Attack ]
       excludes: [ Herald, NoAttackOrCastTime ]
       model_exclusion_group: null
@@ -1983,7 +2045,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Corrosion
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: [ ConsumesFullyBrokenArmour ]
       model_exclusion_group: null
@@ -1997,7 +2059,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Escalating Poison
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -2011,7 +2073,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Deadly Poison
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -2025,7 +2087,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Deadly Poison
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -2039,7 +2101,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Swift Affliction
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit, DamageOverTime ]
       excludes: []
       model_exclusion_group: null
@@ -2053,7 +2115,7 @@ planning_catalog:
       attribute: dexterity
       attribute_cost: 5
       family: Swift Affliction
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit, DamageOverTime ]
       excludes: []
       model_exclusion_group: null
@@ -2067,7 +2129,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Armour Demolisher
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -2081,7 +2143,7 @@ planning_catalog:
       attribute: strength
       attribute_cost: 5
       family: Armour Demolisher
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Hit ]
       excludes: []
       model_exclusion_group: null
@@ -2095,7 +2157,7 @@ planning_catalog:
       attribute: intelligence
       attribute_cost: 5
       family: Mastery
-      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, cleric, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, forgotten-stag ]
+      compatible_groups: [ warrior, sniper, frost-mage, frost-wraith, lightning-wraith, storm-mage, arsonist, reaver, brute, cleric, hound, wolf-pack, rhoa-companion, ravenous-swarm, vaal-guard, gargantuan-wasp, plague-harvester, powered-zealot, unearthed-runecaster, faridun-impaler, drowned-crawler, forgotten-stag ]
       requires: [ Minion ]
       excludes: [ SingleLevelSkill ]
       model_exclusion_group: null

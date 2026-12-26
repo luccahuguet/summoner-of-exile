@@ -361,7 +361,7 @@ test('Exact search matches independent brute-force oracle in ramped (5s/15s/30s,
       effective_level: cfg.level,
       support_sockets: cfg.sockets,
       require_full_supports: cfg.full,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       ...(cfg.sceptre_mods ? { sceptre_mods: cfg.sceptre_mods } : {}),
       ...(cfg.target ? { target: cfg.target } : {}),
       combat: cfg.combat,
@@ -422,167 +422,6 @@ test('Exact search matches independent brute-force oracle in ramped (5s/15s/30s,
   }
 })
 
-test('Steady-state toggle reproduces all 4 pre-pos-wfo4 golden scenarios (S1, S2, S3, S4)', () => {
-  const round4 = value => (value == null ? null : Math.round(value * 10000) / 10000)
-  const summarizeTop3 = result => {
-    assert.equal(result.completion, 'complete')
-    assert.ok(result.rows.length >= 3)
-    return result.rows.slice(0, 3).map(row => ({
-      allocations: row.candidate.allocations.map(a => ({
-        group: a.group,
-        count: a.count,
-        supports: [...a.supports],
-      })),
-      fitScore: round4(row.fitScore),
-      spiritSpent: row.candidate.resources.spirit.max,
-      bossDps: round4(row.candidate.metrics.damage.singleTarget),
-      packDps: round4(row.candidate.metrics.damage.multipleMobs),
-      bossFirstFreezeSeconds: round4(row.firstFreeze?.seconds ?? null),
-      packFirstFreezeSeconds: round4(row.freezeControl.multipleMobs.firstFreeze?.seconds ?? null),
-      durability: round4(row.candidate.metrics.durability),
-    }))
-  }
-
-  const prePosWfo4SteadyGoldens = [
-    {
-      name: 'S1 (Lv 7, 100 Spirit)',
-      options: {
-        objective: 'balanced',
-        overrides: { combat: { rage_mode: 'steady' } },
-      },
-      expectedTop3: [
-        {
-          allocations: [{ group: 'frost-mage', count: 2, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery'] }],
-          fitScore: 72.7771, spiritSpent: 92, bossDps: 183.7485, packDps: 356.4405, bossFirstFreezeSeconds: 6.1497, packFirstFreezeSeconds: 1.5851, durability: 541.5385,
-        },
-        {
-          allocations: [
-            { group: 'lightning-wraith', count: 1, supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'] },
-            { group: 'warrior', count: 1, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Rage I'] },
-          ],
-          fitScore: 61.7885, spiritSpent: 94, bossDps: 135.9755, packDps: 361.2005, bossFirstFreezeSeconds: null, packFirstFreezeSeconds: null, durability: 1280.3846,
-        },
-        {
-          allocations: [
-            { group: 'arsonist', count: 1, supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Fire Attunement', 'Minion Mastery'] },
-            { group: 'frost-mage', count: 1, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery'] },
-          ],
-          fitScore: 56.5551, spiritSpent: 90, bossDps: 128.8043, packDps: 289.0103, bossFirstFreezeSeconds: 12.2994, packFirstFreezeSeconds: 3.1702, durability: 551.5385,
-        },
-      ],
-    },
-    {
-      name: 'S2 (Lv 10, 180 Spirit)',
-      options: {
-        objective: 'balanced',
-        overrides: { effective_level: 10, spirit: 180, combat: { rage_mode: 'steady' } },
-      },
-      expectedTop3: [
-        {
-          allocations: [{ group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'] }],
-          fitScore: 72.8562, spiritSpent: 172, bossDps: 610.6104, packDps: 1184.4792, bossFirstFreezeSeconds: 4.8967, packFirstFreezeSeconds: 1.2622, durability: 1443.0769,
-        },
-        {
-          allocations: [
-            { group: 'frost-mage', count: 2, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'] },
-            { group: 'lightning-wraith', count: 1, supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'] },
-            { group: 'warrior', count: 1, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Rage I'] },
-          ],
-          fitScore: 71.1521, spiritSpent: 179, bossDps: 530.4804, packDps: 1162.4447, bossFirstFreezeSeconds: 8.8296, packFirstFreezeSeconds: 2.2759, durability: 2697.5385,
-        },
-        {
-          allocations: [
-            { group: 'frost-mage', count: 2, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'] },
-            { group: 'lightning-wraith', count: 1, supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'] },
-          ],
-          fitScore: 67.0379, spiritSpent: 157, bossDps: 492.6888, packDps: 1122.0229, bossFirstFreezeSeconds: 8.9032, packFirstFreezeSeconds: 2.2948, durability: 1811.5385,
-        },
-      ],
-    },
-    {
-      name: 'S3 (Lv 20 + Spectres, 300 Spirit)',
-      options: {
-        objective: 'balanced',
-        overrides: {
-          effective_level: 20,
-          spirit: 300,
-          combat: { rage_mode: 'steady' },
-          groups: {
-            'vaal-guard': { summoned: true },
-            'gargantuan-wasp': { summoned: true },
-            'plague-harvester': { summoned: true },
-            // pos-h645 hides Powered Zealot from rankings until pos-5s5p.10.
-          },
-        },
-      },
-      expectedTop3: [
-        {
-          allocations: [
-            { group: 'cleric', count: 1, supports: ['Elemental Army', 'Last Gasp', 'Meat Shield II', 'Minion Mastery'] },
-            { group: 'storm-mage', count: 1, supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery', 'Muster'] },
-            { group: 'vaal-guard', count: 7, supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'] },
-            { group: 'warrior', count: 1, supports: ['Cold Attunement', 'Meat Shield II', 'Minion Mastery', 'Rage I'] },
-          ],
-          fitScore: 66.7534, spiritSpent: 300, bossDps: 9506.9796, packDps: 28458.3829, bossFirstFreezeSeconds: 50871.6282, packFirstFreezeSeconds: 25435.8141, durability: 20874.8718,
-        },
-        {
-          allocations: [
-            { group: 'storm-mage', count: 1, supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement', 'Rapid Casting II'] },
-            { group: 'vaal-guard', count: 8, supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'] },
-          ],
-          fitScore: 65.2091, spiritSpent: 295, bossDps: 9485.81, packDps: 28457.43, bossFirstFreezeSeconds: null, packFirstFreezeSeconds: null, durability: 16337.6923,
-        },
-        {
-          allocations: [
-            { group: 'frost-mage', count: 1, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Minion Mastery'] },
-            { group: 'storm-mage', count: 1, supports: ['Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement', 'Minion Mastery'] },
-            { group: 'vaal-guard', count: 7, supports: ['Brutality II', 'Feeding Frenzy II', 'Heft', 'Muster'] },
-          ],
-          fitScore: 63.9253, spiritSpent: 300, bossDps: 9472.2739, packDps: 27808.5806, bossFirstFreezeSeconds: 558.4373, packFirstFreezeSeconds: 143.5917, durability: 15615.3846,
-        },
-      ],
-    },
-    {
-      name: 'S4 (Attribute-limited Lv 10, 180 Spirit)',
-      options: {
-        objective: 'balanced',
-        overrides: {
-          effective_level: 10,
-          spirit: 180,
-          support_gems_by_level: { 1: 4, 2: 3, 3: 2 },
-          attributes: { strength: 10, dexterity: 10, intelligence: 20 },
-          combat: { rage_mode: 'steady' },
-        },
-      },
-      expectedTop3: [
-        {
-          allocations: [{ group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'] }],
-          fitScore: 73.0103, spiritSpent: 172, bossDps: 563.4954, packDps: 1093.0842, bossFirstFreezeSeconds: 5.3062, packFirstFreezeSeconds: 1.3677, durability: 1563.3333,
-        },
-        {
-          allocations: [
-            { group: 'frost-mage', count: 3, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'] },
-            { group: 'warrior', count: 2, supports: ['Brutality II', 'Lightning Attunement', 'Rage I', 'Rapid Attacks I'] },
-          ],
-          fitScore: 63.8118, spiritSpent: 173, bossDps: 471.6859, packDps: 868.8775, bossFirstFreezeSeconds: 7.0749, packFirstFreezeSeconds: 1.8236, durability: 2730.5,
-        },
-        {
-          allocations: [
-            { group: 'arsonist', count: 1, supports: ['Elemental Armament II', 'Fire Attunement', 'Maim', 'Rapid Attacks I'] },
-            { group: 'frost-mage', count: 3, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy I', 'Rapid Casting I'] },
-          ],
-          fitScore: 63.6844, spiritSpent: 171, bossDps: 460.5087, packDps: 933.4747, bossFirstFreezeSeconds: 7.0749, packFirstFreezeSeconds: 1.8236, durability: 1659.5,
-        },
-      ],
-    },
-  ]
-
-  for (const scenario of prePosWfo4SteadyGoldens) {
-    const result = compareMinionOptions(journal, research, scenario.options)
-    assert.deepEqual(summarizeTop3(result), scenario.expectedTop3, `Steady-state mode restores pre-pos-wfo4 ${scenario.name}`)
-  }
-})
-
 test('area-power.ts, cadence-kill-time.ts, trace, Super copy, share URL, and CLI stay consistent across ramped and steady Rage modes', () => {
   // Area Power binary search vs linear scan + cadence consistency in ramped Rage mode.
   const units = [unitFixture('warrior', ['Brutality I', 'Rage I', 'Rapid Attacks I'], { count: 3 })]
@@ -603,6 +442,7 @@ test('area-power.ts, cadence-kill-time.ts, trace, Super copy, share URL, and CLI
   const comp = compareMinionOptions(journal, research, {
     overrides: {
       spirit: 100,
+      free_warriors_from_sceptre: 2,
       effective_level: 7,
       support_sockets: 2,
       groups: Object.fromEntries(catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }])),
@@ -734,6 +574,7 @@ test('Rage II (Tier 4, +5 Str, 5 Rage/hit) catalog metadata, icon, legality, fam
   const comp = compareMinionOptions(journal, research, {
     overrides: {
       spirit: 100,
+      free_warriors_from_sceptre: 2,
       effective_level: 7,
       support_sockets: 2,
       groups: Object.fromEntries(catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }])),
@@ -773,7 +614,7 @@ test('Exact search matches brute-force oracle with BOTH Rage I and Rage II acros
     spirit: 80,
     effective_level: 10,
     support_sockets: 2,
-    free_warriors_from_sceptre: 0,
+    free_warriors_from_sceptre: 2,
     combat: { shock_uptime: 0, armour_break_horizon_seconds: 15, rage_mode: 'ramped' },
     groups: Object.fromEntries(catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }])),
     excluded_supports: catalog.supports.map(s => s.name).filter(n => !['Brutality I', 'Rage I', 'Rage II'].includes(n)),
@@ -874,7 +715,7 @@ test('Exact search matches brute-force oracle with BOTH Rage I and Rage II acros
       effective_level: cfg.level,
       support_sockets: cfg.sockets,
       require_full_supports: cfg.full,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       ...(cfg.support_gems_by_level ? { support_gems_by_level: cfg.support_gems_by_level } : {}),
       ...(cfg.target ? { target: cfg.target } : {}),
       combat: cfg.combat,

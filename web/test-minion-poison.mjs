@@ -181,7 +181,7 @@ test('Exact search with shared-cap Poison matches independent exhaustive enumera
   const max = { warrior: 4, reaver: 2, sniper: 2, 'storm-mage': 1 }, cost = { warrior: 2, reaver: 5, sniper: 4, 'storm-mage': 3 }
   for (const s of r.planning_catalog.skills) s.max_count = max[s.id] ?? 1
   const spirit = 17
-  const overrides = { require_full_supports: false, spirit, effective_level: 14, bones_of_ullr_efficiency_percent: 0, groups: Object.fromEntries(r.planning_catalog.skills.map(s => [s.id, { summoned: names.includes(s.id), ...(names.includes(s.id) ? { base_spirit: [cost[s.id], cost[s.id]] } : {}) }])) }
+  const overrides = { require_full_supports: false, spirit, free_warriors_from_sceptre: 2, effective_level: 14, bones_of_ullr_efficiency_percent: 0, groups: Object.fromEntries(r.planning_catalog.skills.map(s => [s.id, { summoned: names.includes(s.id), ...(names.includes(s.id) ? { base_spirit: [cost[s.id], cost[s.id]] } : {}) }])) }
   const { snapshot, assumptions: a } = prepareMinionComparison(journal, r, { overrides, damageOverrides: { shock_uptime: .5 } })
   const subsets = values => values.reduce((rows, value) => [...rows, ...rows.map(row => [...row, value])], [[]])
   const key = allocations => JSON.stringify(allocations.map(x => [x.group, x.count, [...x.supports].sort()]).sort())
@@ -189,8 +189,8 @@ test('Exact search with shared-cap Poison matches independent exhaustive enumera
   for (const muster of [false, true]) {
     const evaluate = muster ? evaluateMusterCandidate : evaluateMinionCandidate
     const expected = []
-    for (let w = 0; w <= max.warrior; w++) for (let rv = 0; rv <= max.reaver; rv++) for (let sn = 0; sn <= max.sniper; sn++) for (let sm = 0; sm <= max['storm-mage']; sm++) {
-      if (w * cost.warrior + rv * cost.reaver + sn * cost.sniper + sm * cost['storm-mage'] > spirit) continue
+    for (let w = 2; w <= max.warrior; w++) for (let rv = 0; rv <= max.reaver; rv++) for (let sn = 0; sn <= max.sniper; sn++) for (let sm = 0; sm <= max['storm-mage']; sm++) {
+      if ((w - 2) * cost.warrior + rv * cost.reaver + sn * cost.sniper + sm * cost['storm-mage'] > spirit) continue
       const groups = [['reaver', rv], ['sniper', sn], ['storm-mage', sm], ['warrior', w]].filter(([, count]) => count)
       const loadouts = id => subsets(r.planning_catalog.supports.filter(s => s.compatible_groups.includes(id) && (muster || s.name !== 'Muster')).map(s => s.name))
       const visit = (i, allocations) => {
@@ -268,8 +268,8 @@ test('Reference search keeps every Poison loadout when the per-loadout best lose
   assert.ok(flipped > 0, 'Some Cold input must flip the per-copy and army orderings')
 })
 
-test('Only opt-in Ravenous Swarm carries sourced Poison in the 21-minion catalog; default rankings stay Poison-free', () => {
-  assert.equal(research.planning_catalog.skills.length, 21)
+test('Only opt-in Ravenous Swarm carries sourced Poison in the 22-minion catalog; default rankings stay Poison-free', () => {
+  assert.equal(research.planning_catalog.skills.length, 22)
   assert.deepEqual(research.planning_catalog.skills.filter(s => s.poison !== undefined).map(s => s.id), ['ravenous-swarm'], 'Only Ravenous Swarm has a sourced Poison chance')
   const { snapshot, assumptions } = prepareMinionComparison(journal, research, { overrides: { effective_level: 20 } })
   for (const g of snapshot.groups) {
