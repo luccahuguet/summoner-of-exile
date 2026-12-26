@@ -298,6 +298,7 @@ const SHARE_FIXTURES = {
   boss: { query: 'boss=arbiter-of-ash', check: decoded => assert.equal(decoded.state.overrides.target?.boss_preset, 'arbiter-of-ash') },
   uniq: { query: 'uniq=enfolding-dawn', check: decoded => assert.deepEqual(decoded.state.overrides.uniques, ['enfolding-dawn']) },
   lvl: { query: 'lvl=10', check: decoded => assert.equal(decoded.state.overrides.effective_level, 10) },
+  clvl: { query: 'clvl=17', check: decoded => assert.equal(decoded.state.overrides.character_level, 17) },
   bonus: { query: 'bonus=5', check: decoded => assert.equal(decoded.state.overrides.gem_level_bonus, 5) },
   qual: { query: 'qual=20', check: decoded => assert.equal(decoded.state.overrides.quality, 20) },
   skinv: {

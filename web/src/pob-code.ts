@@ -1085,9 +1085,9 @@ export function buildLineupPobXml(options: ExportLineupOptions): string {
   const buildAttrs = xmlAttrs({
     targetVersion: pobTargetVersion,
     viewMode: 'SKILLS',
-    level: '1',
+    level: String(options.snapshot?.resources.characterLevel ?? 1),
     mainSocketGroup: '1',
-    characterLevelAutoMode: 'true',
+    characterLevelAutoMode: options.snapshot?.resources.characterLevel === undefined ? 'true' : 'false',
   })
   const buildChildren: string[] = [
     ...spectres.map(id => `\t\t<Spectre${xmlAttrs({ id })}/>`),

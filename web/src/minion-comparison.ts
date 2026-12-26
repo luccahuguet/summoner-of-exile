@@ -223,7 +223,7 @@ export function prepareMinionComparison(journal: PlanningJournal, research: Mini
   calculateArmyHits([], 1, { ...research.damage_assumptions, ...combat, ...damage, frost_mage_quality: quality, bind_spectre_quality: quality }, {}) // Target defaults must not hide malformed caller inputs.
   const targetInputs = Object.fromEntries(Object.entries(overrides.target ?? {}).filter(([, value]) => value !== undefined))
   const requirements = snapshot.catalog.skill_requirements.character_levels
-  const gem = overrides.effective_level
+  const gem = snapshot.resources.commonGemLevel ?? overrides.effective_level
   const bandMidpoint = (levelIndex: number) => levelIndex >= 1 && levelIndex < requirements.length
     ? Math.round((Math.max(1, requirements[levelIndex - 1]) + requirements[levelIndex] - 1) / 2)
     : null

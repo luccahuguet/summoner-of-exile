@@ -707,3 +707,10 @@ test('PoB2 import warns explicitly when keeping an existing Step 0 ascendancy su
   assert.ok(imported.warnings.some(w => /Kept your current Step 0 ascendancy \(Lich\) and its node settings\. Check Step 0/.test(w)))
   assert.ok(imported.warnings.every(w => !w.includes(';')))
 })
+
+test('PoB export preserves an explicit character level and the capped common gem', () => {
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, { effective_level: 9, character_level: 17 })
+  const xml = buildLineupPobXml({ snapshot, allocations: [{ group: 'sniper', count: 1, supports: [] }] })
+  assert.match(xml, /<Build .*level="17".*characterLevelAutoMode="false"/)
+  assert.match(xml, /<Gem .*Skeletal Sniper.*level="5"/)
+})

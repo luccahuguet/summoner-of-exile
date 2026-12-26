@@ -347,6 +347,7 @@ export interface PlanningOverrides {
   max_support_gems?: number
   support_gems_by_level?: SupportGemsByLevel
   skill_gems_by_level?: SkillGemsByLevel
+  character_level?: number
   require_full_supports?: boolean
   loyal_pack?: boolean
   effective_level?: number // Common engraving level before bonuses, also the default combat level.
@@ -789,7 +790,9 @@ export function formatSkillGemAssignments(usage: NonNullable<ReturnType<typeof c
 }
 export function skillGemBudgetSummary(snapshot: PlanningSnapshot) {
   const inventory = snapshot.resources.skillGemsByLevel
-  return inventory !== null ? `Skill gems owned: ${formatSkillInventory(inventory)}` : null
+  const limit = snapshot.diagnostics.find(d => d.code === 'character-level')?.message
+  const budget = inventory !== null ? `Skill gems ${limit ? 'usable' : 'owned'}: ${formatSkillInventory(inventory)}` : null
+  return [limit, budget].filter(Boolean).join(' ') || null
 }
 export function normalizeSceptreMods(value: unknown): SceptreMods | null {
   return validateSceptreMods(value) ?? null
@@ -994,6 +997,11 @@ const integer = (value: unknown, min = 0): value is number => Number.isSafeInteg
 const validSupportSockets = (value: unknown): value is number => integer(value, supportSocketRange[0]) && value <= supportSocketRange[1]
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
+export function validateCharacterLevel(level: unknown) {
+  ensure(level === undefined || (integer(level, 1) && level <= 100), 'Character level must be a whole number from 1 to 100')
+  return level
+}
+
 export function omitDisabledMinionOverrides(overrides: PlanningOverrides, catalog: Pick<PlanningCatalog, 'skills'>) {
   const disabled = catalog.skills.filter(skill => skill.disabled_reason)
   const groups = object(overrides.groups) ? overrides.groups : undefined
@@ -1050,7 +1058,11 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
   ensure(new Set(catalog.skills.map(s => s.id)).size === catalog.skills.length && new Set(catalog.supports.map(s => s.name)).size === catalog.supports.length, 'Duplicate catalog identities')
   const profiles = catalog.skills.flatMap(s => s.profiles)
   ensure(new Set(profiles).size === profiles.length, 'Duplicate skill-profile aliases')
-  ensure(object(catalog.skill_requirements) && Array.isArray(catalog.skill_requirements.character_levels) && Array.isArray(catalog.skill_requirements.intelligence) && catalog.skill_requirements.character_levels.length > 0 && catalog.skill_requirements.character_levels.length === catalog.skill_requirements.intelligence.length && [...catalog.skill_requirements.character_levels, ...catalog.skill_requirements.intelligence].every(v => integer(v)), 'Invalid skill requirements')
+  const requirements = catalog.skill_requirements
+  ensure(object(requirements) && Array.isArray(requirements.character_levels) && Array.isArray(requirements.intelligence)
+    && requirements.character_levels.length === maxEngravingLevel && requirements.intelligence.length === maxEngravingLevel
+    && requirements.character_levels.every((level, i, levels) => integer(level) && (i === 0 ? level <= 1 : level > levels[i - 1]))
+    && requirements.intelligence.every(v => integer(v)), 'Invalid skill requirements')
   ensure(strings(catalog.limits), 'Invalid catalog limits')
   const metrics = (value: Metrics) => ensure(object(value) && ['damage', 'freeze', 'durability'].every(k => ['scored', 'none', 'unscored'].includes(value[k as keyof Metrics])), 'Invalid metric coverage')
   for (const skill of catalog.skills) {
@@ -1142,7 +1154,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   }
   for (const key of Object.keys(research.damage_assumptions)) ensure(Object.hasOwn(research.assumption_evidence, key), `Missing assumption evidence: ${key}`)
   for (const entry of Object.values(research.model_assumptions)) ensure(Object.hasOwn(entry, 'value') && entry.value !== undefined, 'Missing model assumption value')
-  keys(overrides, ['stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
+  keys(overrides, ['stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'character_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
   overrides = omitDisabledMinionOverrides(overrides, catalog).overrides
   keys(overrides.target, ['boss_preset', 'level', 'armour', 'cold_resistance', 'fire_resistance', 'lightning_resistance', 'chaos_resistance', 'freeze_threshold', 'life'], 'target override')
   for (const [key, value] of Object.entries(overrides.target ?? {})) {
@@ -1159,14 +1171,18 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     ensure(key === 'rage_mode' ? isRageMode(value) : key === 'pack_formation' ? typeof value === 'string' && ['ideal', 'compact', 'spread'].includes(value) : key === 'unknown_pack_coverage' ? typeof value === 'string' && ['primary', 'all'].includes(value) : key === 'pierce_followthrough' ? typeof value === 'boolean' : key === 'uptime_basis' ? ['conditional', 'encounter'].includes(value as string) : typeof value === 'number' && Number.isFinite(value) && (key.endsWith('_uptime') ? value >= 0 && value <= 1 : key === 'armour_break_horizon_seconds' ? value >= armourBreakHorizonRange[0] && value <= armourBreakHorizonRange[1] : key === 'pack_targets' ? integer(value, 1) : ['freeze_threshold', 'freeze_window', 'pack_radius_metres'].includes(key) ? value > 0 : value >= -100 && value <= 100), `Invalid combat override: ${key}`)
   }
   ensure(overrides.effective_level === undefined || (integer(overrides.effective_level, 1) && overrides.effective_level <= maxEngravingLevel), 'Invalid assumed shared effective level (must be 1 to 20)')
-  const commonGemLevel = overrides.effective_level ?? defaultGemLevel
+  const characterLevel = validateCharacterLevel(overrides.character_level)
+  const requirements = catalog.skill_requirements.character_levels
+  const maxBaseLevel = characterLevel === undefined ? maxEngravingLevel : requirements.filter(level => level <= characterLevel).length
+  const requestedLevel = overrides.effective_level ?? defaultGemLevel
+  const commonGemLevel = Math.min(requestedLevel, maxBaseLevel)
   ensure(overrides.gem_level_bonus === undefined || integer(overrides.gem_level_bonus), 'Invalid assumed gem level bonus')
   const gemLevelBonus = overrides.gem_level_bonus ?? 0
   ensure(overrides.warrior_follows_common_level === undefined || typeof overrides.warrior_follows_common_level === 'boolean', 'Invalid Warrior follow common level setting')
   ensure(overrides.warrior_sceptre_level === undefined || integer(overrides.warrior_sceptre_level, 1) && overrides.warrior_sceptre_level <= 20, 'Invalid Warrior sceptre level')
   const warriorSceptreCombatLevel = overrides.warrior_sceptre_level === undefined ? undefined : overrides.warrior_sceptre_level + gemLevelBonus
   ensure(warriorSceptreCombatLevel === undefined || integer(warriorSceptreCombatLevel, 1), 'Invalid Warrior sceptre combat level')
-  const commonCombatLevel = commonGemLevel + gemLevelBonus
+  const commonCombatLevel = requestedLevel + gemLevelBonus
   ensure(integer(commonCombatLevel, 1), 'Invalid assumed common combat level')
   const sharedLevel = overrides.effective_level === undefined && overrides.gem_level_bonus === undefined ? undefined : commonCombatLevel
   ensure(overrides.quality === undefined || integer(overrides.quality), 'Invalid assumed common gem quality')
@@ -1194,7 +1210,18 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   const supportSockets = overrides.support_sockets ?? defaultSupportSockets
   ensure(overrides.max_support_gems === undefined || integer(overrides.max_support_gems), 'Support gem limit must be a nonnegative whole number')
   const supportGemsByLevel = normalizeSupportGemsByLevel(overrides.support_gems_by_level)
-  const skillGemsByLevel = normalizeSkillGemsByLevel(overrides.skill_gems_by_level)
+  const ownedGems = normalizeSkillGemsByLevel(overrides.skill_gems_by_level)
+  // An entirely unusable inventory must stay constrained, even when every count becomes zero.
+  const skillGemsByLevel = ownedGems && characterLevel !== undefined
+    ? ownedGems.map((count, i) => i < maxBaseLevel ? count : 0)
+    : ownedGems
+  if (characterLevel !== undefined) {
+    const notes = [`Character level ${characterLevel} allows base gems up to level ${maxBaseLevel} before bonuses.`]
+    if (requestedLevel > maxBaseLevel) notes.push(`Using common level ${commonGemLevel} because level ${requestedLevel} requires character level ${requirements[requestedLevel - 1]}.`)
+    const excluded = ownedGems ? skillInventoryOwnedLevels(ownedGems).filter(level => level > maxBaseLevel) : []
+    if (excluded.length) notes.push(`Excluded owned gems: ${excluded.map(level => `level ${level} (requires character level ${requirements[level - 1]})`).join(', ')}.`)
+    diagnostic('gems', 'character-level', notes.join(' '))
+  }
   const maxOwnedSkillGem = skillGemsByLevel !== null ? skillInventoryMaxLevel(skillGemsByLevel) : 0
   const supportTotal = supportGemsByLevel !== null ? supportInventoryTotal(supportGemsByLevel) : null
   const maxSupportGems = supportTotal !== null ? (Number.isFinite(supportTotal) ? supportTotal : null) : (overrides.max_support_gems ?? null)
@@ -1310,13 +1337,12 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     const hasCustomEffectiveLevel = change.effective_level !== undefined || usesSceptreLevel
     const hasCustomBaseSpirit = change.base_spirit !== undefined
     if (followsCommonLevel || usesSceptreLevel) ensure(change.effective_level === undefined || integer(change.effective_level, 1), 'Invalid assumed warrior effective level')
+    const defaultLevel = skill.grant === null && characterLevel !== undefined ? commonGemLevel + gemLevelBonus : sharedLevel
     const levelOverride = followsCommonLevel
       ? commonCombatLevel
       : usesSceptreLevel
         ? warriorSceptreCombatLevel
-        : change.effective_level === undefined
-          ? sharedLevel
-          : change.effective_level
+        : change.effective_level === undefined ? defaultLevel : change.effective_level
     let effectiveLevel = numericInput(observation.effective_level, levelOverride, `${skill.id} effective level`, 1)
     if (followsCommonLevel) effectiveLevel.source = 'planning override: Warrior follows common gem level + bonus'
     else if (usesSceptreLevel) {
@@ -1369,8 +1395,10 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
       )
     const missing: string[] = []
     if (skill.min_cut_level !== null) {
-      if (skillGemsByLevel !== null && usesSkillGem) {
-        if (maxOwnedSkillGem < skill.min_cut_level) missing.push(`an owned skill gem of level ${skill.min_cut_level}+ to engrave ${skill.gem} (highest owned: ${maxOwnedSkillGem > 0 ? `Lv ${maxOwnedSkillGem}` : 'none'})`)
+      if (characterLevel !== undefined && skill.min_cut_level > maxBaseLevel) {
+        missing.push(`character level ${requirements[skill.min_cut_level - 1]} for ${skill.gem} (current: ${characterLevel})`)
+      } else if (skillGemsByLevel !== null && usesSkillGem) {
+        if (maxOwnedSkillGem < skill.min_cut_level) missing.push(`an owned skill gem of level ${skill.min_cut_level}+ to engrave ${skill.gem} (highest ${characterLevel === undefined ? 'owned' : 'usable'}: ${maxOwnedSkillGem > 0 ? `Lv ${maxOwnedSkillGem}` : 'none'})`)
       } else if (commonGemLevel < skill.min_cut_level) {
         missing.push(`common gem level ${skill.min_cut_level} to engrave ${skill.gem} (current: ${commonGemLevel})`)
       }
@@ -1444,7 +1472,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     catalog, assumptionEvidence: Object.fromEntries(Object.entries(research.assumption_evidence).map(([key, evidence]) => {
       const value = research.damage_assumptions[key as keyof DamageAssumptions]
       return [key, value === undefined ? { ...evidence } : { ...evidence, value }] as [string, AssumptionEvidence & { value?: DamageAssumptions[keyof DamageAssumptions] | BossPresetId }]
-    })), modelAssumptions: research.model_assumptions, resources: { stage, spirit, freeWarriorsFromSceptre, disciplineLevel, extraShield, sceptreMods, ascendancy, mapMods, uniques, supportSockets, maxSupportGems, supportGemsByLevel, skillGemsByLevel, gemLevelBonus, attributeLimits, requireFullSupports, loyalPack, reservationModifiers, requiredGroups, excludedSupports, allowedSupports }, groups,
+    })), modelAssumptions: research.model_assumptions, resources: { stage, spirit, ...(characterLevel === undefined ? {} : { characterLevel, commonGemLevel }), freeWarriorsFromSceptre, disciplineLevel, extraShield, sceptreMods, ascendancy, mapMods, uniques, supportSockets, maxSupportGems, supportGemsByLevel, skillGemsByLevel, gemLevelBonus, attributeLimits, requireFullSupports, loyalPack, reservationModifiers, requiredGroups, excludedSupports, allowedSupports }, groups,
     eligibleGroups: groups.filter(g => g.eligible),
     diagnostics,
   }

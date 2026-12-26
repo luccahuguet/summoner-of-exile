@@ -464,3 +464,12 @@ test('buildSuperCopyMarkdown preserves exact fractional inputs, pack radius sema
   assert.ok(mdL35.includes('Active area L35 discrete-hit cadence'))
   assert.doesNotMatch(mdL35, /;/)
 })
+
+test('Super copy explains character level and excluded inventory alongside assignments', () => {
+  const result = compareMinionOptions(defaultPublicJournal, research, { overrides: {
+    spirit: 100, character_level: 17, effective_level: 7, skill_gems_by_level: { 5: 1, 9: 1 }, required_groups: ['sniper'], max_support_gems: 0,
+  } })
+  const md = buildSuperCopyMarkdown({ result, rowIndex: 0 })
+  assert.match(md, /Character level 17.*9.*31/)
+  assert.match(md, /Lv5 gem/)
+})

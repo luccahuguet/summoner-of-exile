@@ -3270,9 +3270,9 @@ test('collapsible Step 1/2 cards, one-line summaries, path-of-summoner localStor
     for (let current = control?.parent; current; current = current.parent) if (current === advancedNode()) return true
     return false
   }
-  // Core 5 + full-set toggle stay outside Advanced; secondary controls live inside collapsed Advanced.
+  // Core inputs and full-set toggle stay outside Advanced; secondary controls live inside collapsed Advanced.
   assert.equal(advancedNode().props.open, undefined, 'Advanced starts collapsed')
-  for (const name of ['effective-level', 'gem-level-bonus', 'quality', 'support-sockets', 'max-support-gems', 'require-full-supports']) {
+  for (const name of ['effective-level', 'gem-level-bonus', 'quality', 'character-level', 'support-sockets', 'max-support-gems', 'require-full-supports']) {
     assert.equal(insideAdvanced(view.control(name)), false, `${name} stays outside Advanced`)
   }
   for (const name of ['enemy-level']) {
@@ -11284,4 +11284,30 @@ test('legacy shared and saved hidden Spectre settings are omitted with one non-e
       view.dispose()
     }
   }
+})
+
+test('optional character level saves, explains the cap and clears without rewriting the gem input', async t => {
+  const { items } = browserStorage(t)
+  const requests = []
+  const view = await clientView(t, class { postMessage(request) { requests.push(request) } terminate() {} })
+  const save = () => view.nodes().find(node => node.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: 'save-inputs' } })
+  const field = () => view.control('character-level')
+  assert.equal(valueOf(field()), '')
+  field().props.onInput(inputEvent('17'))
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
+  assertAbsent(view.control('bind-spectre-level-custom'))
+  assert.match(text(view.control('frost-wraith-presence').parent), /Requires character level 22/)
+  assert.match(view.control('sniper-level-custom').props.title, /Lv 6/)
+  assert.match(view.control('warrior-level-custom').props.title, /Lv 8/)
+  assert.match(text(view.nodes().find(node => node.props?.['data-character-level-hint'] !== undefined)), /Character level 17.*7.*22/)
+  const summary = () => view.nodes().filter(n => n.props?.class === 'step-collapsed-summary').map(text).join(' ')
+  assert.match(summary(), /Gem level 5 \(\+1\) · Character level 17/)
+  save()
+  assert.equal(JSON.parse(items.get(savedInputsKey)).character_level, 17)
+  assert.equal(requests.at(-1).options.overrides.character_level, 17)
+  assert.equal(valueOf(view.control('effective-level')), 7)
+  field().props.onInput(inputEvent(''))
+  assert.match(summary(), /Gem level 7 \(\+1\)/)
+  save()
+  assert.equal(JSON.parse(items.get(savedInputsKey)).character_level, undefined)
 })

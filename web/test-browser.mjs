@@ -132,7 +132,7 @@ async function checkPage() {
     }))
     report.inputSections = {
       stepHeadings: [...form.querySelectorAll('.planner-step > .step-heading h2')].map(h2 => h2.textContent),
-      coreVisible: ['spirit', 'effective-level', 'gem-level-bonus', 'quality', 'support-sockets', 'max-support-gems', 'require-full-supports'].every(name => {
+      coreVisible: ['spirit', 'effective-level', 'gem-level-bonus', 'quality', 'character-level', 'support-sockets', 'max-support-gems', 'require-full-supports'].every(name => {
         const el = form.elements.namedItem(name)
         return Boolean(el?.checkVisibility()) && !el.closest('.generated-advanced')
       }) && ['rattling', 'stoic', 'other'].every(value => {
@@ -151,7 +151,7 @@ async function checkPage() {
       nested: [...advanced.querySelectorAll('details')].map(details => ({ title: details.querySelector('summary').textContent, closed: !details.open })),
       filePicker: Boolean(form.querySelector('input[type="file"]')),
       svgIcons: [
-        ...['spirit', 'bones-of-ullr-efficiency', 'effective-level', 'gem-level-bonus', 'quality', 'support-sockets', 'max-support-gems'].map(name => {
+        ...['spirit', 'bones-of-ullr-efficiency', 'effective-level', 'gem-level-bonus', 'quality', 'character-level', 'support-sockets', 'max-support-gems'].map(name => {
           const el = form.elements.namedItem(name)
           const svg = el?.closest('label')?.querySelector('svg.input-icon')
           return {
@@ -1609,18 +1609,18 @@ if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the pub
     movedInsideAdvanced: true,
     filePicker: false,
     nested: ['Custom base Spirit on your gems', 'Spirit reservation efficiency', 'Pack coverage', 'Target defenses & combat uptime', 'Minion presence & ability'].map(title => ({ title, closed: true })),
-    svgIcons: ['spirit', 'bones-of-ullr-efficiency', 'effective-level', 'gem-level-bonus', 'quality', 'support-sockets', 'max-support-gems', 'sceptre-group'].map(name => ({
+    svgIcons: ['spirit', 'bones-of-ullr-efficiency', 'effective-level', 'gem-level-bonus', 'quality', 'character-level', 'support-sockets', 'max-support-gems', 'sceptre-group'].map(name => ({
       name, present: true, width: '15', height: '15', stroke: 'currentColor', fill: 'none', strokeWidth: '1.75', ariaHidden: 'true',
     })),
   }, 'Step 1 and Step 2 core controls stay open with inline SVG icons while niche inputs stay collapsed')
-  assert.equal(step2Grid.cellCount, 5, 'Step 2 core grid renders exactly 5 inputs including Support gem limit')
+  assert.equal(step2Grid.cellCount, 6, 'Step 2 core grid renders six inputs including Character level')
   assert.ok(Math.abs(step2Grid.toggleBarWidth - step2Grid.gridWidth) <= 2, 'Require full support sets spans the full grid width without floating')
   if (width >= 1000) {
     assert.ok(Math.abs(step2Grid.cells[0].top - step2Grid.cells[1].top) <= 2 && Math.abs(step2Grid.cells[1].top - step2Grid.cells[2].top) <= 2, 'Desktop row 1 aligns Gem level, + Minion skill levels, and quality evenly')
-    assert.ok(Math.abs(step2Grid.cells[3].top - step2Grid.cells[4].top) <= 2, 'Desktop row 2 aligns Support sockets and Support gem limit side by side')
+    assert.ok(Math.abs(step2Grid.cells[3].top - step2Grid.cells[4].top) <= 2 && Math.abs(step2Grid.cells[4].top - step2Grid.cells[5].top) <= 2, 'Desktop row 2 aligns Character level, Support sockets and Support gem limit')
     assert.ok(step2Grid.cells[3].top >= step2Grid.cells[0].bottom, 'Desktop row 2 sits cleanly below row 1')
     assert.ok(step2Grid.cells[1].left > step2Grid.cells[0].left && step2Grid.cells[2].left > step2Grid.cells[1].left, 'Desktop row 1 renders three columns')
-    assert.ok(step2Grid.cells[4].left > step2Grid.cells[3].left, 'Support gem limit sits to the right of Support sockets per skill')
+    assert.ok(step2Grid.cells[4].left > step2Grid.cells[3].left && step2Grid.cells[5].left > step2Grid.cells[4].left, 'Desktop row 2 renders three columns')
   } else {
     for (let i = 1; i < step2Grid.cells.length; i++) {
       assert.ok(step2Grid.cells[i].top >= step2Grid.cells[i - 1].bottom, `Mobile cell ${i} stacks vertically below cell ${i - 1}`)

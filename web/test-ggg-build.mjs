@@ -318,3 +318,11 @@ test('exportGggBuild throws loudly on unknown skill, unknown support or invalid 
     /Invalid allocation count/,
   )
 })
+
+test('character level and capped engraving reach the Build Planner description', () => {
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, { effective_level: 9, character_level: 17 })
+  const exported = exportGggBuild({ allocations: [{ group: 'sniper', count: 1, supports: [] }] }, { snapshot })
+  assertValidGggBuildSchema(exported)
+  assert.match(exported.build.description, /Character level 17/)
+  assert.match(exported.build.skills[0].additional_text, /Gem level 5/)
+})
