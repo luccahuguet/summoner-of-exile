@@ -67,13 +67,35 @@ const ghazzyVideoUrl = 'https://youtu.be/_sgbRRJrWIw'
 const expectedAnchor = 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14'
 const onlyGroups = ids => Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ids.includes(s.id) }]))
 
-test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained pre-1.0 default Spirit costs and provenance', () => {
+const playerReport = 'https://www.reddit.com/r/PathOfExile2/comments/1yn1qg3/how_much_spirit_your_spectres_really_cost/'
+
+test('220 Spirit fits two Plague Harvesters at the reported base or three with a 60 override', () => {
+  const id = 'plague-harvester'
+  for (const [base, count] of [[84, 2], [60, 3]]) {
+    const groups = onlyGroups([id])
+    if (base === 60) groups[id].base_spirit = [60, 60]
+    const result = compareMinionOptions(journal, research, {
+      overrides: { effective_level: 7, spirit: 220, free_warriors_from_sceptre: 0, support_sockets: 2, groups },
+    })
+    const group = result.snapshot.groups.find(g => g.id === id)
+    assert.deepEqual(group.inputs.baseSpirit.value, [base, base])
+    assert.equal(formatGroupSpiritBadge(result.snapshot, group),
+      base === 84 ? '84 Spirit · max 2 · GhazzyTV shows 60' : '60 Spirit · max 3')
+    assert.equal(result.rows[0].candidate.allocations.find(a => a.group === id).count, count)
+    assert.ok(compareCustomArmy(result, [{ group: id, count: count + 1, supports: [] }]).reasons.includes('Spirit budget'))
+    const md = buildSuperCopyMarkdown({ result, rowIndex: 0, appCommit: 'abc1234' })
+    assert.ok(md.includes(base === 84 ? '84 (player-reported base, 2026-12-17 · GhazzyTV shows 60)' : '60 (custom override)'))
+    assert.equal(md.includes(playerReport), base === 84)
+  }
+})
+
+test('all 9 modeled Bind Spectres have exact 1.0 observed or retained pre-1.0 default Spirit costs and provenance', () => {
   const expected = [
     ['frost-wraith', 59, 'spectres', false],
     ['lightning-wraith', 71, 'spectres', false],
     ['vaal-guard', 32, 'ghazzy_10_spectres', true],
     ['gargantuan-wasp', 84, 'spectres', false],
-    ['plague-harvester', 60, 'ghazzy_10_spectres', true],
+    ['plague-harvester', 84, 'insomnia_10_spectres', false],
     ['powered-zealot', 55, 'spectres', false],
     ['unearthed-runecaster', 60, 'spectres', false],
     ['faridun-impaler', 67, 'spectres', false],
@@ -83,6 +105,7 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
   const spectres = research.planning_catalog.skills.filter(s => s.species !== null)
   assert.equal(spectres.length, 9, 'Catalog has exactly 9 modeled Bind Spectre species')
   assert.equal(research.planning_catalog.source.files.ghazzy_10_spectres, ghazzyVideoUrl)
+  assert.equal(research.planning_catalog.source.files.insomnia_10_spectres, playerReport)
 
   for (const [id, cost, sourceKey, isCreatorObs] of expected) {
     const skill = research.planning_catalog.skills.find(s => s.id === id)
@@ -90,9 +113,13 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
     assert.deepEqual(skill.reservation.constant, [cost, cost], `${id} default base Spirit`)
     assert.equal(skill.reservation.source, sourceKey, `${id} reservation.source`)
     assert.ok(skill.reservation.evidence, `${id} has explicit reservation.evidence`)
-    assert.equal(skill.reservation.evidence.confidence, 'low', `${id} evidence confidence stays within valid schema`)
+    assert.equal(skill.reservation.evidence.confidence, id === 'plague-harvester' ? 'medium' : 'low', `${id} evidence confidence stays within valid schema`)
     assert.ok(!skill.reservation.evidence.note.includes(';'), `${id} reservation evidence note has no semicolons`)
-    if (isCreatorObs) {
+    if (id === 'plague-harvester') {
+      assert.equal(skill.reservation.evidence.source, playerReport)
+      assert.match(skill.reservation.evidence.patch, /2026-12-17/)
+      assert.match(skill.reservation.evidence.note, /84 base Spirit before efficiency.*GhazzyTV overlay.*60 with unknown efficiency/)
+    } else if (isCreatorObs) {
       assert.equal(skill.reservation.evidence.source, ghazzyVideoUrl)
       assert.match(skill.reservation.evidence.patch, /2026-12-13/)
       assert.match(skill.reservation.evidence.note, /GhazzyTV/i)
@@ -112,7 +139,7 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
   const refsText = readFileSync(new URL('../REFERENCES.md', import.meta.url), 'utf8')
   const slugs = extractMarkdownHeadingSlugs(refsText)
   assert.ok(slugs.has(expectedAnchor), `REFERENCES.md defines heading anchor #${expectedAnchor}`)
-  for (const [id, value] of [['vaal-guard', 32], ['plague-harvester', 60], ['forgotten-stag', 65]]) {
+  for (const [id, value] of [['vaal-guard', 32], ['forgotten-stag', 65]]) {
     const rawSkill = rawCatalog.planning_catalog.skills.find(s => s.id === id)
     assert.equal(rawSkill.reservation.constant.length, 2)
     for (const entry of rawSkill.reservation.constant) {
@@ -127,13 +154,13 @@ test('all 9 modeled Bind Spectres have exact 1.0 creator-observation or retained
   assert.match(research.budget_note, /GhazzyTV/)
   assert.match(research.budget_note, /https:\/\/youtu\.be\/_sgbRRJrWIw/)
   assert.match(research.budget_note, /Vaal Guard \(32\)/)
-  assert.match(research.budget_note, /Plague Harvester \(60\)/)
+  assert.match(research.budget_note, /Plague Harvester \(84\).*overlay shows 60/)
   assert.match(research.budget_note, /Forgotten Stag is hidden while we model its Corrupted Blood spread\. The retained GhazzyTV 1\.0 Spirit observation is 65\./)
   assert.match(research.budget_note, /Powered Zealot is hidden while we fix its Spark damage model\. Its pre-1\.0 Spirit estimate is 55\./)
   assert.match(research.budget_note, /pre-1\.0/)
 })
 
-test('custom base_spirit overrides Vaal Guard (32) and Plague Harvester (60), applies efficiency, and round-trips via share URL', () => {
+test('custom base_spirit overrides Vaal Guard (32) and Plague Harvester (84), applies efficiency, and round-trips via share URL', () => {
   const defaultSnap = normalizeMinionPlanning(journal, enabledFixture, {
     spirit: 300,
     effective_level: 10,
@@ -143,16 +170,16 @@ test('custom base_spirit overrides Vaal Guard (32) and Plague Harvester (60), ap
   const phDefault = defaultSnap.groups.find(g => g.id === 'plague-harvester')
   const pzDefault = defaultSnap.groups.find(g => g.id === 'powered-zealot')
   assert.equal(formatGroupSpiritBadge(defaultSnap, vgDefault), '32 Spirit · max 9')
-  assert.equal(formatGroupSpiritBadge(defaultSnap, phDefault), '60 Spirit · max 5')
+  assert.equal(formatGroupSpiritBadge(defaultSnap, phDefault), '84 Spirit · max 3 · GhazzyTV shows 60')
   assert.equal(formatGroupSpiritBadge(defaultSnap, pzDefault), '55 Spirit · max 5')
   assert.match(reservationGroupSummary(defaultSnap, vgDefault), /32 Spirit per paid allocation/)
-  assert.match(reservationGroupSummary(defaultSnap, phDefault), /60 Spirit per paid allocation/)
+  assert.match(reservationGroupSummary(defaultSnap, phDefault), /84 Spirit per paid allocation/)
 
-  // Bones of Ullr 25% stacks cleanly on top of creator-observation defaults: round(32 / 1.25) = 26, round(60 / 1.25) = 48.
+  // Bones of Ullr 25% stacks cleanly on top of observed defaults.
   assert.equal(calculateArmy([{ name: 'Vaal Guard', count: 1, base_spirit: [32, 32], role: 'test' }], 25).max, 26)
-  assert.equal(calculateArmy([{ name: 'Plague Harvester', count: 1, base_spirit: [60, 60], role: 'test' }], 25).max, 48)
+  assert.equal(calculateArmy([{ name: 'Plague Harvester', count: 1, base_spirit: phDefault.inputs.baseSpirit.value, role: 'test' }], 25).max, 67)
 
-  // Custom base_spirit replaces default 32/60 and round-trips through share URL cleanly.
+  // Custom base_spirit replaces default 32/84 and round-trips through share URL cleanly.
   const customOverrides = {
     ...publicDefaultInputs,
     spirit: 300,
@@ -222,10 +249,10 @@ test('calculation trace and Super copy surface GhazzyTV 2026-12-13 provenance, p
 
   const phSpiritLine = findUnitLine('Plague Harvester', 'Base Spirit')
   assert.ok(phSpiritLine)
-  assert.equal(phSpiritLine.value, '60 (GhazzyTV 1.0 creator observation, 2026-12-13 · base vs build-reduced unknown)')
+  assert.equal(phSpiritLine.value, '84 (player-reported base, 2026-12-17 · GhazzyTV shows 60)')
   assert.equal(phSpiritLine.sources[0].kind, 'Assumption')
-  assert.equal(phSpiritLine.sources[0].source, ghazzyVideoUrl)
-  assert.match(phSpiritLine.sources[0].patch, /2026-12-13/)
+  assert.equal(phSpiritLine.sources[0].source, playerReport)
+  assert.match(phSpiritLine.sources[0].patch, /2026-12-17/)
 
   const pzSpiritLine = findUnitLine('Powered Zealot', 'Base Spirit')
   assert.ok(pzSpiritLine)
@@ -287,7 +314,7 @@ test('calculation trace and Super copy surface GhazzyTV 2026-12-13 provenance, p
   assert.ok(!customModeling.includes(ghazzyVideoUrl), 'Overridden Vaal Guard does not list GhazzyTV as an active Modeling Assumption')
 })
 
-test('validatePlanningCatalog keeps PoB2 commit pinning on existing source keys and limits external HTTPS exception to ghazzy_10_spectres', () => {
+test('validatePlanningCatalog keeps PoB2 commit pinning on existing source keys and allows only listed external HTTPS sources', () => {
   const validClone = structuredClone(research.planning_catalog)
   validatePlanningCatalog(validClone)
 
@@ -299,7 +326,9 @@ test('validatePlanningCatalog keeps PoB2 commit pinning on existing source keys 
   tamperedUnknown.source.files.unlisted_external = 'https://example.com/random'
   assert.throws(() => validatePlanningCatalog(tamperedUnknown), /Invalid catalog sources/)
 
-  const tamperedGhazzy = structuredClone(research.planning_catalog)
-  tamperedGhazzy.source.files.ghazzy_10_spectres = 'http://youtu.be/_sgbRRJrWIw'
-  assert.throws(() => validatePlanningCatalog(tamperedGhazzy), /Invalid catalog sources/)
+  for (const key of ['ghazzy_10_spectres', 'insomnia_10_spectres']) {
+    const tampered = structuredClone(research.planning_catalog)
+    tampered.source.files[key] = tampered.source.files[key].replace('https:', 'http:')
+    assert.throws(() => validatePlanningCatalog(tampered), /Invalid catalog sources/)
+  }
 })

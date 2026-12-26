@@ -455,7 +455,8 @@ export function formatGroupSpiritBadge(snapshot: PlanningSnapshot, group: Planni
   if (maxCost === null) return null
   if (maxCost === 0) return '0 Spirit'
   const cost = `${freeCount ? `${freeCount} free + ` : ''}${spiritRange(minCost!, maxCost)} Spirit`
-  return maxAffordable === null ? cost : `${cost} · max ${maxAffordable}`
+  const badge = maxAffordable === null ? cost : `${cost} · max ${maxAffordable}`
+  return group.id === 'plague-harvester' && !group.hasCustomBaseSpirit ? `${badge} · GhazzyTV shows 60` : badge
 }
 export const defaultCompanionLimit = 1
 const isCompanion = (group: PlanningGroup) => group.skill.tags.includes('companion')
@@ -1035,7 +1036,7 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
   ensure(object(catalog) && catalog.version === 1, 'Unsupported planning catalog version')
   ensure(object(catalog.source) && /^[a-f0-9]{40}$/.test(catalog.source.commit) && typeof catalog.source.game_patch === 'string' && catalog.source.game_patch.trim(), 'Missing catalog version provenance')
   ensure(catalog.source.commit === minionSnapshotCommit, 'Catalog source does not match the calculator snapshot')
-  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres'])
+  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres', 'insomnia_10_spectres'])
   const validCatalogSourceEntry = ([key, value]: [string, unknown]) =>
     typeof value === 'string' && (
       externalCatalogSourceKeys.has(key)

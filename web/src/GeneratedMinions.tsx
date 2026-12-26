@@ -7,7 +7,7 @@ import { attributionLine, attributionSummary, attributionTags, compareCustomArmy
 import type { MinionAllocation } from './minion-search'
 import { comparisonCacheKey, defaultComparisonCacheSize, LruCache, stabilityCacheKey } from './comparison-cache'
 import { applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
-import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
+import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
 import { calculateSpiritTotal, type SpiritHelperInputs } from './spirit-helper'
 import { encodeShareUrl, legacyPreV4GemLevelBonus, legacyPreV4Spirit, legacyV1FreeWarriors, legacyV2FreeWarriors, publicDefaultBudget as defaultBudget, publicDefaultInputs as initialDefaultInputs, publicDefaultLevels as defaultLevels, type ShareDecodeResult, type ShareState } from './share-url'
 import { buildWrongNumberIssueUrl, formatBrowserContext, readConfiguredIssuesUrl, REPO_URL, resolveIssuesUrl } from './issue-link'
@@ -94,7 +94,7 @@ function useBlobDownload() {
 }
 const formatLocalTime = (date = new Date()) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 export const spectreEstimateChipLabel = 'Spectre · 1.0 estimate'
-export const spectreEstimateDetail = "Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres keep pinned 1.0 actor tables and estimated attack scaling. Vaal Guard (32) and Plague Harvester (60) use GhazzyTV 1.0 creator-observation Spirit defaults (2026-12-13, base vs build-reduced unknown), while other Spectres keep pre-1.0 costs."
+export { spectreEstimateDetail }
 export const spectreEstimateCopyNote = `Note: ${spectreEstimateChipLabel}. ${spectreEstimateDetail}`
 export const automaticAttacksScopeNote = "Scores count only the minions' own automatic attacks. Command skills you trigger are not included."
 export const hasBindSpectre = (candidate: Pick<Comparison['rows'][number]['candidate'], 'allocations'>, snapshot: PlanningSnapshot) =>
@@ -402,13 +402,14 @@ const inputIconPaths = {
 } as const
 const actorCountNote = (unit: MinionUnit) =>
   unit.actors_per_count ? ` (${minionActorCount(unit)} ${unit.damage_profile === 'wolf_pack' ? 'wolves' : unit.damage_profile === 'hound' ? 'hounds' : unit.damage_profile === 'ravenous_swarm' ? 'swarms' : 'minions'})` : ''
-// Catalog 1.0 table costs, GhazzyTV 1.0 creator observations (Vaal Guard 32 and Plague Harvester 60), and pre-1.0 costs for other Spectres are used by default. Players enter the base Spirit on their gem before efficiency.
-const baseSpiritCaption = 'Catalog 1.0 table costs, GhazzyTV 1.0 creator observations (Vaal Guard 32 and Plague Harvester 60), and pre-1.0 costs for other Spectres are used by default. Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.'
+const baseSpiritCaption = 'Plague Harvester defaults to 84 Spirit before efficiency. GhazzyTV shows 60 with unknown efficiency. Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.'
 const defaultBaseSpiritCaption = (skill: PlanningSnapshot['groups'][number]['skill']) =>
   skill.species !== null
     ? skill.reservation.source === 'ghazzy_10_spectres'
       ? 'Blank uses 1.0 creator observation (base vs build-reduced unknown)'
-      : 'Blank uses pre-1.0 Spectre cost'
+      : skill.reservation.source === 'insomnia_10_spectres'
+        ? 'Blank uses the player-reported base of 84 Spirit'
+        : 'Blank uses pre-1.0 Spectre cost'
     : skill.reservation.constant
       ? 'Blank uses fixed Spirit cost'
       : 'Blank uses 1.0 table cost'

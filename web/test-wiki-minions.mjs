@@ -450,7 +450,9 @@ test('strict data-parity check: every generated minion page matches loadResolved
     if (skill.species !== null) {
       const expectedBadge = skill.reservation.source === 'ghazzy_10_spectres'
         ? 'Spectre · 1.0 estimate · 1.0 creator Spirit'
-        : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
+        : skill.id === 'plague-harvester'
+          ? 'Spectre · 1.0 estimate · Player reports 84 Spirit · GhazzyTV shows 60'
+          : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
       assert.equal(badgeText, expectedBadge, `${skill.id}: Spectre provenance badge mismatch`)
     } else {
       assert.equal(badgeText, `Pinned ${planning.source.game_patch}`, `${skill.id}: non-Spectre provenance badge mismatch`)

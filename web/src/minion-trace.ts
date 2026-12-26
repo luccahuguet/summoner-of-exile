@@ -132,6 +132,13 @@ function traceSources(context: TraceContext, candidate: TraceCandidate) {
     const skill = snapshotGroup?.skill ?? catalog.skills.find(s => s.id === id)
     const isCreatorObs = skill?.reservation.source === 'ghazzy_10_spectres'
     const evidence = entry ?? skill?.reservation.evidence
+    if (skill?.reservation.source === 'insomnia_10_spectres' && evidence) {
+      return {
+        kind: 'Assumption',
+        title: `${name} base Spirit (1.0 player report)`,
+        source: evidence.source, patch: evidence.patch, confidence: evidence.confidence, note: evidence.note,
+      }
+    }
     if (isCreatorObs) {
       return {
         kind: 'Assumption',
@@ -382,7 +389,9 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
         ? 'custom override'
         : snapshotGroup?.skill.reservation.source === 'ghazzy_10_spectres'
           ? 'GhazzyTV 1.0 creator observation, 2026-12-13 · base vs build-reduced unknown'
-          : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
+          : snapshotGroup?.skill.reservation.source === 'insomnia_10_spectres'
+            ? 'player-reported base, 2026-12-17 · GhazzyTV shows 60'
+            : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
       return [{ label: 'Base Spirit', value: `${span(unit.base_spirit)} (${suffix})`, sources: [baseSource] }]
     })()
     const reservationEfficiencyLines: TraceLine[] = (() => {

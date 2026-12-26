@@ -299,6 +299,7 @@ const SKILL_REFERENCE_ANCHORS = {
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
   'plague-harvester': [
+    { anchor: 'plague-harvester-base-spirit', label: 'Plague Harvester base Spirit' },
     { anchor: 'plague-harvester-spectre-pos-t2065-checked-2026-12-12', label: 'Plague Harvester Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
@@ -576,7 +577,11 @@ function buildSpiritSummary(skill, patch) {
 
   if (skill.species !== null) {
     provenanceTone = 'estimate'
-    if (source === 'ghazzy_10_spectres') {
+    if (source === 'insomnia_10_spectres') {
+      provenanceLabel = 'Spectre · 1.0 estimate · Player reports 84 Spirit · GhazzyTV shows 60'
+      spiritConfidence = evidence.confidence
+      spiritNote = evidence.note
+    } else if (source === 'ghazzy_10_spectres') {
       provenanceLabel = 'Spectre · 1.0 estimate · 1.0 creator Spirit'
       spiritConfidence = evidence?.confidence ?? 'medium'
       spiritNote = evidence?.note ?? 'Default Spirit from creator observation (base vs build-reduced unknown). Editable under Custom base Spirit.'
@@ -868,7 +873,9 @@ function buildSourcesForSkill(skill, catalog, rawMinions, validRefSlugs) {
     addSource(
       skill.reservation.source === 'ghazzy_10_spectres'
         ? 'GhazzyTV 1.0 Bind Spectre Spirit testing video (2026-12-13)'
-        : `Spirit reservation source (${skill.reservation.source})`,
+        : skill.reservation.source === 'insomnia_10_spectres'
+          ? 'Base Spirit reported by u/Insomnia--- (2026-12-17)'
+          : `Spirit reservation source (${skill.reservation.source})`,
       fileUrls[skill.reservation.source],
       skill.reservation.evidence?.patch ?? patch,
       skill.reservation.evidence?.confidence ?? 'high',
@@ -2399,7 +2406,7 @@ function renderGuidePage(model, siteUrl) {
             <p class="wiki-eyebrow">Editable calculator assumptions</p>
             <h3>Editable estimates and unmodeled boundaries</h3>
             <ul class="wiki-list">
-              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
+              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, Plague Harvester from a player report of 84 before efficiency, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
               <li>Step 0 stage presets are editable starting setups only with zero hidden bonuses.</li>
               <li>Power level kill-time (${formatNum(g.defaultRareKillThresholdSeconds)} s) and hold-time (${formatNum(g.defaultHoldThresholdSeconds)} s) targets, combat uptime sliders, and sensitivity bands are modeling tools rather than confirmed survivability verdicts.</li>
               <li>Command skills, player defences, minion resistances, boss skills and phases, aggro, body-blocking, and unmodeled ascendancies stay explicitly outside scored numbers.</li>
@@ -2455,7 +2462,6 @@ function renderDevelopersPage(model, siteUrl) {
     return `${a.count} × ${entry.name}`
   })
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
-  const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length
 
   const upstreamRowsHtml = d.upstream.map(row => `
     <tr data-upstream="${escapeHtml(row.key)}">
@@ -2509,7 +2515,7 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-spirit',
       area: 'Bind Spectre Spirit costs',
-      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
+      source: `Creator observations for ${creatorSpectreNames} may include discounts. Plague Harvester uses a player-reported base of 84 Spirit. Other species use the pre-1.0 PoB2 formula. All are editable.`,
       status: 'Estimate',
       ref: refs.spectreSpirit,
     },
