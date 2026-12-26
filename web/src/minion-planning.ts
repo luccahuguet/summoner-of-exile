@@ -142,7 +142,7 @@ export interface PlanningCatalog {
     disabled_reason?: string | null
     bind_location?: SpectreBindLocation | null
     pack?: { sizes: number[]; quality_per_actor?: number | null }
-    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; source: string; evidence?: AssumptionEvidence }
+    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; pre10_estimate?: number; source: string; evidence?: AssumptionEvidence }
     coverage: Metrics; quality_coverage: Metrics; source: string; delivery: MinionDelivery
     // Optional short public context note resolved from data/minions.yml (anchored in REFERENCES.md).
     context_tip?: string
@@ -1036,7 +1036,7 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
   ensure(object(catalog) && catalog.version === 1, 'Unsupported planning catalog version')
   ensure(object(catalog.source) && /^[a-f0-9]{40}$/.test(catalog.source.commit) && typeof catalog.source.game_patch === 'string' && catalog.source.game_patch.trim(), 'Missing catalog version provenance')
   ensure(catalog.source.commit === minionSnapshotCommit, 'Catalog source does not match the calculator snapshot')
-  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres'])
+  const externalCatalogSourceKeys = new Set(['ghazzy_10_spectres', 'player_10_spectres'])
   const validCatalogSourceEntry = ([key, value]: [string, unknown]) =>
     typeof value === 'string' && (
       externalCatalogSourceKeys.has(key)
@@ -1079,6 +1079,9 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
     ensure(reservation.constant === null || range(reservation.constant), 'Invalid constant reservation')
     ensure(reservation.costs === null || Array.isArray(reservation.costs) && reservation.levels && reservation.costs.length === reservation.levels[1] - reservation.levels[0] + 1 && [...reservation.costs].every(v => integer(v)), 'Invalid reservation level table')
     ensure(!(reservation.constant && reservation.costs), 'Ambiguous reservation source')
+    if (reservation.source === 'player_10_spectres') {
+      ensure(reservation.constant && reservation.constant[0] === reservation.constant[1] && integer(reservation.pre10_estimate, 1), `Invalid player-reported Spirit costs: ${skill.id}`)
+    }
     metrics(skill.coverage); metrics(skill.quality_coverage); source(skill.source); source(reservation.source)
     if (reservation.evidence !== undefined) {
       keys(reservation.evidence, ['source', 'patch', 'confidence', 'note'], `${skill.id} reservation evidence`)

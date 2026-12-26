@@ -103,7 +103,7 @@ test('Forgotten Stag actor provenance matches 1.0.0.1 gate read, 1.0.0.4/PoB2 cr
   const snapshot = JSON.parse(readFileSync(new URL('../data/generated/poe2-1.0.0.1.json', import.meta.url), 'utf8'))
   const actor = snapshot.actors['forgotten-stag']
   assert.ok(actor, 'Generated snapshot contains forgotten-stag actor')
-  assert.equal(Object.keys(snapshot.actors).length, 21, 'Existing 20 actors plus forgotten-stag')
+  assert.equal(Object.keys(snapshot.actors).length, MODELED_ACTORS.length)
   assert.equal(actor.name, 'Forgotten Stag')
   assert.equal(actor.game_name, 'Forgotten Stag')
   assert.equal(actor.kind, 'spectre')

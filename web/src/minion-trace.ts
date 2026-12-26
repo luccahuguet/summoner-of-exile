@@ -1,6 +1,6 @@
 import { bossPresetProvenanceNote, formatBossPresetSummary, type ResolvedBossPreset } from './boss-presets.ts'
 import { armyIceArmourMultiplier, armyShockMultiplier, ascendancyClassLabels, ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceUrl, calculateArmyArmourBreak, calculateArmyMetrics, calculateFreezeControl, campaignTarget, corrosionArmourBreakPercent, defaultArmourBreakHorizonSeconds, defaultRageMode, effectiveElementalHitResistance, effectiveGemLevelWithSupports, effectiveMapElementalResistance, formatAscendancyScoredSummary, formatMapModifiersSummary, formatSceptreMods, freezeDamageScale, fullyBrokenArmourDurationSeconds, fullyBrokenArmourPhysicalDamageTakenIncrease, getAscendancyMeta, hasMinionMastery, iceArmourHitDamageReduction, infernalistNodes, lichNodes, mapIncomingDpsMultiplier, mapLifeMultiplier, mapModifiersProvenanceNote, maxEffectiveGemLevel, monsterBaseMaxResistancePercent, normalizeMapModifiers, pobUnholyMightSourceUrl, poisonMaxStacks, rankingObjectiveWeights, resolveEffectiveMapModifiers, sceptreModSourceUrl, scoreArmyMetrics, shockDamageTaken, spectreProfiles, summarizeArmyHits, uniquePoiseMultiplier, unscoredAscendancyNotes, type ArmyScoreReference, type ArmyTrace, type AscendancyClass, type DamageAssumptions, type DamageMetric, type HitComponent, type HitRange, type PoolTrace, type RageHitTrace, type RankingObjective, type TypedHit, type UnholyMightTrace } from './minion-budget.ts'
-import { ravenousSwarmCoverageWarning } from './minion-delivery.ts'
+import { ravenousSwarmCoverageWarning, spectreAttackCoverageWarnings } from './minion-delivery.ts'
 import { contributionInputs, metricsFor, type MinionCandidate } from './minion-search.ts'
 import { appliesReservation, reservationEfficiency, reservationScopeLabels, type PlanningSnapshot } from './minion-planning.ts'
 
@@ -132,6 +132,9 @@ function traceSources(context: TraceContext, candidate: TraceCandidate) {
     const skill = snapshotGroup?.skill ?? catalog.skills.find(s => s.id === id)
     const isCreatorObs = skill?.reservation.source === 'ghazzy_10_spectres'
     const evidence = entry ?? skill?.reservation.evidence
+    if (skill?.reservation.source === 'player_10_spectres' && skill.reservation.evidence) {
+      return { ...skill.reservation.evidence, kind: 'Assumption', title: `${name} base Spirit (1.0 player report)` }
+    }
     if (isCreatorObs) {
       return {
         kind: 'Assumption',
@@ -225,6 +228,8 @@ function traceSources(context: TraceContext, candidate: TraceCandidate) {
       ? { kind: 'Assumption', title: '1.0 Spectre combo-attack estimate', source: catalog.source.files.spectres ? `${catalog.source.files.spectres}#L9630-L9668` : patchNotes, patch, confidence: 'low', note: 'Pinned 1.0.0 Spectres.lua stats for Plague Harvester (Metadata/Monsters/PlagueBringer/PlagueBringer, Act 2 spawns) match Gargantuan Wasp identically. Unsourced modeling assumption: scores unexported MeleeAtAnimationSpeedComboTEMP2 as one melee Physical hit per 1.755 s using estimated 1.0 Spectre attack scaling without combo multipliers, melee splash, dash uptime or Life Leech.' }
     : profile === 'faridun_impaler'
       ? { kind: 'Assumption', title: '1.0 Spectre basic-attack estimate', source: catalog.source.files.spectre_skills ? `${catalog.source.files.spectre_skills}#L3647-L3684` : patchNotes, patch, confidence: 'low', note: 'Pinned 1.0.0.1 actor and Basic Attack (MeleeAtAnimationSpeedComboTEMP) stats for Faridun Impaler (Metadata/Monsters/Mutewind/MutewindWomanSpearCorrodedEliteSpectre_). Unsourced modeling assumption: scores Basic Attack only as one melee Physical hit per 1.5 s using estimated 1.0 Spectre attack scaling while leaving combo-stage multipliers (0.8x to 0.4x), Spear Throw (8 s), Cascade (10 s), Arena (30 s), Stab, 34% Bleed chance and AI skill rotation unscored. Default Spirit 67 is pre-1.0.' }
+    : profile === 'drowned_crawler'
+      ? { kind: 'Assumption', title: '1.0 Spectre basic-attack estimate', source: `${catalog.source.files.spectres}#L16308-L16347`, patch, confidence: 'low', note: spectreAttackCoverageWarnings['drowned-crawler'] }
     : profile === 'forgotten_stag'
       ? { kind: 'Assumption', title: '1.0 Spectre basic-attack estimate', source: catalog.source.files.spectres ? `${catalog.source.files.spectres}#L13997-L14035` : patchNotes, patch, confidence: 'low', note: 'Pinned 1.0.0.1 actor stats for Forgotten Stag (Metadata/Monsters/FallenGods/FallenStag, row 1701, MonsterType FallenStag) match PoB2 DruidicFallenStag (Metadata/Monsters/LeagueRitual/DryadFaction/DruidicFallenStag) identically. Unsourced modeling assumption: scores Basic Attack (MeleeAtAnimationSpeed) only as one melee Physical hit per 1.5 s using estimated 1.0 Spectre attack scaling while leaving Corrupted Blood, tentacles (GAFallenStagTentacles), Charge Impact (GAFallenGodStagChargeImpact), TCFallenStag and AI skill rotation unscored. Default Spirit 65 is a GhazzyTV 2026-12-13 creator observation.' }
     : spectreProfiles.includes(profile)
@@ -382,7 +387,9 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
         ? 'custom override'
         : snapshotGroup?.skill.reservation.source === 'ghazzy_10_spectres'
           ? 'GhazzyTV 1.0 creator observation, 2026-12-13 · base vs build-reduced unknown'
-          : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
+          : snapshotGroup?.skill.reservation.source === 'player_10_spectres'
+            ? `1.0 player report · pre-1.0 formula ${snapshotGroup.skill.reservation.pre10_estimate}`
+            : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
       return [{ label: 'Base Spirit', value: `${span(unit.base_spirit)} (${suffix})`, sources: [baseSource] }]
     })()
     const reservationEfficiencyLines: TraceLine[] = (() => {
@@ -791,7 +798,7 @@ function componentSection(hit: HitComponent, damage: Metrics['damage'], freeze: 
     { label: 'Average hit after defenses', value: `${traceNumber(average(hit.nonCritical.mitigated))} · crit ${traceNumber(average(hit.critical.mitigated))}` },
     // Freeze reads only the mitigated Cold part, so mixed hits show it on its own.
     ...(mixedCold ? [{ label: 'Cold hit after defenses', value: `${traceNumber(mean(hit.nonCritical.mitigated.cold))} · crit ${traceNumber(mean(hit.critical.mitigated.cold))}` }] : []),
-    { label: 'Base action time', value: t.timing.cooldown !== undefined && t.timing.attackTime !== undefined ? `1 action every ${traceNumber(t.timing.baseInterval)}s (${traceNumber(t.timing.attackTime)}s attack time, ${traceNumber(t.timing.cooldown)}s cooldown)` : `1 action every ${traceNumber(t.timing.baseInterval)}s`, sources: ['powered_zealot', 'plague_harvester', 'unearthed_runecaster', 'faridun_impaler', 'forgotten_stag', 'ravenous_swarm'].includes(t.profile) ? [src.model, src.base(t.profile)] : [src.model] },
+    { label: 'Base action time', value: t.timing.cooldown !== undefined && t.timing.attackTime !== undefined ? `1 action every ${traceNumber(t.timing.baseInterval)}s (${traceNumber(t.timing.attackTime)}s attack time, ${traceNumber(t.timing.cooldown)}s cooldown)` : `1 action every ${traceNumber(t.timing.baseInterval)}s`, sources: ['powered_zealot', 'plague_harvester', 'unearthed_runecaster', 'faridun_impaler', 'drowned_crawler', 'forgotten_stag', 'ravenous_swarm'].includes(t.profile) ? [src.model, src.base(t.profile)] : [src.model] },
     ...t.timing.speedFactors.map((f, idx) => {
       let value = factor(f.value)
       const cooldownBound = t.timing.cooldown !== undefined && t.timing.attackTime !== undefined && t.timing.cadence === t.timing.cooldown

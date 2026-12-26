@@ -51,6 +51,7 @@ export const pobSkillMappings: readonly PobSkillMapping[] = [
   { groupId: 'powered-zealot', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Powered Zealot', skillMinion: 'Metadata/Monsters/VaalMonsters/Zealots/VaalZealotSpearLightning' },
   { groupId: 'unearthed-runecaster', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Unearthed Runecaster', skillMinion: 'Metadata/Monsters/LeagueExpeditionNew/MercurialArmour/MercurialArmourCaster' },
   { groupId: 'faridun-impaler', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Faridun Impaler', skillMinion: 'Metadata/Monsters/Mutewind/MutewindWomanSpearCorrodedEliteSpectre_' },
+  { groupId: 'drowned-crawler', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Drowned Crawler', skillMinion: 'Metadata/Monsters/DrownedCrawler/DrownedCrawler__' },
   { groupId: 'forgotten-stag', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Forgotten Stag', skillMinion: 'Metadata/Monsters/LeagueRitual/DryadFaction/DruidicFallenStag', skillMinionAliases: ['Metadata/Monsters/FallenGods/FallenStag'] },
   { groupId: 'arsonist', skillId: 'SummonSkeletalArsonistsPlayer', gemId: 'Metadata/Items/Gems/SkillGemSkeletalArsonist', variantId: 'SkeletalArsonist', nameSpec: 'Skeletal Arsonist' },
   { groupId: 'reaver', skillId: 'SummonSkeletalReaversPlayer', gemId: 'Metadata/Items/Gems/SkillGemSkeletalReaver', variantId: 'SkeletalReaver', nameSpec: 'Skeletal Reaver' },
@@ -488,6 +489,7 @@ function matchActiveMinionGem(attrs: Record<string, string>, research: MinionCom
     if (clean === 'spectre: plague harvester' || clean === 'plague harvester') return { kind: 'modeled', groupId: 'plague-harvester' }
     if (clean === 'spectre: unearthed runecaster' || clean === 'unearthed runecaster') return { kind: 'modeled', groupId: 'unearthed-runecaster' }
     if (clean === 'spectre: faridun impaler' || clean === 'faridun impaler') return { kind: 'modeled', groupId: 'faridun-impaler' }
+    if (clean === 'spectre: drowned crawler' || clean === 'drowned crawler') return { kind: 'modeled', groupId: 'drowned-crawler' }
     if (clean === 'spectre: forgotten stag' || clean === 'forgotten stag') return { kind: 'modeled', groupId: 'forgotten-stag' }
     return { kind: 'unmodeled-spectre', label: cleanLabel(attrs.nameSpec ?? '') || 'Bind Spectre (no modeled species selected)' }
   }
