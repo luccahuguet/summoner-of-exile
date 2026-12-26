@@ -299,10 +299,10 @@ function describeProgressionStage(result: SuperCopyComparison): string {
   }
   if (stage !== null) {
     const customized = !matchesProgressionStagePreset(stage, currentInputs)
-    return `${formatProgressionStageSummary(stage, customized)} — editable starting assumption only, never applied as a hidden modifier`
+    return `${formatProgressionStageSummary(stage, customized, uniques)} — editable starting assumption only, never applied as a hidden modifier`
   }
   if (matchesProgressionStagePreset(defaultProgressionStage, currentInputs)) {
-    return `${formatProgressionStageSummary(defaultProgressionStage, false)} — default editable starting assumption only, never applied as a hidden modifier`
+    return `${formatProgressionStageSummary(defaultProgressionStage, false, uniques)} — default editable starting assumption only, never applied as a hidden modifier`
   }
   return 'Custom / none specified (editable inputs directly)'
 }

@@ -2383,11 +2383,11 @@ export default function GeneratedMinions(props: {
     const inputs = currentInputs()
     const rawStage = draft().stage
     if (rawStage !== undefined && isProgressionStage(rawStage)) {
-      const preset = getProgressionStage(rawStage)
+      const preset = getProgressionStage(rawStage, inputs.uniques)
       return { id: preset.id, preset, customized: !matchesProgressionStagePreset(preset.id, inputs) }
     }
     if (matchesProgressionStagePreset(defaultProgressionStage, inputs)) {
-      const preset = getProgressionStage(defaultProgressionStage)
+      const preset = getProgressionStage(defaultProgressionStage, inputs.uniques)
       return { id: preset.id, preset, customized: false }
     }
     return { id: null as ProgressionStage | null, preset: null, customized: true }
@@ -4019,7 +4019,7 @@ export default function GeneratedMinions(props: {
                           class="step0-chip step0-stage-chip"
                           classList={{ active: isSelected(), 'is-edited': isEdited() }}
                           aria-pressed={isSelected()}
-                          title={`Starting assumptions: ${stage.assumptionSummary}`}
+                          title={`Starting assumptions: ${getProgressionStage(stage.id, selectedUniques()).assumptionSummary}`}
                           onClick={() => selectProgressionStage(stage.id)}
                         >{stage.label}</button>
                       )

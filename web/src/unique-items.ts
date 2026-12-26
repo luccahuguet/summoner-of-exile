@@ -669,6 +669,10 @@ function sumEffects(entries: readonly UniqueItemEntry[]) {
   }
 }
 
+export function selectedUniqueEffects(ids: readonly UniqueItemId[]) {
+  return sumEffects(uniqueItems.filter(item => ids.includes(item.id)))
+}
+
 export function applyUniqueDeltaToOverrides<T extends UniqueEditableOverrides>(
   current: T,
   added: readonly UniqueItemEntry[],

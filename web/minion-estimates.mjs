@@ -161,7 +161,7 @@ if (generated.snapshot.resources.stage !== null) {
     discipline_level: generated.snapshot.resources.disciplineLevel ?? undefined,
     uniques: generated.snapshot.resources.uniques,
   })
-  console.log(`Starting stage assumption: ${formatProgressionStageSummary(activeStage, customized)}. Editable starting values only, never applied as a hidden modifier.`)
+  console.log(`Starting stage assumption: ${formatProgressionStageSummary(activeStage, customized, generated.snapshot.resources.uniques)}. Editable starting values only, never applied as a hidden modifier.`)
 }
 if (generated.snapshot.resources.disciplineLevel !== null) console.log(`Stoic Sceptre aura: Discipline Lv ${generated.snapshot.resources.disciplineLevel} (+${generated.snapshot.resources.extraShield} ES, 0 Spirit). Applies to minions assumed in your Presence, not raised by + Minion skill levels, persistent supports unmodeled.`)
 if (generated.snapshot.resources.sceptreMods) console.log(`Sceptre ally mods: ${formatSceptreMods(generated.snapshot.resources.sceptreMods)}. Presence mods assume minions stay in your Presence. Minions increased max Life applies unconditionally to targetable minion Life only. Ally Elemental Resistances remain unscored.`)

@@ -10911,7 +10911,34 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assertAbsent(view.control('hound-presence'))
   view.dispose()
 
+  // Restoring a stage from either source keeps the saved totals until the player reapplies it.
+  items.clear()
+  address.location.search = ''
+  view = await clientView(t, WorkerClass)
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: true } })
+  view.control('unique-item-trenchtimbre').props.onChange({ currentTarget: { checked: true } })
+  view.control('stage-late-campaign').props.onClick()
+  submit(view, true)
+  const link = address.location.search
+  assert.equal(link, '?v=4&stage=late-campaign&spirit=420&uniq=enfolding-dawn,trenchtimbre&lvl=13&bonus=4')
+  view.dispose()
+  for (const search of ['', link]) {
+    if (search) items.clear()
+    address.location.search = search
+    view = await clientView(t, WorkerClass, 'default', {}, v => v.MinionOptions({ compareFeedbackMinMs: 0 }))
+    assertAbsent(stageStatus(view))
+    assert.equal(valueOf(view.control('spirit')), 420)
+    assert.equal(valueOf(view.control('gem-level-bonus')), 4)
+    view.control('stage-late-campaign').props.onClick()
+    view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: false } })
+    view.control('unique-item-trenchtimbre').props.onChange({ currentTarget: { checked: false } })
+    assert.equal(valueOf(view.control('spirit')), 320)
+    assert.equal(valueOf(view.control('gem-level-bonus')), 3)
+    view.dispose()
+  }
+
   // 4. localStorage migration matrix: v=2 (pos-bc94) preserves omitted fw=0 and locked Hound; legacy preserves fw=2 and unlocked Hound; v=3 preserves fw=2 and locked Hound.
+  address.location.search = ''
   items.clear()
   items.set(savedInputsVersionKey, '2')
   items.set(savedInputsKey, JSON.stringify({ spirit: 160, effective_level: 9 }))
@@ -11001,10 +11028,10 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assert.equal(view.control('stage-endgame').props['aria-pressed'], true, 'Endgame stays selected with Chober Chaber equipped')
   assert.equal(String(view.control('stage-endgame').props.class ?? '').includes('is-edited'), false, 'Endgame chip is not marked edited')
   assertAbsent(stageStatus(view), 'Endgame with Chober Chaber does not show Endgame (edited) badge')
-  assert.doesNotMatch(stageCaption(view), /edited|Customized/)
+  assert.match(stageCaption(view), /Lv 19, \+10 minion levels, 490 Spirit, Other \/ no sceptre/)
   assert.equal(valueOf(view.control('effective-level')), 19)
-  assert.equal(valueOf(view.control('gem-level-bonus')), 8)
-  assert.equal(valueOf(view.control('spirit')), 440)
+  assert.equal(valueOf(view.control('gem-level-bonus')), 10)
+  assert.equal(valueOf(view.control('spirit')), 490)
   const skipNotice = stageNoticeInStep0()
   assert.ok(skipNotice, 'Step 0 stage picker renders the sceptre-conflict notice even with Unique items drawer collapsed')
   assert.equal(skipNotice.props.role, 'status')
@@ -11177,13 +11204,13 @@ test('Step 1 and Step 2 defaults hints track the active Step 0 stage preset, hid
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'endgame')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Endgame starting assumptions. Starts at 440 Spirit, gem level 19, +8 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Endgame starting assumptions. Starts at 490 Spirit, gem level 19, +10 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
   view.control('stage-early-campaign').props.onClick()
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'early-campaign')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Early campaign starting assumptions. Starts at 220 Spirit, gem level 7, +1 minion level, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Early campaign starting assumptions. Starts at 270 Spirit, gem level 7, +3 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
   assert.doesNotMatch(text(defaultsHintNode(view)), /;/)
 

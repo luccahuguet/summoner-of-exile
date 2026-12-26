@@ -92,7 +92,7 @@ export {
 export type { AscendancyBaseClassGroup, AscendancyCatalogEntry, AscendancyClass, AscendancyModelingStatus, AscendancyOverrides, BaseClassId, InfernalistAscendancyOverrides, InfernalistNodeKey, LichAscendancyOverrides, LichNodeKey, ResolvedAscendancy, UnmodeledAscendancyClass, UnmodeledAscendancyOverrides }
 import { isBossPresetId, type BossPresetId } from './boss-presets.ts'
 import { deliveryFields, type MinionDelivery } from './minion-delivery.ts'
-import { canonicalUniqueIds, findUniqueSceptreConflict, isUniqueItemId, normalizeUniqueIds, type UniqueItemId } from './unique-items.ts'
+import { canonicalUniqueIds, findUniqueSceptreConflict, isUniqueItemId, normalizeUniqueIds, selectedUniqueEffects, type UniqueItemId } from './unique-items.ts'
 export { canonicalUniqueIds, normalizeUniqueIds }
 export type { UniqueItemId }
 
@@ -227,48 +227,50 @@ export interface ProgressionStagePreset {
   readonly assumptionSummary: string
 }
 
+function stagePreset(values: Omit<ProgressionStagePreset, 'shortHint' | 'assumptionSummary'>): ProgressionStagePreset {
+  const { effective_level: level, gem_level_bonus: bonus, spirit, free_warriors_from_sceptre: free } = values
+  const sceptre = free ? 'Rattling Sceptre' : 'Other / no sceptre'
+  return Object.freeze({
+    ...values,
+    shortHint: `Lv ${level} · +${bonus} · ${spirit} Spirit`,
+    assumptionSummary: `Lv ${level}, +${bonus} minion level${bonus === 1 ? '' : 's'}, ${spirit} Spirit, ${sceptre} (${free} free Warriors)`,
+  })
+}
+
 // Editable starting modeling assumptions (REFERENCES.md#step-0-progression-stage-presets).
 // Pure preset metadata: calculateArmy and search scoring never read stage or add hidden modifiers.
 export const progressionStages: readonly ProgressionStagePreset[] = Object.freeze([
-  Object.freeze({
+  stagePreset({
     id: 'early-campaign',
     label: 'Early campaign',
-    shortHint: 'Lv 7 · +1 · 220 Spirit',
     effective_level: 7,
     gem_level_bonus: 1,
     spirit: 220,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 7, +1 minion level, 220 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'late-campaign',
     label: 'Late campaign',
-    shortHint: 'Lv 13 · +3 · 320 Spirit',
     effective_level: 13,
     gem_level_bonus: 3,
     spirit: 320,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 13, +3 minion levels, 320 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'early-maps',
     label: 'Early maps',
-    shortHint: 'Lv 15 · +5 · 380 Spirit',
     effective_level: 15,
     gem_level_bonus: 5,
     spirit: 380,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 15, +5 minion levels, 380 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
-  Object.freeze({
+  stagePreset({
     id: 'endgame',
     label: 'Endgame',
-    shortHint: 'Lv 19 · +8 · 440 Spirit',
     effective_level: 19,
     gem_level_bonus: 8,
     spirit: 440,
     free_warriors_from_sceptre: 2,
-    assumptionSummary: 'Lv 19, +8 minion levels, 440 Spirit, Rattling Sceptre (2 free Warriors)',
   }),
 ])
 
@@ -279,8 +281,17 @@ export const progressionStageById: Readonly<Record<ProgressionStage, Progression
 export const isProgressionStage = (value: unknown): value is ProgressionStage =>
   typeof value === 'string' && Object.hasOwn(progressionStageById, value)
 
-export function getProgressionStage(id: ProgressionStage): ProgressionStagePreset {
-  return progressionStageById[id]
+export function getProgressionStage(id: ProgressionStage, uniques?: readonly string[]): ProgressionStagePreset {
+  const base = progressionStageById[id]
+  if (!uniques?.length) return base
+  const ids = uniques.filter(isUniqueItemId)
+  const effects = selectedUniqueEffects(ids)
+  return stagePreset({
+    ...base,
+    spirit: base.spirit + effects.spirit,
+    gem_level_bonus: base.gem_level_bonus + effects.gem_level_bonus,
+    free_warriors_from_sceptre: findUniqueSceptreConflict(ids) ? 0 : base.free_warriors_from_sceptre,
+  })
 }
 
 export function validateProgressionStage(value: unknown): ProgressionStage | undefined {
@@ -301,13 +312,11 @@ export function matchesProgressionStagePreset(
   stage: ProgressionStage,
   inputs: Pick<PlanningOverrides, 'effective_level' | 'gem_level_bonus' | 'spirit' | 'free_warriors_from_sceptre' | 'discipline_level'> & { uniques?: readonly string[] },
 ): boolean {
-  const preset = progressionStageById[stage]
-  const hasSceptreConflict = Boolean(findUniqueSceptreConflict((inputs.uniques ?? []).filter(isUniqueItemId)))
-  const expectedFreeWarriors = hasSceptreConflict ? 0 : preset.free_warriors_from_sceptre
+  const preset = getProgressionStage(stage, inputs.uniques)
   return (inputs.effective_level ?? defaultGemLevel) === preset.effective_level
     && (inputs.gem_level_bonus ?? 0) === preset.gem_level_bonus
     && inputs.spirit === preset.spirit
-    && inputs.free_warriors_from_sceptre === expectedFreeWarriors
+    && inputs.free_warriors_from_sceptre === preset.free_warriors_from_sceptre
     && inputs.discipline_level === undefined
 }
 
@@ -316,21 +325,20 @@ export function applyProgressionStageOverrides<T extends PlanningOverrides>(
   stage: ProgressionStage,
   options?: { omitDefaultStage?: boolean },
 ): T {
-  const preset = progressionStageById[stage]
+  const preset = getProgressionStage(stage, current.uniques)
   const { discipline_level: _disc, stage: _prevStage, ...rest } = current
-  const hasSceptreConflict = Boolean(findUniqueSceptreConflict((current.uniques ?? []).filter(isUniqueItemId)))
   return {
     ...rest,
     ...(options?.omitDefaultStage && stage === defaultProgressionStage ? {} : { stage }),
     effective_level: preset.effective_level,
     gem_level_bonus: preset.gem_level_bonus,
     spirit: preset.spirit,
-    free_warriors_from_sceptre: hasSceptreConflict ? 0 : preset.free_warriors_from_sceptre,
+    free_warriors_from_sceptre: preset.free_warriors_from_sceptre,
   } as T
 }
 
-export function formatProgressionStageSummary(stage: ProgressionStage, customized = false): string {
-  const preset = progressionStageById[stage]
+export function formatProgressionStageSummary(stage: ProgressionStage, customized = false, uniques?: readonly string[]): string {
+  const preset = getProgressionStage(stage, uniques)
   return `${preset.label}${customized ? ' (edited)' : ''} (${preset.assumptionSummary})`
 }
 
