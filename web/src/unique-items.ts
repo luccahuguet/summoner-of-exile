@@ -1,7 +1,7 @@
 // Verified Content Update 1.0.0 Class A minion and Spirit unique items (pos-xzwf).
 // Pure module: zero DOM or Solid imports so Node tests, share-url, planning and Super copy share one source of truth.
 // Zero double-counting: picking a unique adjusts editable calculator inputs by its conservative integer midpoint.
-// PlanningOverrides.uniques stores preset provenance metadata only. calculateArmy never reads uniques again.
+// PlanningOverrides.uniques records preset choices and determines whether hand slots allow a Warrior sceptre.
 import { minionSnapshotCommit, sceptreAddedMax, sceptreModLimits, type HitRange, type SceptreMods } from './minion-budget.ts'
 
 export const uniqueMidpoint = (min: number, max: number): number => Math.floor((min + max) / 2)

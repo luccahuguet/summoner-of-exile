@@ -558,6 +558,7 @@ test('PoB Count cannot grant Warriors when the selected equipment rules them out
     assert.deepEqual(imported.sandboxRows, [])
     assert.deepEqual(imported.minions, [])
     assert.match(imported.warnings.join(' '), /sceptre that grants Skeletal Warrior/)
+    assert.doesNotMatch(imported.warnings.join(' '), /No modeled minion skills/)
   }
 })
 

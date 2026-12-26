@@ -1,7 +1,7 @@
 // Reviewed golden ranking snapshot guard for pos-rqoc automated game-data updates.
 // Pins the exact top-3 lineups (army composition, support loadouts, Fit score to 4 decimals,
 // Spirit spent, Boss DPS, Pack DPS, Boss/Pack first-Freeze seconds, and Durability) across
-// 4 representative setups against the live calculator engine on Content Update 1.0.0 data.
+// 5 representative setups against the live calculator engine on Content Update 1.0.0 data.
 // Any future game-data refresh that shifts rankings or balance numbers will surface here
 // immediately so the diff can be reviewed before updating this baseline.
 
@@ -38,7 +38,7 @@ function summarizeTop3(result) {
 
 const GOLDEN_SCENARIOS = [
   {
-    name: 'Public default Level 7 campaign setup (Spirit 100, Balanced)',
+    name: 'CLI default Level 7 campaign setup (Spirit 100, Balanced)',
     options: {
       objective: 'balanced',
     },
@@ -95,6 +95,105 @@ const GOLDEN_SCENARIOS = [
         bossFirstFreezeSeconds: null,
         packFirstFreezeSeconds: null,
         durability: 695.3846,
+      },
+    ],
+  },
+  {
+    name: 'Early campaign with Rattling Sceptre (Level 7 + 1, Spirit 220, Balanced)',
+    options: {
+      objective: 'balanced',
+      overrides: {
+        effective_level: 7,
+        gem_level_bonus: 1,
+        warrior_follows_common_level: true,
+        spirit: 220,
+        free_warriors_from_sceptre: 2,
+      },
+    },
+    expectedTop3: [
+      {
+        allocations: [
+          { group: 'frost-mage', count: 3, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'] },
+          { group: 'lightning-wraith', count: 1, supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'] },
+          { group: 'warrior', count: 2, supports: ['Brutality II', 'Feeding Frenzy II', 'Heavy Swing', 'Minion Mastery'] },
+        ],
+        fitScore: 81.9706,
+        spiritSpent: 209,
+        bossDps: 555.3854,
+        packDps: 1155.5541,
+        bossFirstFreezeSeconds: 3.0802,
+        packFirstFreezeSeconds: 0.7939,
+        durability: 2675.3846,
+      },
+      {
+        allocations: [
+          { group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'] },
+          { group: 'sniper', count: 1, supports: ['Brutality II', 'Feeding Frenzy II', 'Minion Mastery', 'Muster'] },
+          { group: 'warrior', count: 2, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Muster'] },
+        ],
+        fitScore: 77.9639,
+        spiritSpent: 219,
+        bossDps: 556.5285,
+        packDps: 974.4432,
+        bossFirstFreezeSeconds: 2.5412,
+        packFirstFreezeSeconds: 0.655,
+        durability: 2767.2308,
+      },
+      {
+        allocations: [
+          { group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'] },
+          { group: 'warrior', count: 3, supports: ['Brutality II', 'Feeding Frenzy II', 'Heavy Swing', 'Minion Mastery'] },
+        ],
+        fitScore: 75.2855,
+        spiritSpent: 207,
+        bossDps: 523.9559,
+        packDps: 938.4167,
+        bossFirstFreezeSeconds: 2.5624,
+        packFirstFreezeSeconds: 0.6605,
+        durability: 2650,
+      },
+    ],
+    expectedSteadyTop3: [
+      {
+        allocations: [
+          { group: 'frost-mage', count: 3, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'] },
+          { group: 'lightning-wraith', count: 1, supports: ['Controlled Destruction', 'Elemental Penetration', 'Feeding Frenzy II', 'Lightning Attunement'] },
+          { group: 'warrior', count: 2, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Rage I'] },
+        ],
+        fitScore: 81.931,
+        spiritSpent: 209,
+        bossDps: 552.8013,
+        packDps: 1152.97,
+        bossFirstFreezeSeconds: 3.0802,
+        packFirstFreezeSeconds: 0.7939,
+        durability: 2988.7692,
+      },
+      {
+        allocations: [
+          { group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Muster'] },
+          { group: 'sniper', count: 1, supports: ['Brutality II', 'Feeding Frenzy II', 'Minion Mastery', 'Muster'] },
+          { group: 'warrior', count: 2, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Rage I'] },
+        ],
+        fitScore: 77.9332,
+        spiritSpent: 219,
+        bossDps: 560.7474,
+        packDps: 978.6621,
+        bossFirstFreezeSeconds: 2.5412,
+        packFirstFreezeSeconds: 0.655,
+        durability: 2767.2308,
+      },
+      {
+        allocations: [
+          { group: 'frost-mage', count: 4, supports: ['Cold Attunement', 'Elemental Penetration', 'Feeding Frenzy II', 'Rapid Casting II'] },
+          { group: 'warrior', count: 3, supports: ['Brutality II', 'Heavy Swing', 'Minion Mastery', 'Rage I'] },
+        ],
+        fitScore: 75.4848,
+        spiritSpent: 207,
+        bossDps: 520.4322,
+        packDps: 934.893,
+        bossFirstFreezeSeconds: 2.5624,
+        packFirstFreezeSeconds: 0.6605,
+        durability: 3120.0769,
       },
     ],
   },
@@ -330,10 +429,10 @@ for (const scenario of GOLDEN_SCENARIOS) {
   })
 }
 
-test('Steady-state Rage reproduces the four golden rankings without paid-only Warriors', () => {
-  for (const { name, options, expectedTop3 } of GOLDEN_SCENARIOS) {
+test('Steady-state Rage changes Warrior loadouts and preserves the other golden rankings', () => {
+  for (const { name, options, expectedTop3, expectedSteadyTop3 } of GOLDEN_SCENARIOS) {
     const overrides = { ...options.overrides, combat: { rage_mode: 'steady' } }
     const result = compareMinionOptions(createDefaultPlanningJournal(), research, { ...options, overrides })
-    assert.deepEqual(summarizeTop3(result), expectedTop3, name)
+    assert.deepEqual(summarizeTop3(result), expectedSteadyTop3 ?? expectedTop3, name)
   }
 })

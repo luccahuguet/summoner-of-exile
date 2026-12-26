@@ -1264,8 +1264,8 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   const sceptreMods = normalizeSceptreMods(overrides.sceptre_mods)
   const ascendancy = resolveAscendancy(normalizeAscendancy(overrides.ascendancy))
   const mapMods = normalizePlanningMapModifiers(overrides.map_mods)
-  // Validated preset provenance only. Never read by calculateArmy or search scoring.
   const stage: ProgressionStage | null = normalizeProgressionStage(overrides.stage)
+  // Unique hand slots affect Warrior eligibility. Stats come from the editable inputs.
   const uniques: UniqueItemId[] = normalizeUniqueIds(overrides.uniques)
   if (disciplineLevel !== null && freeWarriorsFromSceptre.value !== null && freeWarriorsFromSceptre.value > 0) {
     diagnostic('sceptre', 'sceptre-overlap', 'Stoic Sceptre grants Discipline instead of Skeletal Warrior. The saved free Warrior count is ignored.')

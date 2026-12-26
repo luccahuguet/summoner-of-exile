@@ -2924,12 +2924,12 @@ export default function GeneratedMinions(props: {
         freeText = disciplineActive()
           ? (disc === undefined ? 'Stoic Sceptre · Discipline level unset' : 'Stoic Sceptre · Invalid Discipline level')
           : 'Stoic Sceptre (Discipline off)'
-      } else if (warriorEnabled() && typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+      } else if (count === 0) {
+        freeText = 'No Warrior sceptre'
+      } else if (warriorEnabled() && typeof count === 'number' && Number.isFinite(count) && count > 0) {
         freeText = count === 2
           ? 'Rattling Sceptre (2 free Warriors)'
-          : count === 0
-            ? 'No Warrior sceptre'
-            : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
+          : `Custom: ${number.format(count)} free ${count === 1 ? 'Warrior' : 'Warriors'}`
       }
     }
     return { spiritText, freeText }

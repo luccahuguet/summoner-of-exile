@@ -18,8 +18,13 @@ test('paid Warriors need a granting sceptre in regular search, Muster, pins and 
   groups.warrior.unlocked = true
   const base = { spirit: 220, effective_level: 7, gem_level_bonus: 1, warrior_sceptre_level: 7, max_support_gems: 1, groups }
   const warriors = [{ group: 'warrior', count: 3, supports: [] }]
-  for (const discipline_level of [undefined, 5]) {
-    const overrides = { ...base, free_warriors_from_sceptre: 0, discipline_level }
+  for (const equipment of [
+    { free_warriors_from_sceptre: 0 },
+    { free_warriors_from_sceptre: 0, discipline_level: 5 },
+    { free_warriors_from_sceptre: 2, discipline_level: 5 },
+    { free_warriors_from_sceptre: 2, uniques: ['chober-chaber'] },
+  ]) {
+    const overrides = { ...base, ...equipment }
     const result = compareMinionOptions(defaultPublicJournal, research, { overrides })
     const { snapshot, assumptions } = result
     assert.equal(evaluateMinionCandidate(snapshot, assumptions, warriors).candidate, null)

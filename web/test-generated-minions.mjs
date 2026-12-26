@@ -3085,6 +3085,10 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   const resetResult = await runWorker(requests.at(-1))
   assert.ok(resetResult.result, resetResult.error)
   assert.equal(resetResult.result.snapshot.resources.freeWarriorsFromSceptre.value, 2)
+
+  view.control('unique-item-chober-chaber').props.onChange({ currentTarget: { checked: true } })
+  assert.equal(sceptreRadio(view, 'other').props.checked, true)
+  assert.equal(sidebarSpiritNote(), 'No Warrior sceptre')
 })
 
 test("Your sceptre renders the 3-way sceptre selector with zero Spirit inputs while the Spirit helper sums flat Sceptre Spirit, gear, campaign and Beidat's Will", async t => {

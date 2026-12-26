@@ -600,7 +600,7 @@ function describeReason(snapshot: PlanningSnapshot, reason: string, active: Mini
   const group = snapshot.groups.find(g => g.id === id)
   const name = group?.skill.name ?? id
   if (code === 'Invalid allocation') return `${name}: enter a whole-number count`
-  if (code === 'Unavailable group' && group?.skill.grant === 'sceptre' && !group.grantAvailable) return `${name} requires ${group.missing.join(' and ')}.`
+  if (code === 'Unavailable group' && group?.skill.grant === 'sceptre' && !group.grantAvailable) return `${name} requires ${group.missing.join(' and ')}`
   if (code === 'Unavailable group') return `${name} is outside the current minion pool or locked at these inputs`
   if (code === 'Count bounds' && group) return `${name}: count must be from ${Math.max(1, group.freeCount)} to ${group.skill.max_count}`
   if (code.startsWith('Support socket limit')) return `${name}: more supports than ${code.match(/\d+/)?.[0] ?? 'its'} sockets`

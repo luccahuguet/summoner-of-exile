@@ -872,7 +872,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
     importedSummary.push(`Common gem level: ${commonLevel} · shared quality: ${commonQuality}%${supportSockets !== null ? ` · ${supportSockets} support sockets` : ''}`)
     importedSummary.push(`Mapped minions (${minions.length}, counts from PoB's Count field, please check): ${minions.map(m => `${m.name} (L${m.level}${m.fromItem ? ', from item' : ''}, Count ${m.count}${m.supports.length ? `, ${m.supports.length} ${m.supports.length === 1 ? 'support' : 'supports'}` : ''})`).join(', ')}`)
     warnings.push("Imported counts come from PoB's Count field (a Full DPS multiplier, default 1) — please check minion counts in Check my current army.")
-  } else {
+  } else if (!skipWarrior) {
     warnings.push('No modeled minion skills were found in this PoB code. Spirit and supported passives were imported if present.')
   }
 
