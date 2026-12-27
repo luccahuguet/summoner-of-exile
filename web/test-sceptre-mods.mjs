@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { createTempDir } from './temp-dir.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import {
   calculateArmyCapacity,
@@ -554,8 +554,8 @@ test('share URL encodes and decodes smods parameter cleanly, omits defaults, and
   assert.equal(clearedByDamageOverride.rows[0].candidate.metrics.damage.averageDps, baselineComp.rows[0].candidate.metrics.damage.averageDps)
 })
 
-test('CLI minion-estimates.mjs reports Sceptre ally mods and updated action timing when active', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'poe2-smods-cli-'))
+test('CLI minion-estimates.mjs reports Sceptre ally mods and updated action timing when active', async () => {
+  const { directory: dir, remove } = createTempDir('poe2-smods-cli-')
   try {
     const planPath = join(dir, 'lucca-sceptre.json')
     writeFileSync(planPath, JSON.stringify({
@@ -572,6 +572,6 @@ test('CLI minion-estimates.mjs reports Sceptre ally mods and updated action timi
     const output = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', planPath], { encoding: 'utf8' })
     assert.match(output, /Sceptre ally mods: \+7% ally Attack Speed · \+24% minion max Life/)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    await remove()
   }
 })

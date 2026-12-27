@@ -12,6 +12,7 @@ import { createServer } from 'vite'
 import solid from 'vite-plugin-solid'
 import ts from 'typescript'
 import { parse } from 'yaml'
+import { createTempDir, testTempDir } from './temp-dir.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { yamlJsonPlugin } from './vite.config.ts'
 import { attributionLine, attributionSummary, attributionTags, compareCustomArmy, compareMinionOptions, fitBreakdownLine, prepareMinionComparison } from './src/minion-comparison.ts'
@@ -63,12 +64,15 @@ async function runWorker(request, onProgress) {
 }
 
 const sharedViews = new Map()
-let sharedRendererDir, sharedRendererPath
+let sharedRenderer, sharedRendererPath
 const activeRoots = new Set()
 after(async () => {
-  for (const promise of sharedViews.values()) await (await promise).server.close()
-  sharedViews.clear()
-  if (sharedRendererDir) rmSync(sharedRendererDir, { recursive: true, force: true })
+  try {
+    for (const promise of sharedViews.values()) await (await promise).server.close()
+    sharedViews.clear()
+  } finally {
+    await sharedRenderer?.remove()
+  }
 })
 
 async function views(_t, renderer) {
@@ -89,8 +93,8 @@ async function views(_t, renderer) {
 
 function getSharedRenderer() {
   if (!sharedRendererPath) {
-    sharedRendererDir = mkdtempSync(join(tmpdir(), 'poe2-solid-'))
-    sharedRendererPath = join(sharedRendererDir, 'renderer.mjs')
+    sharedRenderer = createTempDir('poe2-solid-')
+    sharedRendererPath = join(sharedRenderer.directory, 'renderer.mjs')
     // Solid's installed renderer targets objects: actual reactive controls/handlers, no DOM emulator.
     writeFileSync(sharedRendererPath, `
       import { createRenderer } from ${JSON.stringify(fileURLToPath(new URL('./node_modules/solid-js/universal/dist/universal.js', import.meta.url)))};
@@ -646,8 +650,7 @@ test('support gem limits save, restore, clear, export and agree across worker, C
   assert.match(writes[0], /4 support gems/)
   assert.match(writes[0], /Support gem limit: 4 · 4 supports per skill/)
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-support-budget-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-support-budget-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(requests.at(-1).options.overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -1538,8 +1541,7 @@ test('Warrior auto/custom pool control persists, exports, restores and agrees wi
   assert.match(writes[0], /Skeletal Warrior · Assumed common Lv 8 \+ gear 2(?: \+ Minion Mastery 1 = combat Lv 11| = combat Lv 10)/)
   assert.doesNotMatch(writes[0], /;/)
 
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-follow-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-follow-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify({ ...inputs, groups: { ...inputs.groups, warrior: { ...inputs.groups.warrior, effective_level: 1 } } }))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -1952,8 +1954,7 @@ test('worker, rendered proposals and CLI agree for all encounter/case contexts w
     assert.equal((html.match(/name="copy-combination"/g) ?? []).length, result.rows.length)
     assert.doesNotMatch(html, /Every build/)
   }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-ui-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-ui-planning-')
   const path = join(directory, 'planning.json')
   // The CLI starts from the neutral default journal, so pass the fixture's free Warriors explicitly.
   const cliOverrides = { ...overrides, free_warriors_from_sceptre: journal.current_minions.free_warriors_from_sceptre, bones_of_ullr_efficiency_percent: 25, reservation_efficiency: { passives: [33240, 52971, 10315], custom: [{ id: 'rune', name: 'Declared rune', scope: 'group', group: 'frost-mage', percent: 5.25 }] }, groups: { ...overrides.groups, warrior: { ...overrides.groups.warrior, presence: { present: 0 } }, hound: { ...overrides.groups.hound, unlocked: true, presence: { present: .5, acting: .25 } } }, combat: { uptime_basis: 'encounter', warrior_attack_uptime: 0, freeze_window: 4.5 }, target: { life: 100000.5 } }
@@ -2177,8 +2178,7 @@ test('per-minion attribution stays inside expanded lineup cards and agrees acros
     assert.deepEqual([...shares].sort(), row.candidate.allocations.map((_, i) => line(row, i)).sort(), 'Copy carries one share line per minion')
     assert.doesNotMatch(writes.at(-1), /;/)
   }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-attribution-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-attribution-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(planning))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2198,8 +2198,7 @@ test('bonus-only planning files keep the same effective levels through worker, r
   assert.ok(units.every(unit => unit.effective_level === 9))
   const html = render(() => view.GeneratedResults({ result }))
   assert.match(html, /Frost Wraith[\s\S]*effective level 9/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-bonus-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-bonus-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '10', '--planning', path], { encoding: 'utf8' })
@@ -2245,8 +2244,7 @@ test('independent Warrior sceptre level agrees across saved browser inputs, work
   assert.match(writes[0], /Skeletal Warrior · Sceptre Lv 5 \+ gear 2(?: = combat Lv 7| \+ Minion Mastery 1 = combat Lv 8) · quality 20%/)
   assert.match(writes[0], /Gem level 11 · \+ Minion skill levels: \+2/)
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-warrior-level-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-warrior-level-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, items.get(savedInputsKey))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2292,8 +2290,7 @@ test('saved level-20 inputs agree across the worker, browser, Copy and CLI', asy
   assert.match(writes[0], /enemy level 81 \(inferred default\)/)
   assert.match(writes[0], /Boss Freeze threshold 1351620 · pack 225270 \(Normal monsters, Magic ×1\.26 and Rare ×2\.25 Poise unmodeled\)/)
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-level20-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-level20-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(request.options.overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2351,8 +2348,7 @@ test('base Arc proposals agree across worker, browser, Copy and CLI with visible
   assert.ok(writes[0].split('\n').includes(text(warning)), 'Copy preserves the complete visible coverage warning')
   assert.match(writes[0], /Shocked-target pulses.*Death Storm are unmodeled/)
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-storm-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-storm-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2397,8 +2393,7 @@ test('basic-only Brute proposals agree across worker, browser, Copy and CLI with
   assert.match(writes[0], /Skeletal Brute · level 13 · quality 20%/)
   assert.ok(writes[0].split('\n').includes(text(warning)), 'Copy preserves the complete visible coverage warning')
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-brute-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-brute-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2453,8 +2448,7 @@ test('Skeletal Cleric capacity-only proposals agree across worker, browser, Copy
   assert.match(writes[0], /Skeletal Cleric · level 14 \(base 13 \+ 1 from Minion Mastery\) · quality 20%/)
   assert.match(writes[0], /No modeled hits\. Heal Buff and Skeleton resurrection unmodeled\./)
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-cleric-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-cleric-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2503,8 +2497,7 @@ test('opt-in Rhoa Companion proposals agree across worker, browser, Copy and CLI
   assert.match(writes[0], /Rhoa Companion · level 14 · quality 20%/)
   assert.ok(writes[0].split('\n').includes(rhoaCoverageWarning), 'Copy preserves the complete visible coverage warning')
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-rhoa-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-rhoa-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2554,8 +2547,7 @@ test('opt-in Wolf Pack proposals agree across worker, browser, Copy and CLI with
   assert.match(writes[0], /Wolf Pack \(5 wolves\) · level (?:8|9 \(base 8 \+ 1 from Minion Mastery\)) · quality 20%/)
   assert.ok(writes[0].split('\n').includes(text(warning)), 'Copy preserves the complete visible coverage warning')
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-wolf-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-wolf-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2604,8 +2596,7 @@ test('opt-in Ravenous Swarm proposals agree across worker, browser, Copy and CLI
   assert.match(writes[0], /Ravenous Swarm \(4 swarms\) · level 10 \(base 9 \+ 1 from Minion Mastery\) · quality 20%/)
   assert.ok(writes[0].split('\n').includes(ravenousSwarmCoverageWarning), 'Copy preserves the complete visible coverage warning')
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-ravenous-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-ravenous-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(saved))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2630,8 +2621,7 @@ test('ordinary Sniper proposals agree across the worker, rendered cards and CLI'
   assert.match(html, /\/icons\/skeletal-sniper.webp/)
   assert.match(html, /Skeletal Sniper/)
   assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-sniper-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-sniper-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2661,8 +2651,7 @@ test('native Reaver/Hound proposals agree in the worker, rendered four-slot card
     assert.equal(row.candidate.resources.spirit.max, row.candidate.revivingTypes.includes('reaver') ? 27 : 0)
     assert.ok(html.includes(`data-candidate-id="${row.candidate.id.replaceAll('"', '&quot;')}"`))
   }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-companion-planning-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-companion-planning-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -2715,8 +2704,7 @@ test('Loyal Pack UI toggle, 3 Infernal Hounds, and Hound + Wolf Pack coexistence
   await view.control('copy-combination').props.onClick()
   assert.match(writes[0], /1 × Infernal Hound \(3 hounds\) · level (?:8|9 \(base 8 \+ 1 from Minion Mastery\)) · quality 20%/)
   assert.doesNotMatch(writes[0], /Infernal Hound.*wolves|;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-loyal-pack-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-loyal-pack-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify({ ...saved, groups: { ...saved.groups, hound: { unlocked: true, summoned: true } } }))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })
@@ -3390,8 +3378,7 @@ test('Support sockets control (2–5) updates labels, worker/CLI results, render
   const copiedSupportLines = writes[0].split('\n').filter(line => line.startsWith('Supports: '))
   assert.ok(copiedSupportLines.length > 0)
   for (const line of copiedSupportLines) assert.equal(line.slice('Supports: '.length).split(' | ').length, 2)
-  const dir = mkdtempSync(join(tmpdir(), 'poe2-sockets-ui-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = testTempDir(t, 'poe2-sockets-ui-')
   const planPath = join(dir, 'planning.json')
   writeFileSync(planPath, JSON.stringify(requests.at(-1).options.overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', planPath], { encoding: 'utf8' })
@@ -4101,8 +4088,7 @@ test('Pin toggles, Support pool filters, worker, Copy and CLI agree on search co
   await view.control('copy-combination').props.onClick()
   assert.ok(writes[0].includes(constraintLine))
   assert.doesNotMatch(writes[0], /;/)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-constraints-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-constraints-')
   const path = join(directory, 'planning.json')
   writeFileSync(path, JSON.stringify(request.options.overrides))
   const cli = execFileSync(process.execPath, [fileURLToPath(new URL('./minion-estimates.mjs', import.meta.url)), '--planning', path], { encoding: 'utf8' })

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { onTestCleanup } from './temp-dir.mjs'
+import { chrome, createChromeProfile } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { comparisonCacheKey } from './src/comparison-cache.ts'
 import { compareMinionOptions } from './src/minion-comparison.ts'
@@ -37,9 +39,6 @@ import {
 const research = loadResolvedMinionCatalog()
 const journal = createDefaultPlanningJournal()
 const distDir = fileURLToPath(new URL('./dist/', import.meta.url))
-const chrome = [process.env.CHROME_BIN, 'google-chrome', 'chromium', 'chromium-browser']
-  .filter(Boolean)
-  .find(command => spawnSync(command, ['--version']).status === 0)
 const contentTypes = {
   '.css': 'text/css',
   '.html': 'text/html',
@@ -501,35 +500,9 @@ async function serveDist() {
   return { origin: `http://127.0.0.1:${port}`, close: () => new Promise(resolve => server.close(resolve)) }
 }
 
-async function startCdp(directory) {
-  const browser = spawn(
-    chrome,
-    ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${directory}`, 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  )
-  const exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
-  const wsUrl = await new Promise((resolve, reject) => {
-    let stderr = ''
-    const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools:\n${stderr}`)), 15000)
-    browser.stderr.on('data', chunk => {
-      stderr += chunk
-      const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/)
-      if (match) {
-        clearTimeout(timer)
-        browser.stderr.resume()
-        resolve(match[1])
-      }
-    })
-    browser.once('exit', code => {
-      clearTimeout(timer)
-      reject(new Error(`Chrome exited before DevTools opened (${code})`))
-    })
-  })
-  const ws = new WebSocket(wsUrl)
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true })
-    ws.addEventListener('error', reject, { once: true })
-  })
+async function startCdp(profile) {
+  profile.launch(['--remote-debugging-port=0', 'about:blank'])
+  const ws = await profile.connect()
   let nextId = 1
   const pending = new Map()
   const listeners = new Map()
@@ -594,12 +567,7 @@ async function startCdp(directory) {
       },
     }
   }
-  const close = async () => {
-    try { ws.close() } catch {}
-    browser.kill()
-    await exited
-  }
-  return { send, evaluate, until, openPage, close }
+  return { send, evaluate, until, openPage }
 }
 
 test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): drawer UX, Enfolding Dawn + Bones of Ullr, share URL, Chober Chaber sceptre switch, Save/Restore, Reset, 0 overflow, 0 console errors', { timeout: 120000 }, async t => {
@@ -607,14 +575,10 @@ test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): drawer UX,
     t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check')
     return
   }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-uniques-chrome-'))
+  const profile = createChromeProfile(t, 'poe2-uniques-chrome-')
   const server = await serveDist()
-  const cdp = await startCdp(directory)
-  t.after(async () => {
-    await cdp.close()
-    await server.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  onTestCleanup(t, server.close)
+  const cdp = await startCdp(profile)
 
   const viewports = [
     { width: 390, height: 844, mobile: true },

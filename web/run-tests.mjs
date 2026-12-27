@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { constants } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { createTempDir } from './temp-dir.mjs'
 
 // npm test runs in phases, one after another, inside one 4 GiB OS memory cgroup (see REFERENCES.md):
 //   1. vite build, alone, so web/dist is fresh for test-public-bundle.mjs and test-browser.mjs
@@ -46,26 +48,38 @@ function run(command, commandArgs, env = process.env) {
   return result.status ?? 1
 }
 
-function runPhases() {
+async function runPhases() {
   if (needsBuild) {
     console.error('run-tests.mjs: building web/dist before the browser and bundle tests')
     const status = run(process.execPath, [fileURLToPath(new URL('./node_modules/vite/bin/vite.js', import.meta.url)), 'build', '--logLevel', 'warn'])
     if (status !== 0) return status
   }
+  // Only this run's workers create directories here, including workers that exit before teardown.
+  const { directory, remove } = createTempDir('summoner-tests-')
+  try {
+    const status = runTiers(directory)
+    assert.deepEqual(readdirSync(directory), [], `Leaked test directories in ${directory}`)
+    return status
+  } finally {
+    await remove()
+  }
+}
+
+function runTiers(directory) {
   let failed = 0
   for (const tier of tiers) {
     const tierFiles = selected.filter(file => tier.files(baseName(file)))
     if (!tierFiles.length) continue
     const nodeOptions = heapLimit.test(existingNodeOptions) ? existingNodeOptions : [existingNodeOptions, `--max-old-space-size=${tier.heapMb}`].filter(Boolean).join(' ')
     console.error(`run-tests.mjs: ${tier.name} tier, ${tierFiles.length} file${tierFiles.length === 1 ? '' : 's'}`)
-    const status = run(process.execPath, ['--test', ...(hasConcurrency ? [] : [`--test-concurrency=${tier.concurrency}`]), ...flags, ...tierFiles], { ...process.env, NODE_OPTIONS: nodeOptions })
+    const status = run(process.execPath, ['--test', ...(hasConcurrency ? [] : [`--test-concurrency=${tier.concurrency}`]), ...flags, ...tierFiles], { ...process.env, POE2_TEST_TMPDIR: directory, NODE_OPTIONS: nodeOptions })
     if (status > 128) return status
     failed ||= status
   }
   return failed
 }
 
-if (process.env.RUN_TESTS_IN_SCOPE === '1') process.exit(runPhases())
+if (process.env.RUN_TESTS_IN_SCOPE === '1') process.exit(await runPhases())
 
 // Node 22.12+/24.x strict assert Myers diff allocates off-heap Int32Array copies outside V8's heap limit
 // (see REFERENCES.md and nodejs/node#62792, #61346, PR #68107), so enforce a real 4G OS cgroup when available.
@@ -73,6 +87,6 @@ const scopeArgs = ['--quiet', '--user', '--scope', '-p', 'MemoryMax=4G', '-p', '
 const hasSystemdScope = process.platform === 'linux' && spawnSync('systemd-run', [...scopeArgs, '--', 'true'], { stdio: 'ignore' }).status === 0
 if (!hasSystemdScope) {
   console.error('run-tests.mjs: user systemd-run unavailable, running tests with per-tier V8 heap limits only (no OS 4G memory cgroup).')
-  process.exit(runPhases())
+  process.exit(await runPhases())
 }
 process.exit(run('systemd-run', [...scopeArgs, '--', process.execPath, fileURLToPath(import.meta.url), ...args], { ...process.env, RUN_TESTS_IN_SCOPE: '1' }))

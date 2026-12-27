@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chrome, distDir, openCdpChrome, serveDist } from './cdp-helper.mjs'
+import { chrome, distDir, openTestBrowser } from './cdp-helper.mjs'
 import { buildWikiModel, renderWikiSite } from './generate-wiki.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import {
@@ -404,11 +403,7 @@ test('guide HTML contains zero semicolons and zero private leaks, and README.md 
 
 test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): /wiki/guide/ renders with zero console errors, zero overflow, visible TOC, and nav/footer links', { timeout: 60000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-wiki-guide-'))
-  let server, cdp
-  t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-  server = await serveDist()
-  cdp = await openCdpChrome(directory)
+  const { server, cdp } = await openTestBrowser(t, 'poe2-wiki-guide-')
   const viewports = [
     { width: 390, height: 844, mobile: true },
     { width: 1279, height: 900, mobile: false },

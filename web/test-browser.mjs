@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { parse } from 'yaml'
-import { chrome, distDir, openCdpChrome, serveDist } from './cdp-helper.mjs'
+import { onTestCleanup, testTempDir } from './temp-dir.mjs'
+import { chrome, createChromeProfile, distDir, openTestBrowser, serveDist } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { formatSpectreBindLocation } from './src/minion-planning.ts'
 
@@ -1538,18 +1538,17 @@ if (!hasSmokeUrlFlag) test('the native browser checker reports missing forms or 
 
 if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the public root page renders Summoner of Exile and reveals invalid planning inputs in a native Chrome ${width}px viewport`, { timeout: 60000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-browser-'))
+  const profile = createChromeProfile(t, 'poe2-browser-')
   const rendered = Promise.withResolvers()
-  let server, browser, exited, apiBuildRequests = 0
-  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
+  let apiBuildRequests = 0
   // Module scripts finish before load; report the native DOM without a guessed capture delay.
-  server = await serveDist({ check: checkPage, phone: width < 500 && { width, height: 900 }, onReport: rendered.resolve, onApiBuild: () => apiBuildRequests++ })
+  const server = await serveDist({ check: checkPage, phone: width < 500 && { width, height: 900 }, onReport: rendered.resolve, onApiBuild: () => apiBuildRequests++ })
+  onTestCleanup(t, server.close)
   const url = `${server.origin}/${width < 500 ? '__phone' : ''}`
-  browser = spawn(chrome, [
-    '--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, `--window-size=${width},900`,
+  const browser = profile.launch([
+    `--window-size=${width},900`,
     url,
   ], { stdio: 'ignore' })
-  exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
   browser.once('error', rendered.reject)
   browser.once('exit', code => rendered.reject(new Error(`Chrome exited before reporting its rendered page (${code})`)))
   const { html, shell, steps, inputSections, step2Grid, stepCollapse, hintsText, toggleLineBreaks, disclosures, spiritHelper, spiritHighHint, spectreTags, budgetBars, attribution, calculationTrace, priority, sandbox, duplicateSummary, validation, level20, spectreBaseSpirit, poolLevels, constraints, minionPoolBulk, impossibleFullSupports, reservation, numeric, badNumber, externalNumber, typedSave, resetNumber, missingLevel, warriorFollow, warriorDefault, warriorReset, stickyHeaders, floatingBarFlow, stoicDisciplineFlow, error } = await rendered.promise
@@ -2425,14 +2424,12 @@ async function checkShareFlow() {
 
 if (!hasSmokeUrlFlag) test('a copied share link restores the same inputs, results and open cards in native Chrome without touching saved browser state', { timeout: 60000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-share-'))
+  const profile = createChromeProfile(t, 'poe2-share-')
   const rendered = Promise.withResolvers()
-  let server, browser, exited
-  t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
-  server = await serveDist({ check: checkShareFlow, onReport: rendered.resolve })
+  const server = await serveDist({ check: checkShareFlow, onReport: rendered.resolve })
+  onTestCleanup(t, server.close)
   const { origin } = server
-  browser = spawn(chrome, ['--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, '--window-size=1280,900', `${origin}/`], { stdio: 'ignore' })
-  exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
+  const browser = profile.launch(['--window-size=1280,900', `${origin}/`], { stdio: 'ignore' })
   browser.once('error', rendered.reject)
   browser.once('exit', code => rendered.reject(new Error(`Chrome exited before reporting the share flow (${code})`)))
   const { auto, start, shared, legacyWarrior, sceptreWarrior, highGemBonus, gasArrow, malformed, fractionalUllr, reset, savedInputs, savedSteps, error } = await rendered.promise
@@ -2609,15 +2606,13 @@ async function checkFastLineupFlow() {
 if (!hasSmokeUrlFlag) for (const [width, height] of [[1607, 900], [1280, 900], [1279, 800], [390, 844]]) {
   test(`fresh visit auto-collapses Step 2, shows #1 shortcut below 1280px, and keeps card #1 within one screen at ${width}px`, { timeout: 60000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-fast-lineup-'))
+    const profile = createChromeProfile(t, 'poe2-fast-lineup-')
     const rendered = Promise.withResolvers()
-    let server, browser, exited
-    t.after(async () => { browser?.kill(); await exited; await server?.close(); rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) })
-    server = await serveDist({ check: checkFastLineupFlow, phone: width < 500 && { width, height }, onReport: rendered.resolve })
+    const server = await serveDist({ check: checkFastLineupFlow, phone: width < 500 && { width, height }, onReport: rendered.resolve })
+    onTestCleanup(t, server.close)
     const { origin } = server
     const url = `${origin}/${width < 500 ? '__phone' : ''}`
-    browser = spawn(chrome, ['--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, `--window-size=${width},${height}`, url], { stdio: 'ignore' })
-    exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
+    const browser = profile.launch([`--window-size=${width},${height}`, url], { stdio: 'ignore' })
     browser.once('error', rendered.reject)
     browser.once('exit', code => rendered.reject(new Error(`Chrome exited before reporting fast-lineup flow (${code})`)))
     const { fresh, invalidCollapsedStep2, manualReopen, preset, error } = await rendered.promise
@@ -2701,10 +2696,7 @@ const measureSetupLayout = `(() => {
 
 if (!hasSmokeUrlFlag) test('one setup card is a sticky sidebar from 1280px and sits in-column between inputs and results below, with working controls and no horizontal scroll', { timeout: 180000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-setup-card-'))
-  const server = await serveDist()
-  const cdp = await openCdpChrome(directory)
-  t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+  const { server, cdp } = await openTestBrowser(t, 'poe2-setup-card-')
   const screenshotDir = process.env.BROWSER_SCREENSHOT_DIR
   if (screenshotDir) mkdirSync(screenshotDir, { recursive: true })
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1470, height: 900 }, { width: 1600, height: 900 }, { width: 1279, height: 800 }, { width: 390, height: 844, mobile: true }]) {
@@ -2844,10 +2836,7 @@ if (!hasSmokeUrlFlag) test('one setup card is a sticky sidebar from 1280px and s
 
 if (!hasSmokeUrlFlag) test('wide sidebar quick-edit controls mirror main-form draft state, Priority select, and Minion pool jump while phone layout stays unchanged', { timeout: 180000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-sidebar-remote-'))
-  const server = await serveDist()
-  const cdp = await openCdpChrome(directory)
-  t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+  const { server, cdp } = await openTestBrowser(t, 'poe2-sidebar-remote-')
 
   // 1. Wide viewports (1280px and 1600px): full remote-control behavior, 44px targets, validation, auto-compare, Priority sync, Minions jump.
   for (const viewport of [{ width: 1280, height: 900 }, { width: 1600, height: 900 }]) {
@@ -3220,61 +3209,11 @@ export async function runDeployedSmoke(rawUrl, options = {}) {
   if (!chromeBin) throw new Error('Chrome/Chromium unavailable; set CHROME_BIN to run deployed smoke check')
   const timeoutMs = options.timeoutMs ?? 30000
   const bypassHeaders = resolveSmokeBypassHeaders(options.env ?? process.env)
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-smoke-'))
-  let browser, exited, ws
-  const cleanup = async () => {
-    try { ws?.close() } catch {}
-    try { browser?.kill() } catch {}
-    if (exited) {
-      let killTimer
-      const settled = await Promise.race([
-        exited.then(() => true, () => true),
-        new Promise(resolve => { killTimer = setTimeout(() => resolve(false), 3000) }),
-      ])
-      clearTimeout(killTimer)
-      if (!settled) {
-        try { browser.kill('SIGKILL') } catch {}
-        await exited.catch(() => {})
-      }
-    }
-    try { rmSync(directory, { recursive: true, force: true, maxRetries: 3 }) } catch {}
-  }
+  const profile = createChromeProfile(options.t, 'poe2-smoke-')
   try {
-    browser = spawn(chromeBin, [
-      '--headless',
-      '--no-sandbox',
-      '--disable-gpu',
-      '--disable-dev-shm-usage',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${directory}`,
-      'about:blank',
-    ], { stdio: ['ignore', 'ignore', 'pipe'] })
-    exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
+    profile.launch(['--disable-dev-shm-usage', '--remote-debugging-port=0', 'about:blank'], { bin: chromeBin })
 
-    const wsUrl = await new Promise((resolve, reject) => {
-      let stderr = ''
-      const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools websocket. stderr:\n${stderr}`)), 15000)
-      const onData = chunk => {
-        stderr += chunk.toString()
-        const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)
-        if (match) finish(resolve, match[1])
-      }
-      const finish = (fn, value) => {
-        clearTimeout(timer)
-        browser.stderr.off('data', onData)
-        browser.stderr.resume()
-        fn(value)
-      }
-      browser.stderr.on('data', onData)
-      browser.once('error', err => finish(reject, err))
-      browser.once('exit', code => finish(reject, new Error(`Chrome exited before DevTools opened (${code}). stderr:\n${stderr}`)))
-    })
-
-    ws = new WebSocket(wsUrl)
-    await new Promise((resolve, reject) => {
-      ws.addEventListener('open', resolve, { once: true })
-      ws.addEventListener('error', () => reject(new Error('Failed to connect to Chrome DevTools websocket')), { once: true })
-    })
+    const ws = await profile.connect()
 
     let nextId = 1
     const pending = new Map()
@@ -3527,7 +3466,7 @@ export async function runDeployedSmoke(rawUrl, options = {}) {
 
     return { url: targetUrl, viewports: viewportReports }
   } finally {
-    await cleanup()
+    await profile.close()
   }
 }
 
@@ -3567,7 +3506,7 @@ if (!hasSmokeUrlFlag) {
     t.after(async () => { await server?.close() })
     server = await serveDist()
     const origin = `${server.origin}/`
-    const report = await runDeployedSmoke(origin, { env: {} })
+    const report = await runDeployedSmoke(origin, { t, env: {} })
     assert.equal(report.url, origin)
     assert.deepEqual(report.viewports.map(v => v.width), [1280, 390])
     for (const vp of report.viewports) {
@@ -3597,7 +3536,7 @@ if (!hasSmokeUrlFlag) {
     })
     const origin = `${server.origin}/`
 
-    const report = await runDeployedSmoke(origin, { env: { VERCEL_PROTECTION_BYPASS: expectedToken } })
+    const report = await runDeployedSmoke(origin, { t, env: { VERCEL_PROTECTION_BYPASS: expectedToken } })
     assert.equal(report.url, origin)
     assert.deepEqual(report.viewports.map(v => v.width), [1280, 390])
     for (const vp of report.viewports) {
@@ -3614,7 +3553,7 @@ if (!hasSmokeUrlFlag) {
     }
 
     await assert.rejects(
-      () => runDeployedSmoke(origin, { env: {}, timeoutMs: 10000 }),
+      () => runDeployedSmoke(origin, { t, env: {}, timeoutMs: 10000 }),
       error => {
         assert.match(error.message, /401/)
         assert.ok(!error.message.includes(expectedToken), 'Missing-token error must not leak expected token')
@@ -3623,7 +3562,7 @@ if (!hasSmokeUrlFlag) {
     )
 
     await assert.rejects(
-      () => runDeployedSmoke(origin, { env: { VERCEL_AUTOMATION_BYPASS_SECRET: wrongToken }, timeoutMs: 10000 }),
+      () => runDeployedSmoke(origin, { t, env: { VERCEL_AUTOMATION_BYPASS_SECRET: wrongToken }, timeoutMs: 10000 }),
       error => {
         assert.match(error.message, /401/)
         assert.ok(!error.message.includes(expectedToken), 'Wrong-token error must not leak expected token')
@@ -3635,10 +3574,7 @@ if (!hasSmokeUrlFlag) {
 
   test('FAQ renders collapsed, anchors open matching items, and masthead and footer links work on desktop and phone', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-faq-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-faq-')
 
     const repoUrl = 'https://github.com/luccahuguet/summoner-of-exile'
     const issuesChooseUrl = `${repoUrl}/issues/new/choose`
@@ -3762,10 +3698,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Every lineup card shows a visible prefilled Report a problem link across 390px, 1279px, 1280px, and 1607px without opening theorycrafter details', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-card-report-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-card-report-')
 
     const defaultIssuesUrl = 'https://github.com/luccahuguet/summoner-of-exile/issues/new'
     const viewports = [
@@ -3852,10 +3785,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Number looks wrong link renders once in the setup sidebar and stays visible and reachable at 1280px and 390px when VITE_ISSUES_URL is configured', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-issue-link-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    const buildDir = join(directory, 'dist')
+    const buildDir = join(testTempDir(t, 'poe2-issue-link-'), 'dist')
     const configuredUrl = 'https://github.com/example/summoner-of-exile/issues/new'
     const viteBin = fileURLToPath(new URL('./node_modules/vite/bin/vite.js', import.meta.url))
     const webDir = fileURLToPath(new URL('.', import.meta.url))
@@ -3866,8 +3796,7 @@ if (!hasSmokeUrlFlag) {
     })
     assert.equal(built.status, 0, `Vite build with VITE_ISSUES_URL failed: ${built.stderr || built.stdout}`)
 
-    server = await serveDist({ dir: buildDir })
-    cdp = await openCdpChrome(join(directory, 'chrome'))
+    const { server, cdp } = await openTestBrowser(t, 'poe2-issue-link-chrome-', { dir: buildDir })
 
     for (const viewport of [{ width: 1280, height: 900, mobile: false }, { width: 390, height: 844, mobile: true }]) {
       const page = await cdp.openPage(`${server.origin}/`, viewport)
@@ -3921,11 +3850,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Skill gems by level compact UI, add/clear, sidebar jump, cards, Copy, and skinv share URL work in real Chrome at 1280px and 390px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-skill-gem-inv-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(join(directory, 'chrome'))
+    const { server, cdp } = await openTestBrowser(t, 'poe2-skill-gem-inv-')
 
     for (const viewport of [{ width: 1280, height: 900, mobile: false }, { width: 390, height: 844, mobile: true }]) {
       const page = await cdp.openPage(`${server.origin}/?v=1&spirit=120&fw=0&skinv=1x1,2x1,3x1`, viewport)
@@ -4017,11 +3942,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Support gems by level Unlimited toggle, usage copy, Clear, and zero overflow across desktop and mobile viewports', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-support-gem-unlim-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(join(directory, 'chrome'))
+    const { server, cdp } = await openTestBrowser(t, 'poe2-support-gem-unlim-')
 
     for (const viewport of [
       { width: 1280, height: 900, mobile: false },
@@ -4148,10 +4069,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Sceptre ally mods drawer, smods share URL, card detail, Clear, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-smods-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-smods-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -4224,10 +4142,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Area-level kill and hold drawer opens, updates Rare target and area level live, and has zero overflow at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-area-power-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-area-power-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -4406,10 +4321,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Data-driven minion context tips render in MinionPool and ranked cards with zero overflow at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-context-tips-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-context-tips-browser-')
 
     const skillById = new Map(research.planning_catalog.skills.map(s => [s.id, s]))
     const expectedFrostTip = skillById.get('frost-mage').context_tip
@@ -4520,11 +4432,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Skill gems by level compact row geometry, Unlimited toggle, usage copy, and zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-skill-gem-unlim-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(join(directory, 'chrome'))
+    const { server, cdp } = await openTestBrowser(t, 'poe2-skill-gem-unlim-')
 
     for (const viewport of [
       { width: 390, height: 844, mobile: true },
@@ -4670,10 +4578,7 @@ if (!hasSmokeUrlFlag) {
     }
 
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-brand-mark-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-brand-mark-')
 
     const viewports = [
       { width: 1607, height: 900, mobile: false },
@@ -4834,10 +4739,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Absolute Power headline, limiter, relative Score label, live threshold edits, Highest Power sort, and confidence link have zero overflow at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-power-headline-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-power-headline-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -4973,10 +4875,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Infernalist ascendancy drawer, live re-rank, scored/unscored card display, asc share URL round-trip, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-asc-inf-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-asc-inf-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -5075,10 +4974,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Lich ascendancy drawer, explicit uptime presets, Blackened Heart Max Mana, live re-rank, asc share URL round-trip, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-asc-lich-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-asc-lich-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -5200,10 +5096,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Support pool Exclude all, bare-lineup note, 2-support pick, nosup=all share URL round-trip, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-support-exclude-all-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-support-exclude-all-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -5346,10 +5239,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Card bar Priority chips, metric-aligned Sandbox First Freeze, and Sandbox Armour Break render with zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-pos-2tcc-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-pos-2tcc-browser-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -5473,10 +5363,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Super copy exports full Markdown reasoning alongside short Copy with zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-pos-5s5p5-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-pos-5s5p5-browser-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -5588,10 +5475,7 @@ if (!hasSmokeUrlFlag) {
 
   test('near-tie pills and preset rank stability badges render cleanly with zero overflow across 390/1279/1280/1607 px viewports (pos-5s5p.9)', async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-pos-5s5p9-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-pos-5s5p9-browser-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -5693,10 +5577,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Map modifiers drawer, T4 presets, mmods share URL, AreaPowerDrawer multipliers, Clear, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-mmods-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-mmods-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -5786,10 +5667,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Endgame boss preset drawer, boss share URL, BossEncounterBar, AreaPowerDrawer boss panel, Clear, and zero overflow work in real Chrome at 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-boss-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-boss-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -5867,10 +5745,7 @@ if (!hasSmokeUrlFlag) {
 
   test('High effective gem levels (Lv 26 and Lv 40) render Spirit drops, 7-Swarm cap, and zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-high-gem-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-high-gem-browser-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -5942,11 +5817,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Skill gems by level pre-shows blank Lv 1-5 rows by default without changing results or share URL, supports remove/Add level/Clear, and has zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-skill-gem-default-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(join(directory, 'chrome'))
+    const { server, cdp } = await openTestBrowser(t, 'poe2-skill-gem-default-')
 
     for (const viewport of [
       { width: 390, height: 844, mobile: true },
@@ -6146,11 +6017,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Step 2 shows nine available Spectre bind locations without overflow or errors at 390, 1279, 1280 and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-spectre-bind-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-spectre-bind-')
     const labels = research.planning_catalog.skills.filter(skill => skill.species !== null && !skill.disabled_reason)
       .map(skill => [skill.id, formatSpectreBindLocation(skill.bind_location)])
     assert.equal(labels.length, 9)
@@ -6242,11 +6109,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Per-minion support sockets control sets mixed 2–4 allocation, restores via Share URL, and has zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-per-minion-sockets-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-per-minion-sockets-')
 
     for (const viewport of [
       { width: 390, height: 844, mobile: true },
@@ -6422,11 +6285,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Step 1 Bones of Ullr & gear reservation drawer groups all 8 verified 1.0.0 reservation passives, round-trips Share URL, and has zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-reservation-passives-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-reservation-passives-')
 
     for (const viewport of [
       { width: 390, height: 844, mobile: true },
@@ -6559,11 +6418,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Fight horizon & Rage mode selector work end-to-end across 390/1279/1280/1607 px with zero horizontal overflow', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-rage-mode-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-rage-mode-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -6720,11 +6575,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Static wiki hub, minions index, supports index, and sample minion/support pages render cleanly across 390/1279/1280/1607 px with zero console errors and zero horizontal overflow', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-wiki-minions-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-wiki-minions-')
     const viewports = [
       { width: 390, height: 844, mobile: true },
       { width: 1279, height: 900, mobile: false },
@@ -6878,11 +6729,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Front door use case, example line, neutral defaults, and Step 1 above-the-fold layout hold in real Chrome at 390, 1279, 1280, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-front-door-'))
-    let server, cdp
-    t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-    server = await serveDist()
-    cdp = await openCdpChrome(directory)
+    const { server, cdp } = await openTestBrowser(t, 'poe2-front-door-')
 
     for (const viewport of [
       { width: 390, height: 844, mobile: true },
@@ -6972,10 +6819,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Step 0 ascendancy picker covers all 27 ascendancies, Infernal Hound unlock/re-lock, unmodeled notices with zero numeric change, Save/Restore/Reset, share URL, and zero overflow across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-step0-asc-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => { await cdp.close(); await server.close(); rmSync(directory, { recursive: true, force: true }) })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-step0-asc-browser-')
 
     const viewports = [
       { width: 390, height: 844, mobile: true },
@@ -7157,14 +7001,7 @@ if (!hasSmokeUrlFlag) {
 
   test('Step 0 Where are you? stage picker updates Step 1/2 inputs and results, keeps manual edits, restores Reset and old links cleanly across 390px, 1279px, 1280px, and 1607px', { timeout: 120000 }, async t => {
     if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-    const directory = mkdtempSync(join(tmpdir(), 'poe2-step0-stage-browser-'))
-    const server = await serveDist()
-    const cdp = await openCdpChrome(directory)
-    t.after(async () => {
-      await cdp.close()
-      await server.close()
-      rmSync(directory, { recursive: true, force: true })
-    })
+    const { server, cdp } = await openTestBrowser(t, 'poe2-step0-stage-browser-')
     const searchSettled = `document.querySelector('.search-progress-heading strong')?.textContent === 'Search complete' && document.querySelectorAll('.generated-card').length > 0`
     const viewports = [
       { width: 390, height: 844, mobile: true },

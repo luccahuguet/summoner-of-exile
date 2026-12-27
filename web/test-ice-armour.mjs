@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { createTempDir } from './temp-dir.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import {
   armyHasActiveFrostMage,
@@ -309,7 +309,7 @@ test('exact search with Ice Armour matches independent brute-force oracle on bal
   )
 })
 
-test('compareCustomArmy, attributeMinions, calculation trace, share URL, and CLI all plumb Ice Armour consistently', () => {
+test('compareCustomArmy, attributeMinions, calculation trace, share URL, and CLI all plumb Ice Armour consistently', async () => {
   const overrides = {
     spirit: 120,
     free_warriors_from_sceptre: 2,
@@ -378,7 +378,7 @@ test('compareCustomArmy, attributeMinions, calculation trace, share URL, and CLI
   assert.equal(decoded.state.overrides.combat.ice_armour_uptime, 0.667)
 
   // CLI reports Ice Armour in combat inputs and per-row summary when enabled.
-  const dir = mkdtempSync(join(tmpdir(), 'poe2-ice-armour-'))
+  const { directory: dir, remove } = createTempDir('poe2-ice-armour-')
   try {
     const planningPath = join(dir, 'planning.json')
     writeFileSync(planningPath, JSON.stringify(overrides))
@@ -387,6 +387,6 @@ test('compareCustomArmy, attributeMinions, calculation trace, share URL, and CLI
     assert.match(output, /66\.7% opt-in Ice Armour \(Durability only, active Frost Mage required, 4 m area assumed, retaliation and cast time unscored\)/)
     assert.match(output, /#1 Ice Armour \(opt-in command\): ×[\d.]+ Durability \(66\.7% uptime, 40% less Hit damage taken/)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    await remove()
   }
 })
