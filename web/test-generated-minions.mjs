@@ -10999,6 +10999,65 @@ test('Step 0 ascendancy picker covers all 10 classes and 27 ascendancies, quick 
   view.dispose()
 })
 
+test('Act 4 self-found supports are opt-in, editable and restored through ordinary v4 inputs', async t => {
+  const { items } = browserStorage(t)
+  const address = browserAddress(t, '')
+  const requests = []
+  const WorkerClass = class { postMessage(request) { requests.push(request) } terminate() {} }
+  const view = await clientView(t, WorkerClass, 'default', {}, v => v.MinionOptions({ compareFeedbackMinMs: 0 }))
+  const preset = () => view.control('act-4-supports')
+  assertAbsent(preset())
+  view.control('stage-act-4').props.onClick()
+  assert.equal(valueOf(view.control('support-sockets')), '4')
+  const button = preset()
+  assert.equal(text(button), 'Use self-found supports')
+  view.control('sniper-support-sockets').props.onChange({ currentTarget: { value: '3' } })
+  button.props.onClick()
+  assertSameNode(preset(), button)
+  assert.equal(valueOf(view.control('support-sockets')), '2')
+  assert.equal(view.control('support-level-4-unlimited').props['aria-pressed'], true)
+  view.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: 'save-inputs' } })
+  const inputs = requests.at(-1).options.overrides
+  for (const saved of [inputs, JSON.parse(items.get(savedInputsKey)), decodeShareUrl(address.location.search, research).state.overrides]) {
+    assert.equal(saved.stage, 'act-4')
+    assert.deepEqual(saved.support_gems_by_level, { 4: 'unlimited' })
+    assert.equal(saved.support_sockets, 2)
+    assert.equal(saved.groups.sniper.support_sockets, 3)
+    assert.equal(saved.groups.warrior.support_sockets, 4)
+    assert.equal(saved.groups.hound.support_sockets, 4)
+  }
+  const result = compareMinionOptions(defaultPublicJournal, research, { overrides: inputs })
+  assert.ok(result.rows.length)
+  const supports = result.rows.flatMap(row => row.candidate.allocations.flatMap(a => a.supports))
+  assert.ok(supports.length)
+  assert.ok(!supports.includes('Heft') && !supports.includes('Minion Mastery'))
+
+  view.control('support-level-5-increase').props.onClick()
+  view.control('stage-act-4').props.onClick()
+  assert.equal(text(preset()), 'Edit support inventory')
+  assert.equal(valueOf(view.control('support-level-5')), 1)
+  view.control('clear-support-inventory').props.onClick()
+  assert.equal(view.control('max-support-gems').props.disabled, false)
+  view.dispose()
+})
+
+test('Act 4 self-found supports keep flat budgets and explicit socket choices', async t => {
+  const view = await clientView(t)
+  view.control('stage-act-4').props.onClick()
+  view.control('support-sockets').props.onChange({ currentTarget: { value: '3' } })
+  view.control('warrior-support-sockets').props.onChange({ currentTarget: { value: '5' } })
+  for (const limit of [0, 7]) {
+    view.control('max-support-gems').props.onInput(inputEvent(limit))
+    view.control('act-4-supports').props.onClick()
+    assert.equal(valueOf(view.control('support-level-4')), limit)
+    assert.equal(valueOf(view.control('support-sockets')), '3')
+    assert.equal(valueOf(view.control('warrior-support-sockets')), '5')
+    view.control('clear-support-inventory').props.onClick()
+    assert.equal(valueOf(view.control('max-support-gems')), limit)
+  }
+  view.dispose()
+})
+
 test('Step 0 Where are you? stage picker populates editable presets, tracks manual edits, migrates legacy/v2/v3 localStorage cleanly, and resets to Early campaign', async t => {
   const { items, storage } = browserStorage(t)
   const address = browserAddress(t, '')
