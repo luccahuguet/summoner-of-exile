@@ -214,7 +214,7 @@ export type SkillGemsByLevel = Partial<Record<SkillGemLevel, SkillGemLevelCount>
 export type SkillGemInventory = readonly number[]
 export const isUnlimitedSkillCount = (value: unknown): value is 'unlimited' => value === 'unlimited'
 
-export const progressionStageIds = ['early-campaign', 'late-campaign', 'early-maps', 'endgame'] as const
+export const progressionStageIds = ['early-campaign', 'act-4', 'late-campaign', 'early-maps', 'endgame'] as const
 export type ProgressionStage = typeof progressionStageIds[number]
 export const defaultProgressionStage: ProgressionStage = 'early-campaign'
 
@@ -222,6 +222,7 @@ export interface ProgressionStagePreset {
   readonly id: ProgressionStage
   readonly label: string
   readonly shortHint: string
+  readonly campaignNote?: string
   readonly effective_level: number
   readonly gem_level_bonus: number
   readonly spirit: number
@@ -251,12 +252,22 @@ export const progressionStages: readonly ProgressionStagePreset[] = Object.freez
     free_warriors_from_sceptre: 2,
   }),
   stagePreset({
+    id: 'act-4',
+    label: 'Act 4',
+    effective_level: 12,
+    gem_level_bonus: 3,
+    spirit: 280,
+    free_warriors_from_sceptre: 2,
+    campaignNote: 'This preset assumes 60 Spirit from Acts 1 and 3 and 220 from example gear.',
+  }),
+  stagePreset({
     id: 'late-campaign',
     label: 'Late campaign',
     effective_level: 13,
     gem_level_bonus: 3,
     spirit: 320,
     free_warriors_from_sceptre: 2,
+    campaignNote: 'This preset assumes 100 Spirit from campaign rewards, including 40 from the Act 5 Gemcrust Skull.',
   }),
   stagePreset({
     id: 'early-maps',

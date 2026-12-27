@@ -7206,10 +7206,11 @@ if (!hasSmokeUrlFlag) {
         })()`)
         assert.deepEqual(initial.stageBtns, [
           { id: 'early-campaign', label: 'Early campaign', pressed: 'true' },
+          { id: 'act-4', label: 'Act 4', pressed: 'false' },
           { id: 'late-campaign', label: 'Late campaign', pressed: 'false' },
           { id: 'early-maps', label: 'Early maps', pressed: 'false' },
           { id: 'endgame', label: 'Endgame', pressed: 'false' },
-        ], `${viewport.width}px: all 4 progression stages render with Early campaign active`)
+        ], `${viewport.width}px: all 5 progression stages render with Early campaign active`)
         assert.match(initial.caption, /Starting assumptions: Lv 7, \+1 minion level, 220 Spirit, Rattling Sceptre \(2 free Warriors\)\. All values stay editable below\./)
         assert.doesNotMatch(initial.caption, /;/)
         assert.equal(initial.defaultsHintStage, 'early-campaign')
@@ -7225,6 +7226,7 @@ if (!hasSmokeUrlFlag) {
 
         // Click each stage -> verify exact inputs, honest caption, dynamic Step 1/2 hints, zero overflow, and updated search URL.
         const stagesToTest = [
+          ['act-4', 'Act 4', '12', '3', '280', '?v=4&stage=act-4&spirit=280&lvl=12&bonus=3'],
           ['late-campaign', 'Late campaign', '13', '3', '320', '?v=4&stage=late-campaign&spirit=320&lvl=13&bonus=3'],
           ['early-maps', 'Early maps', '15', '5', '380', '?v=4&stage=early-maps&spirit=380&lvl=15&bonus=5'],
           ['endgame', 'Endgame', '19', '8', '440', '?v=4&stage=endgame&spirit=440&lvl=19&bonus=8'],
@@ -7251,6 +7253,8 @@ if (!hasSmokeUrlFlag) {
               pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             }
           })()`)
+          if (id === 'act-4') assert.match(picked.caption, /60 Spirit from Acts 1 and 3/)
+          if (id === 'late-campaign') assert.match(picked.caption, /Act 5 Gemcrust Skull/)
           assert.equal(picked.pressed, 'true', `${viewport.width}px: ${id} active`)
           assert.equal(picked.lvl, lvl, `${viewport.width}px: ${id} Lv ${lvl}`)
           assert.equal(picked.bonus, bonus, `${viewport.width}px: ${id} +${bonus}`)

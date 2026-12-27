@@ -3241,6 +3241,41 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   assert.equal(sidebarSpiritNote(), 'No Warrior sceptre')
 })
 
+test('Spirit helper counts each used skull once and keeps manual campaign totals separate', async t => {
+  const view = await clientView(t)
+  const enter = (field, value) => view.control(`spirit-helper-${field}`).props.onInput(inputEvent(String(value)))
+  const skull = act => view.control(`spirit-helper-act-${act}`)
+  const select = (act, checked) => skull(act).props.onChange({ currentTarget: { checked } })
+  const campaign = () => valueOf(view.control('spirit-helper-campaign'))
+  const apply = () => view.control('use-spirit-total').props.onClick()
+  enter('sceptre', 160)
+  enter('amulet', 30)
+  enter('body-armour', 30)
+  select(3, true)
+  assert.equal(campaign(), 30)
+  select(1, true)
+  assert.equal(campaign(), 60)
+  assert.equal(valueOf(view.control('spirit')), 220, 'Only Use this total changes the draft')
+  apply()
+  assert.equal(valueOf(view.control('spirit')), 280)
+  select(5, true)
+  assert.equal(campaign(), 100)
+  apply()
+  assert.equal(valueOf(view.control('spirit')), 320)
+  select(3, false)
+  assert.equal(campaign(), 70)
+  enter('campaign', 85)
+  assert.equal(skull(1).props.checked, false)
+  assert.equal(skull(5).props.checked, false)
+  apply()
+  assert.equal(valueOf(view.control('spirit')), 305)
+  select(5, true)
+  assert.equal(campaign(), 40)
+  view.nodes().find(n => n.type === 'button' && text(n) === 'Reset default assumptions').props.onClick()
+  assert.equal(skull(5).props.checked, false)
+  assert.equal(campaign(), '')
+})
+
 test("Your sceptre renders the 3-way sceptre selector with zero Spirit inputs while the Spirit helper sums flat Sceptre Spirit, gear, campaign and Beidat's Will", async t => {
   const { items } = browserStorage(t)
   const requests = []
@@ -10997,7 +11032,7 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assert.match(stageCaption(view), /Starting assumptions: Lv 7, \+1 minion level, 220 Spirit, Rattling Sceptre \(2 free Warriors\)\. All values stay editable below\./)
   assert.doesNotMatch(stageCaption(view), /;/)
 
-  // 2. Picking Stoic Discipline first, then clicking Late campaign / Early maps / Endgame applies each stage's values and restores Rattling Sceptre cleanly.
+  // 2. Picking Stoic Discipline first, then clicking a stage applies its values and restores Rattling Sceptre cleanly.
   selectSceptreOption(view, 'stoic')
   view.control('discipline-aura').props.onChange({ currentTarget: { checked: true } })
   assert.equal(sceptreRadio(view, 'stoic').props.checked, true)
@@ -11005,6 +11040,7 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assert.match(stageCaption(view), /Customized — starting assumptions were edited below/)
 
   const stageChecks = [
+    ['act-4', 'Act 4', 12, 3, 280, '?v=4&stage=act-4&spirit=280&lvl=12&bonus=3'],
     ['late-campaign', 'Late campaign', 13, 3, 320, '?v=4&stage=late-campaign&spirit=320&lvl=13&bonus=3'],
     ['early-maps', 'Early maps', 15, 5, 380, '?v=4&stage=early-maps&spirit=380&lvl=15&bonus=5'],
     ['endgame', 'Endgame', 19, 8, 440, '?v=4&stage=endgame&spirit=440&lvl=19&bonus=8'],

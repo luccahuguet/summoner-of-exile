@@ -69,12 +69,13 @@ test('stage selection and unique changes commute, including reapplication, swaps
 })
 
 test('progressionStages catalog exposes exact derived editable assumptions with zero semicolons and strict validation', () => {
-  assert.deepEqual(progressionStageIds, ['early-campaign', 'late-campaign', 'early-maps', 'endgame'])
+  assert.deepEqual(progressionStageIds, ['early-campaign', 'act-4', 'late-campaign', 'early-maps', 'endgame'])
   assert.equal(defaultProgressionStage, 'early-campaign')
-  assert.equal(progressionStages.length, 4)
+  assert.equal(progressionStages.length, 5)
 
   const expected = {
     'early-campaign': { label: 'Early campaign', effective_level: 7, gem_level_bonus: 1, spirit: 220, free_warriors_from_sceptre: 2 },
+    'act-4': { label: 'Act 4', effective_level: 12, gem_level_bonus: 3, spirit: 280, free_warriors_from_sceptre: 2 },
     'late-campaign': { label: 'Late campaign', effective_level: 13, gem_level_bonus: 3, spirit: 320, free_warriors_from_sceptre: 2 },
     'early-maps': { label: 'Early maps', effective_level: 15, gem_level_bonus: 5, spirit: 380, free_warriors_from_sceptre: 2 },
     endgame: { label: 'Endgame', effective_level: 19, gem_level_bonus: 8, spirit: 440, free_warriors_from_sceptre: 2 },
@@ -231,6 +232,7 @@ test('share URL v=4 restores Rattling default, encodes stage cleanly, and keeps 
 
   // Non-default stages round-trip cleanly in v=4.
   const stageUrls = [
+    ['act-4', '?v=4&stage=act-4&spirit=280&lvl=12&bonus=3'],
     ['late-campaign', '?v=4&stage=late-campaign&spirit=320&lvl=13&bonus=3'],
     ['early-maps', '?v=4&stage=early-maps&spirit=380&lvl=15&bonus=5'],
     ['endgame', '?v=4&stage=endgame&spirit=440&lvl=19&bonus=8'],
@@ -330,7 +332,7 @@ test('Super copy, comparisonCacheKey, YAML planning files, and CLI handle progre
     comparisonCacheKey({ overrides: {} }, defaultPublicJournal, research),
     ...progressionStageIds.map(id => comparisonCacheKey({ overrides: { stage: id } }, defaultPublicJournal, research)),
   ]
-  assert.equal(new Set(keys).size, 5)
+  assert.equal(new Set(keys).size, keys.length)
 
   // Super copy labels exact and edited stage assumptions cleanly with zero semicolons.
   const earlyMapsExact = compareMinionOptions(defaultPublicJournal, research, {
