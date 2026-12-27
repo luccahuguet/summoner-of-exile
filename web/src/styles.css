@@ -289,7 +289,10 @@ details[open] > .step-summary .step-collapsed-summary { display: none; }
 .spirit-helper-total > small { color: #a8aba4; font-size: 0.76rem; }
 .lineups-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
 .lineups-toolbar .army-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; min-width: 0; }
-.lineups-toolbar .army-ranking { margin: 0; max-width: 100%; }
+.command-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1rem; color: #a8aba4; font-size: 0.8rem; }
+.command-controls input { width: 6rem; padding: 0.55rem; border: 1px solid #8b734b; border-radius: var(--radius-sm); background: #111416; color: #f3e6c8; font: inherit; }
+.command-controls [role="alert"] { color: #e9b59b; }
+.command-controls .army-ranking, .lineups-toolbar .army-ranking { margin: 0; max-width: 100%; }
 .support-variants-toggle input { accent-color: #d1b77d; cursor: pointer; }
 .share-link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; min-width: 0; }
 .share-link-status { color: #aed6b3; font-size: 0.76rem; }
@@ -383,6 +386,11 @@ details[open] > .step-summary .step-collapsed-summary { display: none; }
 .calibration-inputs > .army-score-note { margin: 0.8rem 0; }
 .generated-card .army-identity { padding-right: 0; }
 .generated-card .army-mix { margin: 0; }
+.gas-arrow-card { margin: 0.25rem 1rem 1rem; padding: 0.8rem 1rem; border: 1px solid #35453d; border-radius: var(--radius-sm); background: #111b19; color: #b6c4bc; font-size: 0.8rem; overflow-wrap: anywhere; }
+.gas-arrow-card > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin-bottom: 0.5rem; }
+.gas-arrow-card span { padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); background: #253b31; color: #bce3c8; font-size: 0.75rem; }
+.gas-arrow-card strong { color: #f3e6c8; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.gas-arrow-card p { margin: 0.25rem 0 0; }
 .combination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 0.75rem; padding: 0.65rem 1.8rem; border-top: 1px solid #302f2b; border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
 .combination-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; max-width: 100%; margin-left: auto; }
 .combination-actions > span { color: #e9b59b; font-size: 0.75rem; }

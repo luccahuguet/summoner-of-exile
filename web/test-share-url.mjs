@@ -42,6 +42,21 @@ test('default inputs and view options encode to a clean empty query', () => {
   assert.equal(normalizeMinionPlanning(defaultPublicJournal, research, legacyPartial.state.overrides).resources.requireFullSupports, false)
 })
 
+test('Gas Arrow command frequency is opt-in and old links still mean Never', () => {
+  for (const v of [1, 2, 3, 4]) {
+    const { state: old, error } = decodeShareUrl(`?v=${v}&spirit=120`, research)
+    assert.equal(error, undefined)
+    assert.ok(!Object.hasOwn(old.overrides, 'command_use'))
+    assert.doesNotMatch(encodeShareUrl(old, research), /cmd=/)
+  }
+  for (const command_use of ['often', 'sometimes', 3.5, 15]) {
+    assert.equal(roundTrip(state({ ...publicDefaultInputs, command_use })), `?v=4&cmd=${command_use}`)
+  }
+  for (const bad of ['', '-1', '0', '15.01', 'Infinity', 'always', 'often&cmd=2']) {
+    assert.ok(decodeShareUrl(`?v=4&cmd=${bad}`, research).error, bad)
+  }
+})
+
 test('common inputs round-trip through short readable parameters', () => {
   const query = roundTrip(state({ ...publicDefaultInputs, spirit: 250, free_warriors_from_sceptre: 0, effective_level: 12, gem_level_bonus: 2, quality: 20, support_sockets: 3, max_support_gems: 9, require_full_supports: true, loyal_pack: true, bones_of_ullr_efficiency_percent: 22, groups: { hound: { unlocked: true, summoned: true }, warrior: { effective_level: 14 } } }, { metric: 'singleTarget', case: 'conservative', includeSupportVariants: true }))
   assert.equal(query, '?v=4&spirit=250&fw=0&lvl=12&bonus=2&qual=20&sock=3&maxsup=9&full=1&loyal=1&ullr=22&on=hound&metric=singleTarget&case=conservative&variants=1')

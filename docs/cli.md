@@ -32,6 +32,8 @@ Options:
 - `--target-chaos-res N` — Override target effective Chaos resistance (`-100` to `100`, default `0` or the active boss preset's Chaos resistance) for Poison Chaos DoT, Corrosion Armour Break speed, and Chaos hits such as Lich Unholy Might without affecting elemental resistances or Freeze.
 - `--rage-mode MODE` — Switch Rage supports between `ramped` (default, hit-by-hit over the fight horizon) and `steady` (flat 30 Rage).
 
+To see Gas Arrow for lineups with Skeletal Snipers, set `command_use: often` or enter a frequency such as `command_use: 3.5` in the planning file. Omit the field for Never. The command report shows one impact and Poison DPS inside one cloud. Frequency has no effect on damage or rankings.
+
 Diagnostic scripts in `web/` include `node benchmark-minions.mjs --help` for opt-in performance benchmarks and `node minion-responsiveness.mjs` for theoretical equal-DPS action-timing checks.
 
 See [Commands and local development](commands.md) for local setup and test commands, and [Calculation reference](minion-options.md) for the full planning overrides schema and share-link format.

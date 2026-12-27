@@ -11,6 +11,7 @@ import {
   ascendancyTreeSourceUrl,
   blackenedHeartMagnitudePer100Mana,
   calculateArmy,
+  gasArrowUsesPerMinute,
   combineIncreasedDamagePercent,
   combineIncreasedMinionLifePercent,
   disciplineExtraShield,
@@ -343,7 +344,13 @@ export function formatProgressionStageSummary(stage: ProgressionStage, customize
   return `${preset.label}${customized ? ' (edited)' : ''} (${preset.assumptionSummary})`
 }
 
+// Absent means Never. Sometimes has no frequency until the player enters one.
+export type CommandUse = 'sometimes' | 'often' | number
+export const isCommandRate = (rate: unknown): rate is number =>
+  typeof rate === 'number' && rate > 0 && rate <= gasArrowUsesPerMinute
+
 export interface PlanningOverrides {
+  command_use?: CommandUse
   stage?: ProgressionStage // Editable starting-assumption preset provenance only. Never read by calculateArmy or search scoring.
   spirit?: number
   free_warriors_from_sceptre?: number
@@ -1183,7 +1190,10 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   }
   for (const key of Object.keys(research.damage_assumptions)) ensure(Object.hasOwn(research.assumption_evidence, key), `Missing assumption evidence: ${key}`)
   for (const entry of Object.values(research.model_assumptions)) ensure(Object.hasOwn(entry, 'value') && entry.value !== undefined, 'Missing model assumption value')
-  keys(overrides, ['stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'character_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
+  keys(overrides, ['command_use', 'stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'character_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
+  const use = overrides.command_use
+  ensure(use === undefined || use === 'sometimes' || use === 'often' || isCommandRate(use),
+    `Command use must be sometimes, often or a positive rate up to ${gasArrowUsesPerMinute} uses per minute.`)
   overrides = omitDisabledMinionOverrides(overrides, catalog).overrides
   keys(overrides.target, ['boss_preset', 'level', 'armour', 'cold_resistance', 'fire_resistance', 'lightning_resistance', 'chaos_resistance', 'freeze_threshold', 'life'], 'target override')
   for (const [key, value] of Object.entries(overrides.target ?? {})) {

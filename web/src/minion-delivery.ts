@@ -1,6 +1,32 @@
-import { hasNoModeledHits, minionActionTiming } from './minion-budget.ts'
-import type { AssumptionEvidence, SceptreMods } from './minion-budget.ts'
-import type { PlanningCatalog } from './minion-planning.ts'
+import { gasArrowDamage, gasArrowUsesPerMinute, hasNoModeledHits, minionActionTiming } from './minion-budget.ts'
+import type { AssumptionEvidence, MinionUnit, SceptreMods } from './minion-budget.ts'
+import type { CommandUse, PlanningCatalog } from './minion-planning.ts'
+
+const commandNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+export function gasArrowCard(units: readonly MinionUnit[], use?: CommandUse) {
+  if (use === undefined) return
+  const sniper = units.find(unit => unit.damage_profile === 'sniper' && unit.count > 0)
+  if (!sniper) return
+  const { level, impact, minPoisonDps, maxPoisonDps, cloudPenalties } = gasArrowDamage(sniper)
+  const poisonDps = cloudPenalties.length
+    ? `${commandNumber.format(minPoisonDps)}–${commandNumber.format(maxPoisonDps)}`
+    : commandNumber.format(minPoisonDps)
+  const uncertainty = cloudPenalties.length
+    ? ` The cloud DPS range shows estimates with and without the damage reduction from ${cloudPenalties.join(' and ')}. The upper estimate may be too high if the reduction applies.`
+    : ''
+  const frequency = use === 'often' ? `Often · up to ${gasArrowUsesPerMinute} uses per minute on the base 4 s cooldown`
+    : use === 'sometimes' ? 'Sometimes · frequency unset'
+    : `Sometimes · ${use} uses per minute (your assumption)`
+  return {
+    title: `Gas Arrow · One Lv ${level} Skeletal Sniper`,
+    badge: 'Command damage · excluded from rankings',
+    damage: `${commandNumber.format(impact)} damage per impact · ${poisonDps} Chaos DPS from Poison while inside the cloud`,
+    frequency,
+    scope: 'Commands may replace ordinary attacks. Cloud Poison does not stack. Frequency changes neither estimate nor lineup totals.',
+    basis: `Averages before crits and defenses, using the bow, gem quality and supports only. Explosions excluded.${uncertainty}`,
+  }
+}
 
 export const bruteCoverageWarning = 'Skeletal Brute estimates cover basic attacks only, a partial automatic gameplay profile. Bonebreaker strike/shockwave, Stun, quality effects and Shattering Roar are unmodeled. Rankings may undervalue Brutes.'
 export const wolfCoverageWarning = 'Wolf Pack estimates cover basic attacks only. Leap Slam, Pounce-generated wolves and alternate attack-speed quality are unmodeled. Default Companion limit is one Wolf Pack or one Rhoa. Rankings do not cover full Wolf gameplay.'

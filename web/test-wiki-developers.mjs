@@ -365,6 +365,7 @@ const SHARE_FIXTURES = {
       assert.equal(decoded.state.overrides.combat?.pack_targets, 3)
     },
   },
+  cmd: { query: 'cmd=3.5', check: decoded => assert.equal(decoded.state.overrides.command_use, 3.5) },
   rmode: { query: 'rmode=steady', check: decoded => assert.equal(decoded.state.overrides.combat?.rage_mode, 'steady') },
   groups: {
     query: `groups=${encodeURIComponent(JSON.stringify({ 'frost-mage': { support_sockets: 3 } }))}`,

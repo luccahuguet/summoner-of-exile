@@ -22,7 +22,7 @@ import {
 } from './src/area-power.ts'
 import { bossPresetIds, formatBossPresetSummary, isBossPresetId } from './src/boss-presets.ts'
 import { estimateAreaCadence, estimateBossEncounter, formatExpectedHits, formatOverkillPercent } from './src/cadence-kill-time.ts'
-import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './src/minion-delivery.ts'
+import { gasArrowCard, bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './src/minion-delivery.ts'
 import { applyProgressionStageOverrides, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, createDefaultPlanningJournal, formatAttributeUsage, formatProgressionStageSummary, formatSkillGemAssignments, formatSkillInventoryUsage, formatSupportInventoryUsage, isProgressionStage, matchesProgressionStagePreset, progressionStageIds, reservationGroupSummary, reservationSummary, searchConstraintSummary, skillGemBudgetSummary, supportGemBudgetSummary, supportSocketSummary, validateCharacterLevel } from './src/minion-planning.ts'
 
 const build = createDefaultPlanningJournal()
@@ -293,6 +293,8 @@ for (const [index, row] of generated.rows.entries()) {
   for (const a of candidate.allocations) console.log(`${a.group} action timing: ${minionActionSummary(generated.snapshot.groups.find(g => g.id === a.group).skill, a.supports, generated.assumptions.sceptre_mods)}`)
   console.log(`Presence / able to act (whole-encounter fractions): ${candidate.allocations.map((a, i) => `${a.group} ${candidate.units[i].presence.present} / ${candidate.units[i].presence.acting}`).join('; ') || 'none'}. Counts reserve full Spirit. Capacity is not current HP or death probability.`)
   if (row.utilitySupports.length) console.log(`Utility suggestions (unscored): ${row.utilitySupports.map(s => `${s.group}: ${s.name} (${s.effects.join(', ')})`).join('; ')}.`)
+  const gas = gasArrowCard(candidate.units, overrides.command_use)
+  if (gas) console.log(`#${index + 1} ${Object.values(gas).join(' · ')}`)
   const iceArmour = armyIceArmourMultiplier(candidate.units, generated.assumptions)
   if (iceArmour > 1) console.log(`#${index + 1} Ice Armour (opt-in command): ×${Math.round(iceArmour * 10000) / 10000} Durability (${Number((iceArmourUptime * 100).toPrecision(15))}% uptime, 40% less Hit damage taken, 4 m area assumed, DPS/Freeze/retaliation/DoT unscored).`)
   const armourBreak = calculateArmyArmourBreak(candidate.units, 1, generated.assumptions, {})
