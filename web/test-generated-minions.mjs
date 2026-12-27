@@ -1916,6 +1916,7 @@ test('Warrior levels agree in the expanded lineup, Copy and Super copy', async t
     excluded_supports: research.planning_catalog.supports.map(s => s.name).filter(n => !['Heavy Swing', 'Minion Mastery'].includes(n)),
   }
   for (const [patch, expected, spirit] of [
+    [{ warrior_follows_common_level: true, character_level: 17, effective_level: 9 }, 'Assumed common Lv 9 + gear 2 + Minion Mastery 1 = combat Lv 12', 22],
     [{}, 'Sceptre Lv 3 + gear 2 + Minion Mastery 1 = combat Lv 6', 25],
     [{ require_full_supports: false, max_support_gems: 0 }, 'Sceptre Lv 3 + gear 2 = combat Lv 5', 25],
     [{ warrior_follows_common_level: true }, 'Assumed common Lv 7 + gear 2 + Minion Mastery 1 = combat Lv 10', 22],
@@ -1924,6 +1925,7 @@ test('Warrior levels agree in the expanded lineup, Copy and Super copy', async t
     [{ warrior_sceptre_level: 20, gem_level_bonus: 20 }, 'Sceptre Lv 20 + gear 20 = combat Lv 40 (Minion Mastery capped at Lv 40)', 32],
   ]) {
     const result = compareMinionOptions(defaultPublicJournal, research, { overrides: { ...base, ...patch } })
+    if (patch.character_level) assert.equal(result.snapshot.resources.commonGemLevel, 5)
     assert.equal(result.rows[0].candidate.resources.spirit.max, spirit)
     const view = await clientView(t, undefined, 'default', {}, v => v.GeneratedResults({ result }))
     const warrior = view.nodes().find(n => n.type === 'li' && n.props?.['data-minion'] === 'Skeletal Warrior')
@@ -1934,6 +1936,7 @@ test('Warrior levels agree in the expanded lineup, Copy and Super copy', async t
     assert.ok(copied.at(-1).includes(`Skeletal Warrior**: ${expected} · quality`), expected)
     assert.ok(copied.at(-1).includes(`**Gem level**: ${expected}`), expected)
     assert.doesNotMatch(copied.at(-1), /base 5 \+ 1 from Minion Mastery|;/)
+    assert.ok(compactTraceLines(result, result.rows[0].candidate, 1, 'WAR').some(line => line.includes(`Skeletal Warrior · ${expected}`)), expected)
     view.dispose()
   }
 })

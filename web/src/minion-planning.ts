@@ -1373,12 +1373,6 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
         ? warriorSceptreCombatLevel
         : change.effective_level === undefined ? defaultLevel : change.effective_level
     let effectiveLevel = numericInput(observation.effective_level, levelOverride, `${skill.id} effective level`, 1)
-    let warriorLevelBasis: string | undefined
-    if (skill.id === 'warrior' && levelOverride !== undefined) {
-      if (usesSceptreLevel) warriorLevelBasis = `Sceptre Lv ${overrides.warrior_sceptre_level} + gear ${gemLevelBonus}`
-      else if (followsCommonLevel || change.effective_level === undefined) warriorLevelBasis = `Assumed common Lv ${commonGemLevel} + gear ${gemLevelBonus}`
-      else warriorLevelBasis = `Legacy final override Lv ${levelOverride}`
-    }
     if (followsCommonLevel) effectiveLevel.source = 'planning override: Warrior follows common gem level + bonus'
     else if (usesSceptreLevel) {
       effectiveLevel.source = gemLevelBonus > 0
@@ -1415,6 +1409,13 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     const defaultInclusion = observation.summoned == null && skill.default_included !== undefined
     const summoned = change.summoned === undefined ? input(observation.summoned ?? skill.default_included, defaultInclusion ? `catalog: ${skill.id} default inclusion` : `journal: ${skill.id} summoned`, defaultInclusion) : input(change.summoned, `planning override: ${skill.id} summoned`, true)
     const level = effectiveLevel.value
+    let warriorLevelBasis: string | undefined
+    if (skill.id === 'warrior' && level !== null) {
+      if (usesSceptreLevel) warriorLevelBasis = `Sceptre Lv ${overrides.warrior_sceptre_level} + gear ${gemLevelBonus}`
+      else if (levelOverride === undefined) warriorLevelBasis = `${effectiveLevel.kind === 'observed' ? 'Observed' : 'Assumed'} effective Lv ${level}`
+      else if (followsCommonLevel || change.effective_level === undefined) warriorLevelBasis = `Assumed common Lv ${requestedLevel} + gear ${gemLevelBonus}`
+      else warriorLevelBasis = `Legacy final override Lv ${level}`
+    }
     const reservation = skill.reservation
     const baseCost = reservation.constant ?? (level !== null && reservation.levels && reservation.costs && level >= reservation.levels[0] && level <= reservation.levels[1] ? [reservation.costs[level - reservation.levels[0]], reservation.costs[level - reservation.levels[0]]] as [number, number] : null)
     ensure(change.base_spirit === undefined || range(change.base_spirit), `Invalid ${skill.id} base reservation override`)

@@ -912,7 +912,7 @@ export function compactTraceLines(context: TraceContext, candidate: TraceCandida
     `Score ${fine.format(scores.fitScore)} = DPS ${traceNumber(scores.dpsScore)} × ${pct(weights.damage)} + Durability ${traceNumber(scores.durabilityScore)} × ${pct(weights.durability)} + Control ${traceNumber(scores.controlScore)} × ${pct(weights.timelyControl)}`,
     `First Freeze boss ${seconds(freeze.singleTarget.firstFreeze?.seconds)} vs threshold ${freeze.singleTarget.threshold === null ? 'unknown' : traceNumber(freeze.singleTarget.threshold)} · pack ${seconds(freeze.multipleMobs.firstFreeze?.seconds)} vs ${freeze.multipleMobs.threshold === null ? 'unknown' : traceNumber(freeze.multipleMobs.threshold)}`,
     `Available minion HP pool ${traceNumber(metrics.durability)}${disciplineNote}${iceArmourNote}`,
-    ...trace.units.map(({ unit, contribution, hits }) => {
+    ...trace.units.map(({ unit, group, contribution, hits }) => {
       const muster = unit.supports?.includes('Muster') && unit.damage_multiplier !== undefined && unit.damage_multiplier !== 1 ? ` · Muster ${factor(unit.damage_multiplier)}` : ''
       const rage = hits.find(h => h.hit.trace?.rage)?.hit.trace?.rage
       const ragePart = rage
@@ -927,7 +927,8 @@ export function compactTraceLines(context: TraceContext, candidate: TraceCandida
         : hasMastery
           ? (effLevel > unit.effective_level! ? `${effLevel} (base ${unit.effective_level} + 1 Minion Mastery)` : `${effLevel} (capped at Lv ${maxEffectiveGemLevel})`)
           : String(effLevel)
-      return `${unit.count} × ${unit.name} · level ${levelText}${muster}${ragePart} · per summon boss ${traceNumber(contribution.damage.singleTarget)}, pack ${traceNumber(contribution.damage.multipleMobs)}, Freeze ${traceNumber(contribution.freezePressure.singleTarget)} · supports ${unit.supports?.length ? unit.supports.join(', ') : 'none'}`
+      const warriorLevel = formatWarriorLevel(context.snapshot.groups.find(g => g.id === group), unit)
+      return `${unit.count} × ${unit.name} · ${warriorLevel ?? `level ${levelText}`}${muster}${ragePart} · per summon boss ${traceNumber(contribution.damage.singleTarget)}, pack ${traceNumber(contribution.damage.multipleMobs)}, Freeze ${traceNumber(contribution.freezePressure.singleTarget)} · supports ${unit.supports?.length ? unit.supports.join(', ') : 'none'}`
     }),
     `Target · level ${context.assumptions.enemy_level ?? 'unknown'} · armour ${traceNumber(context.assumptions.enemy_armour ?? 0)} · Cold / Fire / Lightning ${effColdRes}% / ${effFireRes}% / ${effLightningRes}% · Chaos ${context.assumptions.enemy_chaos_resistance ?? 0}%${(context.assumptions.rage_mode ?? defaultRageMode) === 'steady' ? ' · Rage mode: steady-state 30 Rage' : ` · Fight horizon: ${traceNumber(context.assumptions.armour_break_horizon_seconds ?? defaultArmourBreakHorizonSeconds)}s`}`,
   ]
