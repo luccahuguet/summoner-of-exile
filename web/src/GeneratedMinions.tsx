@@ -3154,6 +3154,15 @@ export default function GeneratedMinions(props: {
     else delete next.support_gems_by_level
     return next
   })
+  const applyAct4Supports = () => batch(() => {
+    setSupportLevel(4, draft().max_support_gems ?? 'unlimited')
+    if (draft().support_sockets !== undefined) return
+    // Granted skills keep their previous sockets when the common default changes.
+    for (const { id, grant } of selectableSkills) {
+      if (grant && customSocketsFor(id) === undefined) setPoolGroupSockets(id, supportSockets())
+    }
+    setDraft(previous => ({ ...previous, support_sockets: 2 }))
+  })
   const toggleSupportLevelUnlimited = (level: SupportGemLevel) => {
     const current = draft().support_gems_by_level?.[level]
     setSupportLevel(level, isUnlimitedSupportCount(current) ? undefined : 'unlimited')
@@ -4081,6 +4090,16 @@ export default function GeneratedMinions(props: {
                   )}</Show>
                   <Show when={activeStageState().preset?.campaignNote}>{note => <> {note()}</>}</Show>
                 </p>
+                <Show when={activeStageState().id === 'act-4'}>
+                  <p class="step0-stage-caption" aria-live="polite">
+                    <button type="button" class="step0-chip" name="act-4-supports" onClick={() => hasSupportInventory() ? openSupportInventory() : applyAct4Supports()}>
+                      {hasSupportInventory() ? 'Edit support inventory' : 'Use self-found supports'}
+                    </button>{' '}
+                    {hasSupportInventory()
+                      ? `${sidebarSupportInventory()}. Add Level 5 gems you find or trade for, or clear the inventory to allow all tiers.`
+                      : `Assume ${draft().max_support_gems ?? 'unlimited'} Level 4 gems (Tiers 1–4) and ${draft().support_sockets ?? 2} sockets per gem. Individual overrides and granted skill sockets stay unchanged.`}
+                  </p>
+                </Show>
                 <Show when={stageSceptreNotice()}>
                   {notice => <p class="unique-sceptre-notice step0-stage-sceptre-notice" data-stage-sceptre-notice role="status">{notice()}</p>}
                 </Show>
@@ -4858,12 +4877,12 @@ export default function GeneratedMinions(props: {
             </label>
             <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.sockets} />Default support sockets per skill</span>
               <select name="support-sockets" value={String(supportSockets())} onChange={event => setDraft(previous => ({ ...previous, support_sockets: Number(event.currentTarget.value) }))}>
-                <option value="2">2 sockets (Uncut gem)</option>
+                <option value="2">2 sockets (new gem)</option>
                 <option value="3">3 sockets (Lesser Jeweller's)</option>
                 <option value="4">4 sockets (Greater Jeweller's)</option>
                 <option value="5">5 sockets (Perfect Jeweller's)</option>
               </select>
-              <small>Applies to every minion set to Default in the Minion pool. Override individual minions below.</small>
+              <small>New Skill and Spirit gems start with 2 sockets. Lesser, Greater and Perfect Jeweller’s Orbs set them to 3, 4 and 5 respectively. For skills granted by items or your Ascendancy, use the Minion pool below to match the sockets shown in game.</small>
             </label>
             <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.supportLimit} />Support gem limit</span>
               <NumberInput name="max-support-gems" min="0" step="1" placeholder="Unlimited" disabled={hasSupportInventory()} value={hasSupportInventory() ? (draftSupportTotal() ?? '') : (draft().max_support_gems ?? '')} onValue={value => setDraft(previous => ({ ...previous, max_support_gems: value }))} />
