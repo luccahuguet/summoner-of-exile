@@ -71,6 +71,13 @@ test('shared gem bonuses change combat levels without engraving unlocks or bypas
   assert.throws(() => normalizeMinionPlanning(journal, research, { gem_level_bonus: 2, groups: { warrior: { effective_level: null } } }))
 })
 
+test('Warrior levels without planning overrides identify assumed and observed values', () => {
+  const sparse = createTestJournal()
+  assert.equal(group(normalizeMinionPlanning(sparse, research), 'warrior').warriorLevelBasis, 'Assumed effective Lv 7')
+  sparse.current_minions.warrior_effective_level = 5
+  assert.equal(group(normalizeMinionPlanning(sparse, research), 'warrior').warriorLevelBasis, 'Observed effective Lv 5')
+})
+
 test('Warrior follow mode resolves common level plus bonus without changing manual precedence or other settings', () => {
   const overrides = { effective_level: 7, gem_level_bonus: 2, warrior_follows_common_level: true, groups: { warrior: { effective_level: 8, presence: { present: .5 }, base_spirit: [3, 3] } } }
   const before = structuredClone(overrides)

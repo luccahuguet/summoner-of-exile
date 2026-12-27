@@ -38,6 +38,7 @@ import {
   lichScoredNodeKeys,
   lichUnscoredNodeKeys,
   maxEffectiveGemLevel,
+  type MinionUnit,
   minionActionTiming,
   minionImpactRadius,
   minionSnapshotCommit,
@@ -448,6 +449,15 @@ export function reservationGroupSummary(snapshot: PlanningSnapshot, group: Plann
   return `${group.skill.name}: ${efficiency}% applicable efficiency · ${cost ? cost.min === cost.max ? cost.max : `${cost.min}–${cost.max}` : 'unknown'} Spirit per paid ${group.skill.pack ? 'pack' : 'allocation'}`
 }
 export type PlanningGroup = PlanningSnapshot['groups'][number]
+
+export function formatWarriorLevel(group: PlanningGroup | undefined, unit: MinionUnit) {
+  if (!group?.warriorLevelBasis || unit.effective_level == null) return undefined
+  const combat = effectiveGemLevelWithSupports(unit.effective_level, unit.supports)
+  const gain = combat - unit.effective_level
+  const mastery = gain ? ` + Minion Mastery ${gain}` : ''
+  const cap = !gain && hasMinionMastery(unit.supports) ? ` (Minion Mastery capped at Lv ${maxEffectiveGemLevel})` : ''
+  return `${group.warriorLevelBasis}${mastery} = combat Lv ${combat}${cap}`
+}
 const spiritRange = (min: number, max: number) => min === max ? `${max}` : `${min}–${max}`
 // Live per-skill readout. Matches search: one calculateArmy row per paid allocation and max cost bounds the count.
 export function groupSpiritAffordability(snapshot: PlanningSnapshot, group: PlanningGroup, modifiers = snapshot.resources.reservationModifiers, skillGemLevel?: number, supports?: readonly string[]) {
@@ -1399,6 +1409,13 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     const defaultInclusion = observation.summoned == null && skill.default_included !== undefined
     const summoned = change.summoned === undefined ? input(observation.summoned ?? skill.default_included, defaultInclusion ? `catalog: ${skill.id} default inclusion` : `journal: ${skill.id} summoned`, defaultInclusion) : input(change.summoned, `planning override: ${skill.id} summoned`, true)
     const level = effectiveLevel.value
+    let warriorLevelBasis: string | undefined
+    if (skill.id === 'warrior' && level !== null) {
+      if (usesSceptreLevel) warriorLevelBasis = `Sceptre Lv ${overrides.warrior_sceptre_level} + gear ${gemLevelBonus}`
+      else if (levelOverride === undefined) warriorLevelBasis = `${effectiveLevel.kind === 'observed' ? 'Observed' : 'Assumed'} effective Lv ${level}`
+      else if (followsCommonLevel || change.effective_level === undefined) warriorLevelBasis = `Assumed common Lv ${requestedLevel} + gear ${gemLevelBonus}`
+      else warriorLevelBasis = `Legacy final override Lv ${level}`
+    }
     const reservation = skill.reservation
     const baseCost = reservation.constant ?? (level !== null && reservation.levels && reservation.costs && level >= reservation.levels[0] && level <= reservation.levels[1] ? [reservation.costs[level - reservation.levels[0]], reservation.costs[level - reservation.levels[0]]] as [number, number] : null)
     ensure(change.base_spirit === undefined || range(change.base_spirit), `Invalid ${skill.id} base reservation override`)
@@ -1432,6 +1449,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     return {
       id: skill.id, skill, gem: skill.gem, species: skill.species, revivingType: skill.reviving_type,
       usesSkillGem, hasCustomEffectiveLevel, hasCustomBaseSpirit,
+      ...(warriorLevelBasis && { warriorLevelBasis }),
       actorsPerCount: skill.pack ? level !== null && skill.model_levels && level >= skill.model_levels[0] && level <= skill.model_levels[1] ? skill.pack.sizes[level - skill.model_levels[0]] + (skill.pack.quality_per_actor ? Math.floor(quality.value! / skill.pack.quality_per_actor) : 0) : null : skill.id === 'hound' && loyalPack ? 3 : 1,
       observed: { unlocked: observation.unlocked ?? null, summoned: input(observation.summoned, `journal: ${skill.id} summoned`) },
       inputs: { effectiveLevel, quality, summoned, baseSpirit, presence, supportSockets: groupSupportSockets },

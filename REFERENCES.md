@@ -2525,6 +2525,13 @@ Verified directly against pinned PoE2 `1.0.0.1` `.datc64` game tables (`BaseItem
     - **#3:** `1× Storm Mage + 7× Vaal Guard + 1× Warrior` (`283` Spirit, Fit `63.1545`) → **`1× Frost Mage + 1× Storm Mage + 7× Vaal Guard`** (`300` Spirit exact vs `302` without Minion Mastery, Fit `63.9253`).
   - **Scenario 4 (Attribute-limited Lv `10`, `support_gems_by_level: { 1: 4, 2: 3, 3: 2 }`):** **100% unchanged** because Tier 5 `Minion Mastery` is strictly gated out when no Level 5 uncut support gems are owned.
 
+## Skeletal Warrior level labels in Copy and Super copy (`pos-twia`, checked 2026-12-26)
+
+- **Calculator mismatch, high confidence.** Before this change, a printed level 3 sceptre with +2 Minion Skills and Minion Mastery exported "level 6 (base 5 + 1 from Minion Mastery)". The printed level and the gear bonus could not be recovered from that line. Reproduced in the code at `1cce341`.
+- **Existing evidence reused.** Warrior level sources and the follow-mode contract are documented in [the 1.0.0 minion and companion skills audit](#content-update-100--minion-and-companion-skills-audit-checked-2026-12-09) and the `pos-vywk` gate (`REFERENCES.md` near line 430). Minion Mastery's +1 and the level 40 cap are in [the Minion Mastery section](#content-update-1001--minion-mastery-pos-3l3t2-checked-2026-12-14). The character-level rule for follow mode is in [Character level and ordinary minion gems](#character-level-and-ordinary-minion-gems-pos-hzan-checked-2026-12-26). No new game mechanic is introduced.
+- **Calculator behavior after the change.** The expanded lineup, normal Copy and Super copy share one formatter. Explicit mode prints `Sceptre Lv 3 + gear 2 + Minion Mastery 1 = combat Lv 6`. Follow mode labels the common level as assumed and prints the requested level, so under a character-level cap the parts still add up (for example 9 + 2 + 1 = 12 at character level 17). Legacy final overrides stay labeled as legacy without an inferred printed level. Scoring and Spirit reservation are unchanged.
+- **Process note.** The gate result for this bead was recorded in Beads after the first implementation commit. The evidence above existed beforehand.
+
 ## Content Update 1.0.0 — Verified 1.0.0 passive tree Spirit Reservation Efficiency presets (`pos-bbjv`, checked 2026-12-14)
 
 Mandatory references gate for **`pos-bbjv`** (**PASSED 2026-12-14**). Verified directly against GGG's official public GitHub repository `grindinggear/poe2-skilltree-export`:

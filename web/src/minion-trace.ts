@@ -2,7 +2,7 @@ import { bossPresetProvenanceNote, formatBossPresetSummary, type ResolvedBossPre
 import { armyIceArmourMultiplier, armyShockMultiplier, ascendancyClassLabels, ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceUrl, calculateArmyArmourBreak, calculateArmyMetrics, calculateFreezeControl, campaignTarget, corrosionArmourBreakPercent, defaultArmourBreakHorizonSeconds, defaultRageMode, effectiveElementalHitResistance, effectiveGemLevelWithSupports, effectiveMapElementalResistance, formatAscendancyScoredSummary, formatMapModifiersSummary, formatSceptreMods, freezeDamageScale, fullyBrokenArmourDurationSeconds, fullyBrokenArmourPhysicalDamageTakenIncrease, getAscendancyMeta, hasMinionMastery, iceArmourHitDamageReduction, infernalistNodes, lichNodes, mapIncomingDpsMultiplier, mapLifeMultiplier, mapModifiersProvenanceNote, maxEffectiveGemLevel, monsterBaseMaxResistancePercent, normalizeMapModifiers, pobUnholyMightSourceUrl, poisonMaxStacks, rankingObjectiveWeights, resolveEffectiveMapModifiers, sceptreModSourceUrl, scoreArmyMetrics, shockDamageTaken, spectreProfiles, summarizeArmyHits, uniquePoiseMultiplier, unscoredAscendancyNotes, type ArmyScoreReference, type ArmyTrace, type AscendancyClass, type DamageAssumptions, type DamageMetric, type HitComponent, type HitRange, type PoolTrace, type RageHitTrace, type RankingObjective, type TypedHit, type UnholyMightTrace } from './minion-budget.ts'
 import { ravenousSwarmCoverageWarning, spectreAttackCoverageWarnings } from './minion-delivery.ts'
 import { contributionInputs, metricsFor, type MinionCandidate } from './minion-search.ts'
-import { appliesReservation, reservationEfficiency, reservationScopeLabels, type PlanningSnapshot } from './minion-planning.ts'
+import { appliesReservation, formatWarriorLevel, reservationEfficiency, reservationScopeLabels, type PlanningSnapshot } from './minion-planning.ts'
 
 // Calculation trace for one ranked lineup. Every number comes from the scoring functions themselves:
 // calculateArmyMetrics records its intermediate values, metricsFor scales per-summon contributions exactly
@@ -74,6 +74,7 @@ const tiny = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 })
 export const traceNumber = (value: number) => !Number.isFinite(value) ? String(value) : Math.abs(value) >= 100 ? whole.format(value) : Math.abs(value) >= 1 ? fine.format(value) : tiny.format(value)
 const factor = (value: number) => `×${tiny.format(value)}`
 const pct = (value: number) => `${fine.format(100 * value)}%`
+const preMasteryLevel = (group: string, level: number) => group === 'warrior' ? `Lv ${level} before supports` : `base ${level}`
 type DamageType = keyof TypedHit
 const typeLabels: Record<DamageType, string> = { physical: 'Physical', cold: 'Cold', fire: 'Fire', lightning: 'Lightning', chaos: 'Chaos' }
 const span = (range: HitRange) => range[0] === range[1] ? traceNumber(range[0]) : `${traceNumber(range[0])}–${traceNumber(range[1])}`
@@ -418,7 +419,7 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
             : `${effectiveLevel} (base ${unit.effective_level}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
         : String(effectiveLevel)
     const lines: TraceLine[] = [
-      { label: 'Gem level', value: gemLevelText, sources: [src.group(group, 'effectiveLevel', `${name} gem level`), ...(hasMastery ? [src.support('Minion Mastery')] : [])] },
+      { label: 'Gem level', value: formatWarriorLevel(snapshotGroup, unit) ?? gemLevelText, sources: [src.group(group, 'effectiveLevel', `${name} gem level`), ...(hasMastery ? [src.support('Minion Mastery')] : [])] },
       { label: 'Quality', value: `${unit.quality ?? 0}%`, sources: [src.group(group, 'quality', `${name} quality`)] },
       ...spectreBaseSpiritLines,
       ...reservationEfficiencyLines,
@@ -596,8 +597,8 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
       : ''
     const masteryPoolNote = pool.baseGemLevel !== undefined
       ? (pool.minionMasteryLevelBonus
-          ? ` (base ${pool.baseGemLevel} + ${pool.minionMasteryLevelBonus} from Minion Mastery)`
-          : ` (base ${pool.baseGemLevel}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
+          ? ` (${preMasteryLevel(group, pool.baseGemLevel)} + ${pool.minionMasteryLevelBonus} from Minion Mastery)`
+          : ` (${preMasteryLevel(group, pool.baseGemLevel)}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
       : ''
     return [{
       label: unit.name,
@@ -714,8 +715,8 @@ function componentSection(hit: HitComponent, damage: Metrics['damage'], freeze: 
     ? 'Base hit'
     : t.baseGemLevel != null
       ? (t.minionMasteryLevelBonus
-          ? `Base hit at gem level ${t.gemLevel} (base ${t.baseGemLevel} + ${t.minionMasteryLevelBonus} Minion Mastery)`
-          : `Base hit at gem level ${t.gemLevel} (base ${t.baseGemLevel}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
+          ? `Base hit at gem level ${t.gemLevel} (${preMasteryLevel(group, t.baseGemLevel)} + ${t.minionMasteryLevelBonus} Minion Mastery)`
+          : `Base hit at gem level ${t.gemLevel} (${preMasteryLevel(group, t.baseGemLevel)}, Minion Mastery capped at Lv ${maxEffectiveGemLevel})`)
       : `Base hit at gem level ${t.gemLevel}`
   const lines: TraceLine[] = [
     { label: baseHitLabel, value: hitText(t.base), sources: known([src.base(t.profile), t.baseGemLevel != null ? src.support('Minion Mastery') : undefined, addedAttackColdSource ?? undefined]) },
@@ -913,7 +914,7 @@ export function compactTraceLines(context: TraceContext, candidate: TraceCandida
     `Score ${fine.format(scores.fitScore)} = DPS ${traceNumber(scores.dpsScore)} × ${pct(weights.damage)} + Durability ${traceNumber(scores.durabilityScore)} × ${pct(weights.durability)} + Control ${traceNumber(scores.controlScore)} × ${pct(weights.timelyControl)}`,
     `First Freeze boss ${seconds(freeze.singleTarget.firstFreeze?.seconds)} vs threshold ${freeze.singleTarget.threshold === null ? 'unknown' : traceNumber(freeze.singleTarget.threshold)} · pack ${seconds(freeze.multipleMobs.firstFreeze?.seconds)} vs ${freeze.multipleMobs.threshold === null ? 'unknown' : traceNumber(freeze.multipleMobs.threshold)}`,
     `Available minion HP pool ${traceNumber(metrics.durability)}${disciplineNote}${iceArmourNote}`,
-    ...trace.units.map(({ unit, contribution, hits }) => {
+    ...trace.units.map(({ unit, group, contribution, hits }) => {
       const muster = unit.supports?.includes('Muster') && unit.damage_multiplier !== undefined && unit.damage_multiplier !== 1 ? ` · Muster ${factor(unit.damage_multiplier)}` : ''
       const rage = hits.find(h => h.hit.trace?.rage)?.hit.trace?.rage
       const ragePart = rage
@@ -928,7 +929,8 @@ export function compactTraceLines(context: TraceContext, candidate: TraceCandida
         : hasMastery
           ? (effLevel > unit.effective_level! ? `${effLevel} (base ${unit.effective_level} + 1 Minion Mastery)` : `${effLevel} (capped at Lv ${maxEffectiveGemLevel})`)
           : String(effLevel)
-      return `${unit.count} × ${unit.name} · level ${levelText}${muster}${ragePart} · per summon boss ${traceNumber(contribution.damage.singleTarget)}, pack ${traceNumber(contribution.damage.multipleMobs)}, Freeze ${traceNumber(contribution.freezePressure.singleTarget)} · supports ${unit.supports?.length ? unit.supports.join(', ') : 'none'}`
+      const warriorLevel = formatWarriorLevel(context.snapshot.groups.find(g => g.id === group), unit)
+      return `${unit.count} × ${unit.name} · ${warriorLevel ?? `level ${levelText}`}${muster}${ragePart} · per summon boss ${traceNumber(contribution.damage.singleTarget)}, pack ${traceNumber(contribution.damage.multipleMobs)}, Freeze ${traceNumber(contribution.freezePressure.singleTarget)} · supports ${unit.supports?.length ? unit.supports.join(', ') : 'none'}`
     }),
     `Target · level ${context.assumptions.enemy_level ?? 'unknown'} · armour ${traceNumber(context.assumptions.enemy_armour ?? 0)} · Cold / Fire / Lightning ${effColdRes}% / ${effFireRes}% / ${effLightningRes}% · Chaos ${context.assumptions.enemy_chaos_resistance ?? 0}%${(context.assumptions.rage_mode ?? defaultRageMode) === 'steady' ? ' · Rage mode: steady-state 30 Rage' : ` · Fight horizon: ${traceNumber(context.assumptions.armour_break_horizon_seconds ?? defaultArmourBreakHorizonSeconds)}s`}`,
   ]
