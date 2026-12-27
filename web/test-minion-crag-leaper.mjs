@@ -70,7 +70,7 @@ test('one level 7 gem buys multiple Crag Leapers, fixed armies enforce Spirit, s
   assert.equal(fixed.candidate.allocations[0].skillGemLevel, 7)
   const trace = JSON.stringify(traceSections(result, fixed.candidate, traceLineup(result, fixed.candidate)))
   assert.match(trace, /1yn1qg3/)
-  assert.match(trace, /player observation/)
+  assert.match(trace, /1\.0 player report · pre-1\.0 formula 34/)
   assert.match(trace, /L8631-L8674/)
   const rejected = evaluateMinionCandidate(result.snapshot, result.assumptions, [{ ...row, supports: ['Multishot I'] }])
   assert.equal(rejected.candidate, null)

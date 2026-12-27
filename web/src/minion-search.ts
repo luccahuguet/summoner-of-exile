@@ -478,7 +478,7 @@ const isPoisonScalingSupport = (name: string) =>
   || name === 'Swift Affliction II'
 const purePhysicalBaseProfiles: ReadonlySet<string> = new Set([
   'warrior', 'sniper', 'reaver', 'brute', 'hound', 'wolf_pack', 'rhoa_companion',
-  'ravenous_swarm', 'gargantuan_wasp', 'plague_harvester', 'faridun_impaler', 'forgotten_stag', 'crag_leaper',
+  'ravenous_swarm', 'gargantuan_wasp', 'plague_harvester', 'faridun_impaler', 'crag_leaper', 'drowned_crawler', 'forgotten_stag',
 ])
 
 interface PreparedGroupOrdering {
@@ -1268,6 +1268,7 @@ function measure(snapshot: PlanningSnapshot, assumptions: DamageAssumptions, all
         note: 'Stoic Sceptre Discipline reserves 0 Spirit natively and grants flat Total Energy Shield to minions assumed in your Presence. + Minion skill levels does not raise Discipline because it has no Minion skill tag. Persistent support gems socketed into Discipline (such as Clarity or Vitality) remain unmodeled.',
       },
     }] : []),
+    ...(snapshot.resources.characterLevel !== undefined ? [{ scope: 'Character level', value: snapshot.resources.characterLevel, kind: 'assumed', source: 'planning override: character level before gem bonuses', evidence: undefined }] : []),
     ...(snapshot.resources.skillGemsByLevel ? [{ scope: 'Skill gems by level', value: Object.fromEntries(skillGemLevels.flatMap((level, i): [number, number | 'unlimited'][] => {
       const count = snapshot.resources.skillGemsByLevel![i]
       return count === Infinity ? [[level, 'unlimited']] : count > 0 ? [[level, count]] : []

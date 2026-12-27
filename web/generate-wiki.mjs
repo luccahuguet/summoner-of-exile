@@ -210,7 +210,7 @@ const CATEGORY_ORDER = [
   {
     id: 'spectre',
     title: 'Bind Spectre species',
-    description: 'Modeled Bind Spectre species using pinned 1.0.0 actor tables with 1.0 spell or attack scaling estimates and species Spirit defaults. Species inherit the Bind Spectre Undead skill type and share one Muster reviving type.',
+    description: 'Modeled Bind Spectre species using imported actor stats with 1.0 spell or attack scaling estimates and species Spirit defaults. Species inherit the Bind Spectre Undead skill type and share one Muster reviving type.',
   },
 ]
 
@@ -299,6 +299,7 @@ const SKILL_REFERENCE_ANCHORS = {
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
   'plague-harvester': [
+    { anchor: 'plague-harvester-base-spirit', label: 'Plague Harvester base Spirit' },
     { anchor: 'plague-harvester-spectre-pos-t2065-checked-2026-12-12', label: 'Plague Harvester Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
@@ -317,6 +318,9 @@ const SKILL_REFERENCE_ANCHORS = {
   ],
   'crag-leaper': [
     { anchor: 'crag-leaper-spectre-pos-5s5p75-checked-2026-12-26', label: 'Crag Leaper Spectre and Spirit evidence' },
+  ],
+  'drowned-crawler': [
+    { anchor: 'drowned-crawler-spectre-pos-5s5p74-checked-2026-12-26', label: 'Drowned Crawler Spectre gate' },
   ],
   'forgotten-stag': [
     { anchor: 'forgotten-stag-spectre-pos-5s5p71-checked-2026-12-16', label: 'Forgotten Stag Spectre gate' },
@@ -579,16 +583,16 @@ function buildSpiritSummary(skill, patch) {
 
   if (skill.species !== null) {
     provenanceTone = 'estimate'
-    if (source === 'player_10_spectres') {
-      provenanceLabel = 'Spectre · 1.0 estimate · 1.0 player report'
-      spiritConfidence = evidence.confidence
-      spiritNote = evidence.note
-    } else if (source === 'ghazzy_10_spectres') {
+    if (source === 'ghazzy_10_spectres') {
       provenanceLabel = 'Spectre · 1.0 estimate · 1.0 creator Spirit'
       spiritConfidence = evidence?.confidence ?? 'medium'
       spiritNote = evidence?.note ?? 'Default Spirit from creator observation (base vs build-reduced unknown). Editable under Custom base Spirit.'
     } else {
-      provenanceLabel = 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
+      provenanceLabel = source === 'player_10_spectres'
+        ? skill.reservation.ghazzy_overlay
+          ? `Spectre · 1.0 estimate · Player reports ${maxSpirit} Spirit · GhazzyTV shows ${skill.reservation.ghazzy_overlay}`
+          : 'Spectre · 1.0 estimate · Player-reported Spirit'
+        : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
       spiritConfidence = evidence?.confidence ?? 'low'
       spiritNote = evidence?.note ?? 'Default Spirit uses pre-1.0 export formula. Editable under Custom base Spirit.'
     }
@@ -876,7 +880,7 @@ function buildSourcesForSkill(skill, catalog, rawMinions, validRefSlugs) {
       skill.reservation.source === 'ghazzy_10_spectres'
         ? 'GhazzyTV 1.0 Bind Spectre Spirit testing video (2026-12-13)'
         : skill.reservation.source === 'player_10_spectres'
-          ? 'Player measurements of base Spirit (2026-12-17)'
+          ? 'In-game base Spirit report (December 2026)'
           : `Spirit reservation source (${skill.reservation.source})`,
       fileUrls[skill.reservation.source],
       skill.reservation.evidence?.patch ?? patch,
@@ -2232,6 +2236,7 @@ function renderGuidePage(model, siteUrl) {
   const grantedMinionNames = formatList(g.grantedMinions.map(entry => entry.name))
   const companionNames = formatList(g.companionMinions.map(entry => entry.name))
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
+  const playerSpectreNames = formatList(g.playerObservedSpectres.map(entry => entry.name))
   const bonesText = g.bonesOfUllr
     ? `Bones of Ullr (${g.bonesOfUllr.rolledRangeText.replace(/^\(([^)]+)\)/, '$1')})`
     : 'Bones of Ullr'
@@ -2311,7 +2316,7 @@ function renderGuidePage(model, siteUrl) {
         <p class="wiki-eyebrow">Section 2 · Spirit budget</p>
         <h2 id="heading-step-1">Step 1 — Spirit, sceptre, and reservation</h2>
         <div class="wiki-guide-prose">
-          <p>Enter your Total Spirit directly, or open the Spirit helper to sum campaign rewards, sceptre, amulet, body armour, helmet, other sources, and Infernalist Beidat's Will. Choose <strong>Rattling Sceptre</strong> for ${FREE_WARRIORS_DEFAULT} free <a href="${escapeHtml(g.links.warrior)}">Skeletal Warriors</a> at 0 Spirit, <strong>Stoic Sceptre</strong> for an optional Discipline aura granting flat minion Energy Shield at 0 native Spirit, or <strong>Other / no sceptre</strong>.</p>
+          <p>Enter your Total Spirit directly, or open the Spirit helper to sum campaign rewards, sceptre, amulet, body armour, helmet, other sources, and Infernalist Beidat's Will. Choose <strong>Rattling Sceptre</strong> for ${FREE_WARRIORS_DEFAULT} free <a href="${escapeHtml(g.links.warrior)}">Skeletal Warriors</a> at 0 Spirit, <strong>Stoic Sceptre</strong> for an optional Discipline aura granting flat minion Energy Shield at 0 native Spirit, or <strong>Other / no sceptre</strong>. Both free and paid Warriors require a sceptre that grants Skeletal Warrior.</p>
           <p>Reservation efficiency reduces base Spirit costs with per-allocation rounding inside each modifier's exact scope. Set ${escapeHtml(bonesText)} for <strong>Undead</strong> minions only, check any of the ${g.reservationPassiveCount} verified ${escapeHtml(model.patch)} passive tree presets (${escapeHtml(formatList(reservationNotables))}, plus ${g.reservationSmallList.length} small minion or Companion nodes), or add custom reservation modifiers.</p>
         </div>
         <p class="wiki-callout"><strong>Verified scope summary (${g.reservationPassiveCount} tree presets):</strong> ${escapeHtml(g.reservationSummary)}. Open any page in the <a href="/wiki/minions/">Minions index</a> to check exact Bones of Ullr and passive eligibility.</p>
@@ -2322,7 +2327,7 @@ function renderGuidePage(model, siteUrl) {
         <p class="wiki-eyebrow">Section 3 · Your minion pool</p>
         <h2 id="heading-step-2">Step 2 — Minion pool, gem levels, and pins</h2>
         <div class="wiki-guide-prose">
-          <p>Set your engraving <strong>Gem level</strong> (${g.minEngravingLevel}–${g.maxEngravingLevel}) to unlock skills, and add <strong>+ Minion skill levels</strong> from gear to scale effective levels up to ${g.maxEffectiveLevel}. You can override per-skill levels (${g.minEngravingLevel}–${g.maxEffectiveLevel}) directly in Step 2's <strong>Minion pool</strong> (see the <a href="/wiki/minions/">Minions reference</a> for full scaling tables), while a custom sceptre <a href="${escapeHtml(g.links.warrior)}">Skeletal Warrior</a> level (${g.minEngravingLevel}–${g.maxEngravingLevel}) adds your + Minion skill levels automatically.</p>
+          <p>Set <strong>Gem level</strong> (${g.minEngravingLevel}–${g.maxEngravingLevel}) to unlock skills and optionally enter <strong>Character level</strong> to cap base gems and skip unusable inventory before <strong>+ Minion skill levels</strong> from gear and Minion Mastery raise effective levels up to ${g.maxEffectiveLevel}. You can override per-skill levels (${g.minEngravingLevel}–${g.maxEffectiveLevel}) directly in Step 2's <strong>Minion pool</strong> (see the <a href="/wiki/minions/">Minions reference</a> for full scaling tables), while a custom sceptre <a href="${escapeHtml(g.links.warrior)}">Skeletal Warrior</a> level (${g.minEngravingLevel}–${g.maxEngravingLevel}) adds your + Minion skill levels automatically.</p>
           <p>Open <strong>Skill gems by level</strong> to enter owned Uncut Skill Gems (Lv ${g.minEngravingLevel}–Lv ${g.maxEngravingLevel}, or unlimited) for optimal gem assignment across Uncut Skill Gem minions and Bind Spectre species, leaving Uncut Spirit Gems (${escapeHtml(spiritGemMinionNames)}) and granted skills (${escapeHtml(grantedMinionNames)}) outside skill-gem matching. Pin any minion to require it in every ranked lineup, keeping in mind that Companions (${escapeHtml(companionNames)}) share the default limit of ${g.companionCap} active Companion.</p>
           <p>Rankings score automatic attacks and native minion pools only, excluding triggered commands and leaving <a href="${escapeHtml(g.links.frostMage)}">Skeletal Frost Mage</a> Command: Ice Armour off by default as an opt-in Durability toggle in Advanced assumptions.</p>
         </div>
@@ -2409,7 +2414,7 @@ function renderGuidePage(model, siteUrl) {
             <p class="wiki-eyebrow">Editable calculator assumptions</p>
             <h3>Editable estimates and unmodeled boundaries</h3>
             <ul class="wiki-list">
-              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, ${escapeHtml(formatList(g.playerObservedSpectres.map(entry => entry.name)))} from player measurements, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
+              <li>Bind Spectre Spirit defaults (${g.spectreSkillCount} species: ${escapeHtml(creatorSpectreNames)} from 1.0 creator observations that may reflect build-reduced Spirit, ${escapeHtml(playerSpectreNames)} from a player report, other Spectres from pre-1.0 formula estimates) govern which Spectre armies fit your Spirit budget, while estimated 1.0 Spectre spell or attack scaling governs Spectre damage scoring. You can override any gem's base Spirit under <strong>Custom base Spirit on your gems</strong> in Advanced assumptions (${renderGuideRefLink(g.refs.spectreSpirit)}).</li>
               <li>Step 0 stage presets are editable starting setups only with zero hidden bonuses.</li>
               <li>Power level kill-time (${formatNum(g.defaultRareKillThresholdSeconds)} s) and hold-time (${formatNum(g.defaultHoldThresholdSeconds)} s) targets, combat uptime sliders, and sensitivity bands are modeling tools rather than confirmed survivability verdicts.</li>
               <li>Command skills, player defences, minion resistances, boss skills and phases, aggro, body-blocking, and unmodeled ascendancies stay explicitly outside scored numbers.</li>
@@ -2465,6 +2470,7 @@ function renderDevelopersPage(model, siteUrl) {
     return `${a.count} × ${entry.name}`
   })
   const creatorSpectreNames = formatList(g.creatorObservedSpectres.map(entry => entry.name))
+  const playerSpectreNames = formatList(g.playerObservedSpectres.map(entry => entry.name))
   const formulaSpectreCount = g.spectreSkillCount - g.creatorObservedSpectres.length - g.playerObservedSpectres.length
 
   const upstreamRowsHtml = d.upstream.map(row => `
@@ -2512,14 +2518,14 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-actors',
       area: `${g.spectreSkillCount} Bind Spectre species`,
-      source: `Committed patch ${snap.generated.patch} actor tables snapshot with Crag Leaper from 1.0.1.2. Spectre spell and attack scaling is a labeled 1.0 estimate until PoB2 updates it.`,
+      source: `Drowned Crawler uses PoB2’s Spectres.lua export (commit ${shortHash(snap.generated.pob2Commit)}). Crag Leaper uses patch 1.0.1.2 actor tables. Other Spectres use patch ${snap.generated.patch} actor tables. Spell and attack scaling remain 1.0 estimates.`,
       status: 'Estimate',
       ref: refs.dataRepin,
     },
     {
       key: 'spectre-spirit',
       area: 'Bind Spectre Spirit costs',
-      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). Player measurements cover ${formatList(g.playerObservedSpectres.map(entry => entry.name))}. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
+      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). A player reported the base costs for ${playerSpectreNames}. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
       status: 'Estimate',
       ref: refs.spectreSpirit,
     },
@@ -3255,8 +3261,8 @@ function renderScoringAndLimitsSection(entry, model) {
     ? `Eligible for Muster and counts as Undead reviving type "${skill.reviving_type}"${isSpectre ? ' (all Bind Spectre species share one reviving type)' : ''}.`
     : 'Non-Undead minion: cannot take Muster and does not add an Undead reviving type for Muster.'
 
-  const spectreMusterAssumption = skill.id === 'unearthed-runecaster'
-    ? 'Muster credit: Unearthed Runecaster carries both the Undead monster tag and the Bind Spectre Undead skill type, and is assumed to share one Muster reviving type across all Bind Spectre species.'
+  const spectreMusterAssumption = skill.id === 'unearthed-runecaster' || skill.id === 'drowned-crawler'
+    ? `Muster credit: ${skill.name} carries both the Undead monster tag and the Bind Spectre Undead skill type, and is assumed to share one Muster reviving type across all Bind Spectre species.`
     : 'Muster credit: Bind Spectre carries the Undead skill type, assumed to cover this species and share one Muster reviving type across all Spectres.'
 
   const confirmedBullets = [

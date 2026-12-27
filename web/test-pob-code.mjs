@@ -3,7 +3,8 @@ import test from 'node:test'
 import { deflateSync, gzipSync, inflateSync } from 'node:zlib'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { compareCustomArmy, compareMinionOptions } from './src/minion-comparison.ts'
-import { defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
+import { applyProgressionStageOverrides, defaultPublicJournal, normalizeMinionPlanning } from './src/minion-planning.ts'
+import { publicDefaultInputs } from './src/share-url.ts'
 import {
   buildLineupPobXml,
   decodePobCodeToXml,
@@ -196,6 +197,21 @@ test('importPobCode decodes a real-format PoB2 v0.25.0 fixture, treats Count as 
   assert.equal(sandbox.status, 'feasible')
 })
 
+test('importPobCode clears the shared bonus when the stage still matches with selected uniques', async () => {
+  const code = pobEncodeWithNodeZlib(`<PathOfBuilding2>
+    <Build targetVersion="0_1"/>
+    <Skills><Skill enabled="true"><Gem nameSpec="Skeletal Frost Mage" level="14"/></Skill></Skills>
+  </PathOfBuilding2>`)
+  const preset = applyProgressionStageOverrides({ uniques: ['chober-chaber'] }, 'endgame')
+  assert.equal(preset.gem_level_bonus, 10)
+  const imported = await importPobCode(code, research, preset)
+  assert.equal(imported.ok, true, imported.error)
+  assert.equal(imported.overrides.effective_level, 14)
+  assert.equal(imported.overrides.gem_level_bonus, 0)
+  assert.deepEqual(imported.overrides.uniques, preset.uniques)
+  assert.doesNotMatch(imported.warnings.join('\n'), /Kept your existing .* gem level bonus/)
+})
+
 test('importPobCode merges PoB fields onto current overrides without wiping non-PoB settings', async () => {
   const existingOverrides = {
     spirit: 100,
@@ -327,6 +343,7 @@ test('exportLineupToPobCode produces valid zlib PoB2 XML and round-trips every m
         { group: 'unearthed-runecaster', count: 1, level: 14, quality: 10, supports: ['Cold Attunement', 'Rapid Casting I', 'Multishot II', 'Pierce II'] },
         { group: 'faridun-impaler', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Rage II', 'Rapid Attacks II', 'Muster'] },
         { group: 'crag-leaper', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Rage II', 'Rapid Attacks II', 'Muster'] },
+        { group: 'drowned-crawler', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Rapid Attacks II', 'Muster'] },
         { group: 'forgotten-stag', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Rage II', 'Rapid Attacks II', 'Muster'] },
         { group: 'wolf-pack', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Heft', 'Loyalty', 'Meat Shield II'] },
         { group: 'rhoa-companion', count: 1, level: 14, quality: 10, supports: ['Heavy Swing', 'Heft', 'Loyalty', 'Minion Mastery'] },
@@ -548,6 +565,21 @@ test('importPobCode combines duplicate minion groups, skips count=0 gems and rea
   assert.ok(imported.ignored.some(i => i.includes('Skeletal Sniper (Count 0)')))
 })
 
+test('PoB Count cannot grant Warriors when the selected equipment rules them out', async () => {
+  const code = await exportLineupToPobCode({
+    spirit: 100, commonLevel: 7, quality: 0,
+    allocations: [{ group: 'warrior', count: 3, level: 7, quality: 0, supports: [] }],
+  })
+  for (const base of [{ free_warriors_from_sceptre: 0 }, { discipline_level: 5 }, { uniques: ['chober-chaber'] }]) {
+    const imported = await importPobCode(code, research, base)
+    assert.equal(imported.ok, true)
+    assert.deepEqual(imported.sandboxRows, [])
+    assert.deepEqual(imported.minions, [])
+    assert.match(imported.warnings.join(' '), /sceptre that grants Skeletal Warrior/)
+    assert.doesNotMatch(imported.warnings.join(' '), /No modeled minion skills/)
+  }
+})
+
 test('Rapid Attacks I PoB2 export, alias import, and unmodeled Rapid Attacks II rejection', async () => {
   const code = await exportLineupToPobCode({
     spirit: 100,
@@ -691,4 +723,35 @@ test('PoB2 import warns explicitly when keeping an existing Step 0 ascendancy su
   assert.deepEqual(imported.overrides.ascendancy, { class: 'lich', necromantic_conduit: true, necromantic_conduit_uptime: 1 })
   assert.ok(imported.warnings.some(w => /Kept your current Step 0 ascendancy \(Lich\) and its node settings\. Check Step 0/.test(w)))
   assert.ok(imported.warnings.every(w => !w.includes(';')))
+})
+
+test('PoB export preserves an explicit character level and the capped common gem', () => {
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, { effective_level: 9, character_level: 17 })
+  const xml = buildLineupPobXml({ snapshot, allocations: [{ group: 'sniper', count: 1, supports: [] }] })
+  assert.match(xml, /<Build .*level="17".*characterLevelAutoMode="false"/)
+  assert.match(xml, /<Gem .*Skeletal Sniper.*level="5"/)
+})
+
+test('PoB round trip with a character level preserves ordinary combat levels after the preset bonus resets', async () => {
+  const base = { ...publicDefaultInputs, character_level: 17 }
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, base)
+  const allocations = ['sniper', 'ravenous-swarm'].map(group => ({ group, count: 1, supports: [] }))
+  const code = await exportLineupToPobCode({ snapshot, allocations })
+  const imported = await importPobCode(code, research, base)
+  assert.equal(imported.ok, true)
+  assert.equal(imported.overrides.character_level, 17)
+  assert.equal(imported.overrides.gem_level_bonus, 0)
+  const restored = normalizeMinionPlanning(defaultPublicJournal, research, imported.overrides)
+  for (const { group } of allocations) {
+    assert.equal(restored.groups.find(g => g.id === group).inputs.effectiveLevel.value, 6)
+  }
+  assert.doesNotMatch(imported.warnings.join(' '), /character level/i)
+})
+
+test('PoB import warns when a kept character level blocks a minion without lowering its level', async () => {
+  const code = await exportLineupToPobCode({ allocations: [{ group: 'reaver', count: 1, supports: [], level: 9 }] })
+  const imported = await importPobCode(code, research, { character_level: 17 })
+  assert.equal(imported.ok, true)
+  assert.match(imported.warnings.join(' '), /Skeletal Reaver.*character level 31.*17/)
+  assert.equal(imported.overrides.groups.reaver.effective_level, 9)
 })

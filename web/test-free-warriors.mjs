@@ -13,6 +13,41 @@ const subsets = values => values.reduce((rows, value) => [...rows, ...rows.map(r
 const compositionKey = allocations => JSON.stringify(allocations.map(a => [a.group, a.count]).sort())
 const withoutFreeWarriorsKey = allocations => JSON.stringify(allocations.filter(a => a.group !== 'warrior').map(a => [a.group, a.count]).sort())
 
+test('paid Warriors need a granting sceptre in regular search, Muster, pins and sandbox', () => {
+  const groups = Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ['warrior', 'sniper'].includes(s.id) }]))
+  groups.warrior.unlocked = true
+  const base = { spirit: 220, effective_level: 7, gem_level_bonus: 1, warrior_sceptre_level: 7, max_support_gems: 1, groups }
+  const warriors = [{ group: 'warrior', count: 3, supports: [] }]
+  for (const equipment of [
+    { free_warriors_from_sceptre: 0 },
+    { free_warriors_from_sceptre: 0, discipline_level: 5 },
+    { free_warriors_from_sceptre: 2, discipline_level: 5 },
+    { free_warriors_from_sceptre: 2, uniques: ['chober-chaber'] },
+  ]) {
+    const overrides = { ...base, ...equipment }
+    const result = compareMinionOptions(defaultPublicJournal, research, { overrides })
+    const { snapshot, assumptions } = result
+    assert.equal(evaluateMinionCandidate(snapshot, assumptions, warriors).candidate, null)
+    assert.equal(evaluateMusterCandidate(snapshot, assumptions, [...warriors, { group: 'sniper', count: 1, supports: ['Muster'] }]).candidate, null)
+    const regular = searchRegularMinions(snapshot, assumptions, { allowedSupports: [] })
+    assert.ok(regular.candidates.length && regular.candidates.every(c => c.allocations.every(a => a.group !== 'warrior')))
+    const scenarios = prepareMusterScenarios(snapshot, assumptions)
+    assert.ok(scenarios.length > 1 && scenarios.every(s => !s.revivingTypes?.includes('warrior')))
+    assert.ok(result.rows.length && result.rows.every(r => r.candidate.allocations.every(a => a.group !== 'warrior')))
+    const draft = compareCustomArmy(result, warriors)
+    assert.equal(draft.status, 'infeasible')
+    assert.equal(draft.preview, null)
+    assert.match(draft.messages.join(' '), /sceptre that grants Skeletal Warrior/)
+    const pinned = compareMinionOptions(defaultPublicJournal, research, { overrides: { ...overrides, required_groups: ['warrior'] } })
+    assert.equal(pinned.rows.length, 0)
+    assert.ok(pinned.diagnostics.some(d => d.code === 'pinned-unavailable' && /sceptre that grants Skeletal Warrior/.test(d.message)))
+  }
+  for (const free of [1, 2, 3]) {
+    const { snapshot, assumptions } = prepareMinionComparison(defaultPublicJournal, research, { overrides: { ...base, free_warriors_from_sceptre: free } })
+    assert.equal(evaluateMinionCandidate(snapshot, assumptions, warriors).candidate.resources.spirit.max, (3 - free) * 23)
+  }
+})
+
 test('Lucca screenshot case: no ranked lineup drops the 2 free sceptre Warriors and #02 is a distinct alternative', () => {
   for (const effective_level of [7, 9]) {
     const result = compareMinionOptions(defaultPublicJournal, research, {

@@ -1103,15 +1103,17 @@ test('collapsible minion pool filters eligibility and preserves inclusion choice
   assert.equal(text(bindLocation('frost-wraith')), 'Bind in Act 1 · Cemetery of the Eternals')
   assert.equal(bindLocation('frost-wraith').props.id, 'frost-wraith-bind-location')
   assert.equal(view.control('frost-wraith-presence').props['aria-describedby'], 'frost-wraith-bind-location')
-  assertAbsent(bindLocation('powered-zealot'))
-  assertAbsent(view.control('powered-zealot-presence'))
   assert.equal(text(bindLocation('crag-leaper')), 'Bind in Act 2 · Vastiri Outskirts')
   assert.equal(view.control('crag-leaper-presence').props.checked, false)
+  assert.equal(text(bindLocation('drowned-crawler')), 'Bind in Act 3 · The Drowned City')
+  assert.equal(view.control('drowned-crawler-presence').props.checked, false)
+  assertAbsent(bindLocation('powered-zealot'))
+  assertAbsent(view.control('powered-zealot-presence'))
   assertAbsent(bindLocation('forgotten-stag'))
   assertAbsent(view.control('forgotten-stag-presence'))
   assert.match(text(pool().parent), /Powered Zealot is hidden while we fix its Spark damage model\./)
   assert.match(text(pool().parent), /Forgotten Stag is hidden while we model its Corrupted Blood spread\./)
-  assert.equal(view.nodes().filter(node => node.props?.['data-bind-location']).length, 8)
+  assert.equal(view.nodes().filter(node => node.props?.['data-bind-location']).length, 9)
   assertAbsent(bindLocation('frost-mage'))
   assert.equal(view.control('frost-mage-presence').props['aria-describedby'], undefined)
   assert.equal(view.control('frost-wraith-presence').props.checked, true)
@@ -1976,7 +1978,7 @@ test('each combination copies only essential lineup information with independent
 })
 
 test('per-minion attribution stays inside expanded lineup cards and agrees across worker, Copy and CLI', async t => {
-  const planning = { spirit: 90, effective_level: 14, bones_of_ullr_efficiency_percent: 0, attributes: { strength: 50, dexterity: 50, intelligence: 80 }, combat: { shock_uptime: .5 },
+  const planning = { free_warriors_from_sceptre: 2, spirit: 90, effective_level: 14, bones_of_ullr_efficiency_percent: 0, attributes: { strength: 50, dexterity: 50, intelligence: 80 }, combat: { shock_uptime: .5 },
     groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ['frost-mage', 'lightning-wraith', 'warrior', 'cleric', 'hound'].includes(s.id) }])) }
   const options = { overrides: planning }
   const response = await runWorker({ journal: defaultPublicJournal, research, options })
@@ -2891,6 +2893,11 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   assert.equal(sceptreRadio(view, 'rattling').props.checked, false)
   assert.ok(view.control('discipline-aura'), 'Stoic Sceptre reveals Discipline aura checkbox')
   assert.equal(view.control('discipline-aura').props.checked, false, 'Discipline defaults OFF when switching to Stoic')
+  assertAbsent(view.control('warrior-presence'))
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
+  assert.equal(view.control('warrior-presence').props.disabled, true)
+  assert.match(text(view.nodes().find(n => n.props?.id === 'warrior-requirements')), /sceptre that grants Skeletal Warrior/)
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: false } })
   assertAbsent(view.control('discipline-level'), 'Discipline level input stays hidden while Discipline is unchecked')
   assert.match(text(sceptreGroup()), /Discipline reserves 0 Spirit natively/)
   assert.equal(sidebarSpiritNote(), 'Stoic Sceptre (Discipline off)')
@@ -2918,6 +2925,7 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   assert.ok(withDisc5.result, withDisc5.error)
   assert.equal(withDisc5.result.snapshot.resources.disciplineLevel, 5)
   assert.equal(withDisc5.result.snapshot.resources.extraShield, 41)
+  assert.ok(withDisc5.result.rows.every(row => row.candidate.allocations.every(a => a.group !== 'warrior')))
   workers.at(-1).onmessage({ data: withDisc5 })
   const discDetails = view.nodes().filter(n => n.props?.class === 'discipline-detail')
   assert.ok(discDetails.length > 0, 'Ranked cards display Discipline aura detail')
@@ -3081,6 +3089,10 @@ test('Your sceptre 3-way selector supports Rattling, Stoic (optional Discipline 
   const resetResult = await runWorker(requests.at(-1))
   assert.ok(resetResult.result, resetResult.error)
   assert.equal(resetResult.result.snapshot.resources.freeWarriorsFromSceptre.value, 2)
+
+  view.control('unique-item-chober-chaber').props.onChange({ currentTarget: { checked: true } })
+  assert.equal(sceptreRadio(view, 'other').props.checked, true)
+  assert.equal(sidebarSpiritNote(), 'No Warrior sceptre')
 })
 
 test("Your sceptre renders the 3-way sceptre selector with zero Spirit inputs while the Spirit helper sums flat Sceptre Spirit, gear, campaign and Beidat's Will", async t => {
@@ -3260,9 +3272,9 @@ test('collapsible Step 1/2 cards, one-line summaries, path-of-summoner localStor
     for (let current = control?.parent; current; current = current.parent) if (current === advancedNode()) return true
     return false
   }
-  // Core 5 + full-set toggle stay outside Advanced; secondary controls live inside collapsed Advanced.
+  // Core inputs and full-set toggle stay outside Advanced; secondary controls live inside collapsed Advanced.
   assert.equal(advancedNode().props.open, undefined, 'Advanced starts collapsed')
-  for (const name of ['effective-level', 'gem-level-bonus', 'quality', 'support-sockets', 'max-support-gems', 'require-full-supports']) {
+  for (const name of ['effective-level', 'gem-level-bonus', 'quality', 'character-level', 'support-sockets', 'max-support-gems', 'require-full-supports']) {
     assert.equal(insideAdvanced(view.control(name)), false, `${name} stays outside Advanced`)
   }
   for (const name of ['enemy-level']) {
@@ -3304,7 +3316,7 @@ test('collapsible Step 1/2 cards, one-line summaries, path-of-summoner localStor
   view.control('support-sockets').props.onChange({ currentTarget: { value: '5' } })
   view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
   view.control('hound-presence').props.onChange({ currentTarget: { checked: true } })
-  assert.equal(summaryText('step2'), 'Gem level 10 (+2) · 5 sockets · 8 minions enabled')
+  assert.equal(summaryText('step2'), 'Gem level 10 (+2) · 5 sockets · 7 minions enabled')
   // Compare stays manual and never auto-saves inputs.
   view.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: '' } })
   assert.equal(items.has(savedInputsKey), false, 'Compare never auto-saves inputs')
@@ -3427,8 +3439,8 @@ test('ranked lineup cards and copied summaries show the compact Spectre 1.0 esti
   const viewModule = await views(t)
   const label = viewModule.spectreEstimateChipLabel, detail = viewModule.spectreEstimateDetail
   assert.equal(label, 'Spectre · 1.0 estimate')
-  assert.equal(detail, "Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres keep pinned 1.0 actor tables and estimated attack scaling. Vaal Guard (32) and Plague Harvester (60) use GhazzyTV 1.0 creator-observation Spirit defaults (2026-12-13, base vs build-reduced unknown). Crag Leaper uses a player observation of 22 base Spirit. Other Spectres keep pre-1.0 costs.")
-  const note = "Note: Spectre · 1.0 estimate. Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres keep pinned 1.0 actor tables and estimated attack scaling. Vaal Guard (32) and Plague Harvester (60) use GhazzyTV 1.0 creator-observation Spirit defaults (2026-12-13, base vs build-reduced unknown). Crag Leaper uses a player observation of 22 base Spirit. Other Spectres keep pre-1.0 costs."
+  assert.equal(detail, "Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres use imported actor stats and estimated attack scaling. Plague Harvester uses a player-reported base of 84 Spirit. The GhazzyTV overlay shows 60 with unknown efficiency. Vaal Guard uses the overlay value of 32. In December 2026 a player reported 22 base Spirit for Crag Leaper and 58 for Drowned Crawler. The pre-1.0 estimates were 34 and 67 respectively. Other available Spectres use pre-1.0 costs.")
+  const note = "Note: Spectre · 1.0 estimate. Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres use imported actor stats and estimated attack scaling. Plague Harvester uses a player-reported base of 84 Spirit. The GhazzyTV overlay shows 60 with unknown efficiency. Vaal Guard uses the overlay value of 32. In December 2026 a player reported 22 base Spirit for Crag Leaper and 58 for Drowned Crawler. The pre-1.0 estimates were 34 and 67 respectively. Other available Spectres use pre-1.0 costs."
   assert.equal(viewModule.spectreEstimateCopyNote, note)
   assert.equal('spectrePre1Warning' in viewModule, false, 'The poe2-lln.12 warning box copy is gone')
   for (const value of [label, detail, note]) assert.doesNotMatch(value, /;/)
@@ -3975,7 +3987,7 @@ test('MinionPool cost badges update live in the draft and breakpoints stay insid
   assert.equal(badge('frost-mage'), '46 Spirit · max 2')
   assert.equal(badge('sniper'), '35 Spirit · max 2')
   selectSceptreOption(view, 'other')
-  assert.equal(badge('warrior'), '23 Spirit · max 4')
+  assertAbsent(view.control('warrior-presence'), 'No Warrior cost badge without the grant')
   selectSceptreOption(view, 'rattling')
   view.control('ascendancy-class').props.onChange({ currentTarget: { value: 'infernalist' } })
   assert.equal(badge('warrior'), '2 free + 23 Spirit · max 6')
@@ -4684,7 +4696,7 @@ test('Spectre base Spirit inputs show catalog costs, update live badges and requ
   assert.ok(baseSpiritPanel, 'Custom base Spirit on your gems sits inside Advanced assumptions')
   assert.equal(baseSpiritPanel.props.open, undefined, 'Custom base Spirit on your gems starts collapsed')
   assert.equal(text(baseSpiritPanel.children.find(n => n.type === 'summary')), 'Custom base Spirit on your gems')
-  assert.equal(text(baseSpiritPanel.children.find(n => n.type === 'p')), 'Catalog 1.0 table costs, GhazzyTV 1.0 creator observations (Vaal Guard 32 and Plague Harvester 60), a player observation (Crag Leaper 22), and pre-1.0 costs for other Spectres are used by default. Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.')
+  assert.equal(text(baseSpiritPanel.children.find(n => n.type === 'p')), 'Plague Harvester uses a player-reported base of 84 Spirit. The GhazzyTV overlay shows 60 with unknown efficiency. Vaal Guard uses the overlay value of 32. In December 2026 a player reported 22 base Spirit for Crag Leaper and 58 for Drowned Crawler. The pre-1.0 estimates were 34 and 67 respectively. Other available Spectres use pre-1.0 costs. Enter the base Spirit shown on your skill gem before reservation efficiency. Bones of Ullr and passives apply on top.')
   assert.equal(view.nodes().filter(n => n.props?.class === 'minion-pool-setting').length, 0, 'Minion pool no longer renders inline Spectre base Spirit rows')
   for (const skill of research.planning_catalog.skills.filter(s => !s.disabled_reason)) {
     const input = view.control(`${skill.id}-base-spirit`)
@@ -5351,7 +5363,7 @@ test('automatic-attacks-only scope, command labels in MinionPool, and collapsed 
   assert.equal(scopeMatches, 1, 'Automatic-attacks-only scope sentence appears exactly once on the page')
   assert.match(page, /<ul class="assumptions-summary">/)
   assert.match(page, /<strong>Automatic attacks only<\/strong> — triggered command skills \(Gas Arrow, Explosive Demise, Death Storm, Enrage, Shattering Roar, Instability\) are not scored, and Skeletal Frost Mage&#39;s Ice Armour is off by default \(opt-in Durability only in Advanced assumptions\)\.|<strong>Automatic attacks only<\/strong> — triggered command skills \(Gas Arrow, Explosive Demise, Death Storm, Enrage, Shattering Roar, Instability\) are not scored, and Skeletal Frost Mage's Ice Armour is off by default \(opt-in Durability only in Advanced assumptions\)\./)
-  assert.match(page, /<strong>Spectre estimates<\/strong> — Bind Spectre spell and attack scaling remain 1\.0 estimates pending live verification\. Vaal Guard \(32\) and Plague Harvester \(60\) use GhazzyTV 1\.0 creator observations \(base vs build-reduced unknown\)\. Crag Leaper uses a player observation of 22 base Spirit\. Other Spectre Spirit costs still use PoB2(?:'|&#39;)s pre-1\.0 formula\./)
+  assert.match(page, /<strong>Spectre estimates<\/strong> — Bind Spectre spell and attack scaling remain 1\.0 estimates pending live verification\. Plague Harvester uses a player-reported base of 84 Spirit\. The GhazzyTV overlay shows 60 with unknown efficiency\. Vaal Guard uses the overlay value of 32\. In December 2026 a player reported 22 base Spirit for Crag Leaper and 58 for Drowned Crawler\. The pre-1\.0 estimates were 34 and 67 respectively\. Other available Spectres use pre-1\.0 costs\./)
   assert.match(page, /<strong>Partial profiles<\/strong> — Brute stun payoff, Cleric healing and revival, Reaver intrinsic Rage speed, Wolf Leap Slam and Rhoa riding are unmodeled, so those minions are undervalued here\./)
   assert.match(page, new RegExp(`<details class="assumptions-full"><summary>All ${research.planning_catalog.limits.length} model limits and data notes</summary><ul class="assumptions-list">`), 'Full catalog limits sit inside a collapsed-by-default disclosure')
 
@@ -5700,7 +5712,7 @@ test('lineup cards label Score and chips with Durability, collapse theorycrafter
 test('plain hero badge, monochrome setup input SVG icons, and collapsed Bones of Ullr drawer render cleanly', async t => {
   const ssr = await views(t)
   const page = render(() => ssr.MinionOptions())
-  assert.match(page, /<p class="patch-badge">Updated for 1\.0\.0 game data\. Spectre scaling is an estimate, Vaal Guard and Plague Harvester Spirit use 1\.0 creator observations, Crag Leaper uses a player report, and other Spectre costs are pre-1\.0\.<\/p>/)
+  assert.match(page, /<p class="patch-badge">Updated for 1\.0\.0 game data\. Spectre damage and Spirit costs are estimates\. Check the base Spirit on your gem\.<\/p>/)
   assert.ok(page.includes(`Patch ${research.planning_catalog.source.game_patch}`), 'Exact patch provenance remains in assumptions panel')
   assert.ok(page.includes(`Checked ${research.checked_on}`), 'Checked date remains in assumptions panel')
 
@@ -5890,8 +5902,8 @@ test('MinionPool Enable all and Disable all respect eligibility, Companion limit
   const disableBtn = () => view.control('minion-pool-disable-all')
   const poolNode = () => view.nodes().find(n => n.type === 'details' && n.props?.['aria-labelledby'] === 'minion-pool-title')
   const allSkills = research.planning_catalog.skills.filter(s => !s.disabled_reason)
-  const level7Eligible = allSkills.filter(s => s.min_cut_level === null || s.min_cut_level <= 7).map(s => s.id)
-  const level7Locked = allSkills.filter(s => s.min_cut_level !== null && s.min_cut_level > 7).map(s => s.id)
+  const level7Eligible = allSkills.filter(s => s.id !== 'warrior' && (s.min_cut_level === null || s.min_cut_level <= 7)).map(s => s.id)
+  const level7Locked = allSkills.filter(s => !level7Eligible.includes(s.id)).map(s => s.id)
 
   // Initial level 7 neutral state (non-Infernalist): Hound is locked while opt-in level-7 skills remain unchecked, so Enable all starts enabled.
   assert.equal(enableBtn().props.type, 'button')
@@ -5903,7 +5915,7 @@ test('MinionPool Enable all and Disable all respect eligibility, Companion limit
   assert.equal(text(disableBtn()), 'Disable all')
   assert.equal(disableBtn().props.disabled, false, 'Disable all starts enabled at level 7 because 6 minions are checked')
   assertAbsent(view.control('hound-presence'), 'Infernal Hound starts locked and hidden for non-Infernalists')
-  assert.equal(view.nodes().filter(n => n.type === 'input' && n.props?.name?.endsWith('-presence')).length, 13)
+  assert.equal(view.nodes().filter(n => n.type === 'input' && n.props?.name?.endsWith('-presence')).length, 14)
   const poolNote = text(poolNode())
   assert.ok(poolNote.includes('Disable all clears any pins.'), 'Helper text explains that Disable all clears pins')
   assert.ok(!poolNote.includes(';'), 'MinionPool copy contains no semicolons')
@@ -6100,7 +6112,7 @@ test('Custom base Spirit overrides work for every modeled minion and companion, 
 
   // Every selectable skill appears in catalog order with level-scaled placeholders.
   const allSkills = research.planning_catalog.skills.filter(s => !s.disabled_reason)
-  assert.equal(allSkills.length, 20)
+  assert.equal(allSkills.length, 21)
   assert.equal(panel().props.open, undefined, 'Custom base Spirit disclosure starts collapsed')
   assert.equal(summary(), 'Custom base Spirit on your gems')
   assert.equal(resetCosts().props.disabled, true)
@@ -6116,7 +6128,9 @@ test('Custom base Spirit overrides work for every modeled minion and companion, 
     const expectedCaption = skill.species !== null
       ? skill.reservation.source === 'ghazzy_10_spectres'
         ? 'Blank uses 1.0 creator observation (base vs build-reduced unknown)'
-        : skill.id === 'crag-leaper' ? 'Blank uses 1.0 player observation (medium confidence)' : 'Blank uses pre-1.0 Spectre cost'
+        : skill.reservation.source === 'player_10_spectres'
+          ? `Blank uses ${skill.reservation.constant[0]} Spirit from a 1.0 player report (pre-1.0 estimate ${skill.reservation.pre10_estimate})`
+          : 'Blank uses pre-1.0 Spectre cost'
       : skill.reservation.constant
         ? 'Blank uses fixed Spirit cost'
         : 'Blank uses 1.0 table cost'
@@ -6126,7 +6140,9 @@ test('Custom base Spirit overrides work for every modeled minion and companion, 
   assert.equal(baseSpiritFieldCaption('frost-wraith'), 'Blank uses pre-1.0 Spectre cost')
   assert.equal(baseSpiritFieldCaption('lightning-wraith'), 'Blank uses pre-1.0 Spectre cost')
   assert.equal(baseSpiritFieldCaption('vaal-guard'), 'Blank uses 1.0 creator observation (base vs build-reduced unknown)')
-  assert.equal(baseSpiritFieldCaption('plague-harvester'), 'Blank uses 1.0 creator observation (base vs build-reduced unknown)')
+  assert.equal(baseSpiritFieldCaption('plague-harvester'), 'Blank uses 84 Spirit from a 1.0 player report (pre-1.0 estimate 84)')
+  assert.equal(baseSpiritFieldCaption('crag-leaper'), 'Blank uses 22 Spirit from a 1.0 player report (pre-1.0 estimate 34)')
+  assert.equal(baseSpiritFieldCaption('drowned-crawler'), 'Blank uses 58 Spirit from a 1.0 player report (pre-1.0 estimate 67)')
   assertAbsent(view.control('forgotten-stag-base-spirit'))
   assertAbsent(view.control('powered-zealot-base-spirit'))
   assert.equal(baseSpiritFieldCaption('hound'), 'Blank uses fixed Spirit cost')
@@ -6296,8 +6312,7 @@ test('issue-link helpers validate GitHub issue URLs, default to REPO_URL, and ke
   ]))
   const bigOverrides = {
     spirit: 1200,
-    free_warriors_from_sceptre: 0,
-    discipline_level: 20,
+    free_warriors_from_sceptre: 2,
     sceptre_mods: {
       ally_damage_percent: 120,
       ally_attack_speed_percent: 30,
@@ -6844,7 +6859,7 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
   selectSceptreOption(view, 'other')
   view.control('gem-level-bonus').props.onInput(inputEvent('2'))
   view.control('skill-level-1-remove').props.onClick()
-  view.control('skill-level-3').props.onInput(inputEvent('2'))
+  view.control('skill-level-5').props.onInput(inputEvent('2'))
   assert.deepEqual(view.nodes().filter(n => n.props?.['data-skill-level'] !== undefined).map(n => n.props['data-skill-level']), [2, 3, 4, 5])
 
   pobInput().props.onInput({ currentTarget: { value: fixtureCode } })
@@ -6866,8 +6881,8 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
     [1, 2, 3, 4, 5],
     'PoB import restores hidden default Lv 1 row',
   )
-  assert.equal(valueOf(view.control('skill-level-3')), 2, 'PoB import preserves configured skill inventory count')
-  assert.deepEqual(workers.at(-1).request.options.overrides.skill_gems_by_level, { 3: 2 })
+  assert.equal(valueOf(view.control('skill-level-5')), 2, 'PoB import preserves configured skill inventory count')
+  assert.deepEqual(workers.at(-1).request.options.overrides.skill_gems_by_level, { 5: 2 })
 
   // Import report shows applied summary, Count note and ignored items clearly.
   const reportText = text(node(n => n.props?.class === 'pob-import-report'))
@@ -6890,7 +6905,7 @@ test('PoB2 import prefills inputs, reports ignored items, loads sandbox, and Cop
   const worker = workers.at(-1)
   const subsetGroups = Object.fromEntries(research.planning_catalog.skills.map(s => [
     s.id,
-    { ...(worker.request.options.overrides.groups?.[s.id] ?? {}), summoned: s.id === 'frost-mage' || s.id === 'warrior' },
+    { ...(worker.request.options.overrides.groups?.[s.id] ?? {}), summoned: s.id === 'frost-mage' || s.id === 'sniper' },
   ]))
   const fastResult = compareMinionOptions(worker.request.journal, worker.request.research, {
     ...worker.request.options,
@@ -6983,11 +6998,11 @@ test('pos-r5um: require_full_supports defaults OFF, warns when limit < sockets, 
   assert.equal(requests.length, requestsBeforeFix + 1)
   assert.equal(requests.at(-1).options.overrides.require_full_supports, false)
   const fixed = respond()
-  assert.equal(fixed.rows.length, 6, 'Ranks only the 6 real nonempty lineups with no empty card')
+  assert.equal(fixed.rows.length, 2, 'Only Snipers are available without a Warrior sceptre')
   assert.ok(fixed.rows.every(row => row.candidate.allocations.length > 0))
   assert.deepEqual(fixed.rows[0].candidate.allocations, [{ group: 'sniper', count: 2, supports: ['Minion Mastery'] }])
-  assert.deepEqual(fixed.rows[1].candidate.allocations, [{ group: 'warrior', count: 3, supports: ['Minion Mastery'] }])
-  assert.equal(view.nodes().filter(n => n.props?.class?.includes('army-card')).length, 6)
+  assert.equal(fixed.rows[1].candidate.allocations[0].group, 'sniper')
+  assert.equal(view.nodes().filter(n => n.props?.class?.includes('army-card')).length, 2)
 
   // Explicit saved require_full_supports: true keeps its value across reload, and Reset returns it to OFF.
   view.control('require-full-supports').props.onChange({ currentTarget: { checked: true } })
@@ -10900,7 +10915,43 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assertAbsent(view.control('hound-presence'))
   view.dispose()
 
+  // Restoring a stage from either source keeps the saved totals until the player reapplies it.
+  items.clear()
+  address.location.search = ''
+  view = await clientView(t, WorkerClass)
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: true } })
+  view.control('unique-item-trenchtimbre').props.onChange({ currentTarget: { checked: true } })
+  view.control('stage-late-campaign').props.onClick()
+  submit(view, true)
+  const link = address.location.search
+  assert.equal(link, '?v=4&stage=late-campaign&spirit=420&uniq=enfolding-dawn,trenchtimbre&lvl=13&bonus=4')
+  view.dispose()
+  for (const search of ['', link]) {
+    if (search) items.clear()
+    address.location.search = search
+    view = await clientView(t, WorkerClass, 'default', {}, v => v.MinionOptions({ compareFeedbackMinMs: 0 }))
+    assertAbsent(stageStatus(view))
+    assert.equal(valueOf(view.control('spirit')), 420)
+    assert.equal(valueOf(view.control('gem-level-bonus')), 4)
+    view.control('stage-late-campaign').props.onClick()
+    view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: false } })
+    view.control('unique-item-trenchtimbre').props.onChange({ currentTarget: { checked: false } })
+    assert.equal(valueOf(view.control('spirit')), 320)
+    assert.equal(valueOf(view.control('gem-level-bonus')), 3)
+    view.dispose()
+  }
+
+  // Older links could retain a unique while losing its contributions on stage reapplication.
+  address.location.search = '?v=4&stage=endgame&uniq=chober-chaber&spirit=440&bonus=8&lvl=19&fw=0'
+  view = await clientView(t, WorkerClass, 'default', {}, v => v.MinionOptions({ compareFeedbackMinMs: 0 }))
+  assert.equal(view.control('unique-item-chober-chaber').props.checked, true)
+  assert.equal(valueOf(view.control('spirit')), 440)
+  assert.equal(valueOf(view.control('gem-level-bonus')), 8)
+  assert.equal(text(stageStatus(view)), 'Endgame (edited)')
+  view.dispose()
+
   // 4. localStorage migration matrix: v=2 (pos-bc94) preserves omitted fw=0 and locked Hound; legacy preserves fw=2 and unlocked Hound; v=3 preserves fw=2 and locked Hound.
+  address.location.search = ''
   items.clear()
   items.set(savedInputsVersionKey, '2')
   items.set(savedInputsKey, JSON.stringify({ spirit: 160, effective_level: 9 }))
@@ -10990,10 +11041,11 @@ test('Step 0 Where are you? stage picker populates editable presets, tracks manu
   assert.equal(view.control('stage-endgame').props['aria-pressed'], true, 'Endgame stays selected with Chober Chaber equipped')
   assert.equal(String(view.control('stage-endgame').props.class ?? '').includes('is-edited'), false, 'Endgame chip is not marked edited')
   assertAbsent(stageStatus(view), 'Endgame with Chober Chaber does not show Endgame (edited) badge')
-  assert.doesNotMatch(stageCaption(view), /edited|Customized/)
+  assert.match(stageCaption(view), /Lv 19, \+10 minion levels, 490 Spirit, Other \/ no sceptre .*including selected uniques/)
+  assert.match(view.control('stage-early-campaign').props.title, /270 Spirit.*including selected uniques/)
   assert.equal(valueOf(view.control('effective-level')), 19)
-  assert.equal(valueOf(view.control('gem-level-bonus')), 8)
-  assert.equal(valueOf(view.control('spirit')), 440)
+  assert.equal(valueOf(view.control('gem-level-bonus')), 10)
+  assert.equal(valueOf(view.control('spirit')), 490)
   const skipNotice = stageNoticeInStep0()
   assert.ok(skipNotice, 'Step 0 stage picker renders the sceptre-conflict notice even with Unique items drawer collapsed')
   assert.equal(skipNotice.props.role, 'status')
@@ -11134,6 +11186,10 @@ test('Step 1 and Step 2 defaults hints track the active Step 0 stage preset, hid
   )
   assert.doesNotMatch(`${text(initialHint)}\n${spiritHintText(view)}\n${gemLevelHintText(view)}`, /;/)
 
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: true } })
+  assert.match(spiritHintText(view), /Early campaign starts at 220 Spirit\. Your total is 320 Spirit including selected uniques\./)
+  view.control('unique-item-enfolding-dawn').props.onChange({ currentTarget: { checked: false } })
+
   // 2. Picking Late campaign, Early maps, and Endgame updates all three hints dynamically.
   const stageExpectations = [
     ['late-campaign', 'Late campaign', 320, 13, 3],
@@ -11166,13 +11222,14 @@ test('Step 1 and Step 2 defaults hints track the active Step 0 stage preset, hid
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'endgame')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Endgame starting assumptions. Starts at 440 Spirit, gem level 19, +8 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Endgame starting assumptions including selected uniques. Starts at 490 Spirit, gem level 19, +10 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
+  assert.match(spiritHintText(view), /Endgame starts at 440 Spirit\. Your total is 490 Spirit including selected uniques\./)
   view.control('stage-early-campaign').props.onClick()
   assert.equal(defaultsHintNode(view)?.props['data-defaults-hint'], 'early-campaign')
   assert.equal(
     text(defaultsHintNode(view)),
-    'Early campaign starting assumptions. Starts at 220 Spirit, gem level 7, +1 minion level, and Other / no sceptre (0 free Warriors). All values stay editable.',
+    'Early campaign starting assumptions including selected uniques. Starts at 270 Spirit, gem level 7, +3 minion levels, and Other / no sceptre (0 free Warriors). All values stay editable.',
   )
   assert.doesNotMatch(text(defaultsHintNode(view)), /;/)
 
@@ -11273,4 +11330,30 @@ test('legacy shared and saved hidden Spectre settings are omitted with one non-e
       view.dispose()
     }
   }
+})
+
+test('optional character level saves, explains the cap and clears without rewriting the gem input', async t => {
+  const { items } = browserStorage(t)
+  const requests = []
+  const view = await clientView(t, class { postMessage(request) { requests.push(request) } terminate() {} })
+  const save = () => view.nodes().find(node => node.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: 'save-inputs' } })
+  const field = () => view.control('character-level')
+  assert.equal(valueOf(field()), '')
+  field().props.onInput(inputEvent('17'))
+  view.control('show-unavailable-minions').props.onChange({ currentTarget: { checked: true } })
+  assertAbsent(view.control('bind-spectre-level-custom'))
+  assert.match(text(view.control('frost-wraith-presence').parent), /Requires character level 22/)
+  assert.match(view.control('sniper-level-custom').props.title, /Lv 6/)
+  assert.match(view.control('warrior-level-custom').props.title, /Lv 8/)
+  assert.match(text(view.nodes().find(node => node.props?.['data-character-level-hint'] !== undefined)), /Character level 17.*7.*22/)
+  const summary = () => view.nodes().filter(n => n.props?.class === 'step-collapsed-summary').map(text).join(' ')
+  assert.match(summary(), /Gem level 5 \(\+1\) · Character level 17/)
+  save()
+  assert.equal(JSON.parse(items.get(savedInputsKey)).character_level, 17)
+  assert.equal(requests.at(-1).options.overrides.character_level, 17)
+  assert.equal(valueOf(view.control('effective-level')), 7)
+  field().props.onInput(inputEvent(''))
+  assert.match(summary(), /Gem level 7 \(\+1\)/)
+  save()
+  assert.equal(JSON.parse(items.get(savedInputsKey)).character_level, undefined)
 })

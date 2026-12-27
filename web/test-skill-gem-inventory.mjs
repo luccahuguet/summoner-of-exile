@@ -105,15 +105,15 @@ function bruteForceSkillGemOracle(b, r, overrides, activeIds, supportNames, metr
   }
 }
 
-test('usesUncutSkillGem classifies all 22 modeled 1.0.0 skills accurately and normalization validates 1..20 counts', () => {
+test('usesUncutSkillGem classifies all 23 modeled 1.0.0 skills accurately and normalization validates 1..20 counts', () => {
   const uncutIds = research.planning_catalog.skills.filter(usesUncutSkillGem).map(s => s.id).sort()
   const nonUncutIds = research.planning_catalog.skills.filter(s => !usesUncutSkillGem(s)).map(s => s.id).sort()
   assert.deepEqual(nonUncutIds, ['hound', 'ravenous-swarm', 'rhoa-companion', 'warrior', 'wolf-pack'], 'Ravenous Swarm, Wolf Pack, Rhoa Companion (Spirit gems), Warrior (sceptre), and Hound (Ascendancy) stay outside Uncut Skill Gem matching')
   assert.deepEqual(uncutIds, [
-    'arsonist', 'brute', 'cleric', 'crag-leaper', 'faridun-impaler', 'forgotten-stag', 'frost-mage', 'frost-wraith', 'gargantuan-wasp',
+    'arsonist', 'brute', 'cleric', 'crag-leaper', 'drowned-crawler', 'faridun-impaler', 'forgotten-stag', 'frost-mage', 'frost-wraith', 'gargantuan-wasp',
     'lightning-wraith', 'plague-harvester', 'powered-zealot', 'reaver', 'sniper',
     'storm-mage', 'unearthed-runecaster', 'vaal-guard',
-  ], 'All 7 skeletal Uncut Skill Gem skills + all 10 distinct Bind Spectre species consume Uncut Skill Gems')
+  ], 'All 7 skeletal Uncut Skill Gem skills + all 11 distinct Bind Spectre species consume Uncut Skill Gems')
 
   assert.equal(normalizeSkillGemsByLevel(undefined), null)
   assert.equal(normalizeSkillGemsByLevel({}), null)
@@ -854,4 +854,72 @@ test('mixed finite + unlimited skill_gems_by_level enforces Bind Spectre Lv7+ is
   assert.equal(sandboxUsage.totalUsed, 2)
   assert.equal(sandboxUsage.totalOwned, Infinity)
   assert.equal(formatSkillInventoryUsage(sandboxUsage), 'Lv20 unlimited (2 used)')
+})
+
+test('character level caps common engraving before bonuses and leaves grants and final overrides alone', () => {
+  for (const [character_level, base] of [[1, 1], [17, 5], [22, 7], [26, 8], [31, 9], [35, 9], [36, 10], [46, 12], [52, 13], [58, 14], [64, 15], [90, 20], [100, 20]]) {
+    const { snapshot, commonGemLevel } = prepareMinionComparison(defaultPublicJournal, research, { overrides: {
+      character_level, effective_level: 20, gem_level_bonus: 4, warrior_sceptre_level: 13, discipline_level: 15,
+      groups: { hound: { unlocked: true, summoned: true }, arsonist: { effective_level: 19 } },
+    } })
+    const group = id => snapshot.groups.find(g => g.id === id)
+    assert.equal(commonGemLevel, base)
+    assert.equal(group('sniper').inputs.effectiveLevel.value, base + 4)
+    assert.equal(group('reaver').eligible, base >= 9)
+    assert.equal(group('frost-wraith').eligible, base >= 7)
+    assert.equal(group('wolf-pack').eligible, base >= 8)
+    assert.equal(group('arsonist').inputs.effectiveLevel.value, 19)
+    assert.equal(group('arsonist').eligible, base >= 3)
+    assert.equal(group('warrior').inputs.effectiveLevel.value, 17)
+    assert.equal(group('hound').inputs.effectiveLevel.value, 24)
+    assert.equal(snapshot.resources.disciplineLevel, 15)
+  }
+  for (const character_level of [0, 101, 17.5, '17', null]) {
+    assert.throws(() => normalizeMinionPlanning(journal, research, { character_level }), /character level/i)
+  }
+})
+
+test('character level filters owned gems before fixed, ranked, and pinned assignments without downgrading them', () => {
+  const overrides = { character_level: 17, effective_level: 1, gem_level_bonus: 4, spirit: 100,
+    skill_gems_by_level: { 5: 1, 9: 'unlimited', 10: 1 }, required_groups: ['sniper'], max_support_gems: 1,
+    free_warriors_from_sceptre: 0, groups: { warrior: { summoned: false } } }
+  const { snapshot, assumptions, rows } = compareMinionOptions(defaultPublicJournal, research, { overrides })
+  assert.ok(rows.length)
+  for (const row of rows) {
+    assert.deepEqual(row.candidate.allocations.map(a => a.skillGemLevel), [5])
+    assert.equal(row.candidate.units[0].effective_level, 9)
+  }
+  const fixed = skillGemLevel => evaluateMinionCandidate(snapshot, assumptions, [
+    { group: 'sniper', count: 1, supports: ['Minion Mastery'], skillGemLevel },
+  ])
+  const sniper = fixed(5).candidate.units[0]
+  assert.equal(sniper.effective_level, 9)
+  const masteryCost = snapshot.groups.find(g => g.id === 'sniper').skill.reservation.costs[10 - 1]
+  assert.deepEqual(sniper.base_spirit, [masteryCost, masteryCost])
+  assert.ok(fixed(9).reasons.includes('Skill gem inventory'))
+  assert.match(skillGemBudgetSummary(snapshot), /Character level 17.*9.*31.*10.*36/)
+  assert.equal(snapshot.groups.find(g => g.id === 'reaver').eligible, false)
+  const pins = normalizeMinionPlanning(journal, research, { ...overrides, required_groups: ['sniper', 'arsonist'] })
+  assert.match(pins.diagnostics.find(d => d.code === 'pinned-skill-gems').message, /usable skill gems at character level 17/)
+  const empty = compareMinionOptions(defaultPublicJournal, research, { overrides: {
+    ...overrides, required_groups: [], skill_gems_by_level: { 9: 1 },
+    groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'sniper' }])),
+  } })
+  assert.match(empty.diagnostics.find(d => d.code === 'insufficient-skill-gems').message, /usable skill gems at character level 17 \(0 gems\)/)
+  const onlyNine = { effective_level: 1, skill_gems_by_level: { 9: 1 }, required_groups: ['reaver'] }
+  const blocked = normalizeMinionPlanning(journal, research, { ...onlyNine, character_level: 17 })
+  assert.equal(skillInventoryTotal(blocked.resources.skillGemsByLevel), 0)
+  assert.equal(blocked.groups.find(g => g.id === 'sniper').eligible, false)
+  assert.ok(blocked.diagnostics.some(d => d.code === 'pinned-unavailable' && /character level 31/i.test(d.message)))
+  const unrestricted = normalizeMinionPlanning(journal, research, onlyNine)
+  assert.equal(unrestricted.groups.find(g => g.id === 'reaver').eligible, true)
+  assert.equal(Object.hasOwn(unrestricted.resources, 'characterLevel'), false)
+})
+
+test('character level links preserve the requested level and all inventory rows', () => {
+  const overrides = { ...publicDefaultInputs, effective_level: 10, character_level: 17, skill_gems_by_level: { 9: 'unlimited' } }
+  const query = encodeShareUrl({ metric: 'averageDps', case: 'default', includeSupportVariants: false, overrides })
+  assert.equal(query, '?v=4&lvl=10&clvl=17&skinv=9xinf')
+  assert.deepEqual(decodeShareUrl(query, research).state.overrides, canonicalShareOverrides(overrides))
+  for (const level of ['0', '101', '2.5']) assert.ok(decodeShareUrl('?v=4&clvl=' + level, research).error)
 })

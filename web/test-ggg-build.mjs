@@ -55,7 +55,7 @@ function assertValidGggBuildSchema(exported) {
   }
 }
 
-test('exportGggBuild maps all 20 non-granted minion profiles and all 42 supports to verified BaseItemTypes IDs', () => {
+test('exportGggBuild maps all 21 non-granted minion profiles and all 42 supports to verified BaseItemTypes IDs', () => {
   const enabledFixture = structuredClone(research)
   delete enabledFixture.planning_catalog.skills.find(skill => skill.id === 'powered-zealot').disabled_reason
   delete enabledFixture.planning_catalog.skills.find(skill => skill.id === 'forgotten-stag').disabled_reason
@@ -71,8 +71,9 @@ test('exportGggBuild maps all 20 non-granted minion profiles and all 42 supports
       'powered-zealot': { summoned: true },
       'unearthed-runecaster': { summoned: true },
       'faridun-impaler': { summoned: true },
-      'forgotten-stag': { summoned: true },
       'crag-leaper': { summoned: true },
+      'drowned-crawler': { summoned: true },
+      'forgotten-stag': { summoned: true },
       'wolf-pack': { summoned: true },
       'rhoa-companion': { summoned: true },
       'ravenous-swarm': { summoned: true },
@@ -80,12 +81,12 @@ test('exportGggBuild maps all 20 non-granted minion profiles and all 42 supports
   })
 
   const uncutSkills = research.planning_catalog.skills.filter(skill => skill.grant === null)
-  assert.equal(uncutSkills.length, 20, '10 non-Spectre Uncut Gem skills + 10 Bind Spectre species')
+  assert.equal(uncutSkills.length, 21, '10 non-Spectre Uncut Gem skills + 11 Bind Spectre species')
 
   const allSupportNames = research.planning_catalog.supports.map(s => s.name)
   assert.equal(allSupportNames.length, 42)
 
-  // Distribute all 42 supports across the 18 uncut skills so every skill and every support is exercised.
+  // Distribute all 42 supports across the 21 uncut skills so every skill and every support is exercised.
   const allocations = uncutSkills.map((skill, idx) => ({
     group: skill.id,
     count: idx === 0 ? 3 : 1,
@@ -317,4 +318,12 @@ test('exportGggBuild throws loudly on unknown skill, unknown support or invalid 
     () => exportGggBuild({ allocations: [{ group: 'sniper', count: -1, supports: [] }] }),
     /Invalid allocation count/,
   )
+})
+
+test('character level and capped engraving reach the Build Planner description', () => {
+  const snapshot = normalizeMinionPlanning(defaultPublicJournal, research, { effective_level: 9, character_level: 17 })
+  const exported = exportGggBuild({ allocations: [{ group: 'sniper', count: 1, supports: [] }] }, { snapshot })
+  assertValidGggBuildSchema(exported)
+  assert.match(exported.build.description, /Character level 17/)
+  assert.match(exported.build.skills[0].additional_text, /Gem level 5/)
 })

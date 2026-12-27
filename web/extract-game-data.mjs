@@ -89,6 +89,7 @@ export const MODELED_ACTORS = [
   { id: 'unearthed-runecaster', name: 'Unearthed Runecaster', kind: 'spectre', monsterVarietyId: 'Metadata/Monsters/LeagueExpeditionNew/MercurialArmour/MercurialArmourCaster', pobKey: 'Metadata/Monsters/LeagueExpeditionNew/MercurialArmour/MercurialArmourCaster', pobFile: 'src/Data/Spectres.lua' },
   { id: 'faridun-impaler', name: 'Faridun Impaler', kind: 'spectre', monsterVarietyId: 'Metadata/Monsters/Mutewind/MutewindWomanSpearCorrodedEliteSpectre_', pobKey: 'Metadata/Monsters/Mutewind/MutewindWomanSpearCorrodedEliteSpectre_', pobFile: 'src/Data/Spectres.lua' },
   { id: 'crag-leaper', name: 'Crag Leaper', kind: 'spectre', monsterVarietyId: 'Metadata/Monsters/SandLeaper02/DesertLeaper1_', pobKey: 'Metadata/Monsters/SandLeaper02/DesertLeaper1_', pobFile: 'src/Data/Spectres.lua' },
+  { id: 'drowned-crawler', name: 'Drowned Crawler', kind: 'spectre', monsterVarietyId: 'Metadata/Monsters/DrownedCrawler/DrownedCrawler__', pobKey: 'Metadata/Monsters/DrownedCrawler/DrownedCrawler__', pobFile: 'src/Data/Spectres.lua' },
   { id: 'forgotten-stag', name: 'Forgotten Stag', kind: 'spectre', monsterVarietyId: 'Metadata/Monsters/FallenGods/FallenStag', pobKey: 'Metadata/Monsters/LeagueRitual/DryadFaction/DruidicFallenStag', pobFile: 'src/Data/Spectres.lua' },
 ]
 

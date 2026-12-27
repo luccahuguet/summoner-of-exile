@@ -19,7 +19,7 @@ function fixture({ names, supports, maxCounts = {}, overrides = {}, groups = {},
   if (muster) r.planning_catalog.supports.find(s => s.name === 'Muster').compatible_groups = muster
   for (const skill of r.planning_catalog.skills) skill.max_count = maxCounts[skill.id] ?? 1
   const groupOverrides = Object.fromEntries(r.planning_catalog.skills.map(s => [s.id, { summoned: names.includes(s.id), ...(costs[s.id] ? { base_spirit: costs[s.id] } : {}), ...groups[s.id] }]))
-  const { snapshot, assumptions } = prepareMinionComparison(defaultPublicJournal, r, { overrides: { effective_level: 10, quality: 20, bones_of_ullr_efficiency_percent: 0, free_warriors_from_sceptre: 0, ...overrides, groups: groupOverrides } })
+  const { snapshot, assumptions } = prepareMinionComparison(defaultPublicJournal, r, { overrides: { effective_level: 10, quality: 20, bones_of_ullr_efficiency_percent: 0, free_warriors_from_sceptre: 1, ...overrides, groups: groupOverrides } })
   return { r, snapshot, assumptions }
 }
 
@@ -92,8 +92,10 @@ test('infeasible Muster contexts are skipped before traversal with exact exhaust
       const undead = [...new Set(candidate.allocations.map(a => f.snapshot.groups.find(g => g.id === a.group)).filter(g => isUndeadMinion(g.skill)).map(g => g.revivingType))].sort()
       if (undead.length) assert.ok(prepared.has(JSON.stringify(['context', undead])), `${label} keeps the context of ${candidate.id}`)
     }
-    if (setup.label !== 'Spirit for every type') assert.ok(contexts.scenarios.length < 2 ** types.length, `${label} skips unaffordable type contexts`)
-    else assert.equal(contexts.scenarios.length, 2 ** types.length, `${label} keeps every affordable type context`)
+    // Partial sets force the free Warrior type in every Muster context, plus the regular scenario.
+    const allContexts = full ? 2 ** types.length : 1 + 2 ** (types.length - 1)
+    if (setup.label !== 'Spirit for every type') assert.ok(contexts.scenarios.length < allContexts, `${label} skips unaffordable type contexts`)
+    else assert.equal(contexts.scenarios.length, allContexts, `${label} keeps every affordable type context`)
     // Bounded placement scenarios follow the same reservation.
     const bounded = createMusterRankingSearch(f.snapshot, f.assumptions, undefined, undefined, false, full).batch(undefined, undefined, () => true)
     assert.deepEqual(ids(bounded.candidates), ids(oracle), `${label} bounded domain`)
@@ -122,7 +124,7 @@ test('large equivalent-loadout classes canonicalize without Cartesian expansion 
   const dead = Object.fromEntries(['warrior', 'sniper', 'reaver', 'arsonist', 'brute'].map(id => [id, zero]))
   for (const includeSupportVariants of [false, true]) {
     const started = performance.now()
-    const result = compareMinionOptions(defaultPublicJournal, research, { metric: 'averageDps', includeSupportVariants, overrides: { spirit: 500, effective_level: 10, quality: 20, groups: dead } })
+    const result = compareMinionOptions(defaultPublicJournal, research, { metric: 'averageDps', includeSupportVariants, overrides: { free_warriors_from_sceptre: 2, spirit: 500, effective_level: 10, quality: 20, groups: dead } })
     const elapsed = performance.now() - started
     assert.equal(result.rows.length, rankedRowLimit)
     assert.ok(elapsed < 60000, `Five dead groups with variants ${includeSupportVariants} finished in ${Math.round(elapsed)} ms`)

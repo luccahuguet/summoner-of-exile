@@ -1,6 +1,6 @@
 // Artwork provenance: public/icons/sources.json.
 // Lightning Wraith, Vaal Guard, Gargantuan Wasp, Plague Harvester, Powered Zealot,
-// Unearthed Runecaster, Faridun Impaler, Crag Leaper and Forgotten Stag use the Bind Spectre skill icon.
+// Unearthed Runecaster, Faridun Impaler, Crag Leaper, Drowned Crawler and Forgotten Stag use the Bind Spectre skill icon.
 export const gameIcons: Readonly<Record<string, string>> = Object.freeze({
   'Skeletal Sniper': 'skeletal-sniper',
   'Skeletal Storm Mage': 'skeletal-storm-mage',
@@ -23,6 +23,7 @@ export const gameIcons: Readonly<Record<string, string>> = Object.freeze({
   'Unearthed Runecaster': 'bind-spectre',
   'Faridun Impaler': 'bind-spectre',
   'Crag Leaper': 'bind-spectre',
+  'Drowned Crawler': 'bind-spectre',
   'Forgotten Stag': 'bind-spectre',
   'Cold Attunement': 'cold-attunement',
   'Lightning Attunement': 'lightning-attunement',

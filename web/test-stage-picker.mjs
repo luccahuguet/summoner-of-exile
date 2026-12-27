@@ -36,8 +36,37 @@ import {
   shareVersion,
 } from './src/share-url.ts'
 import { buildSuperCopyMarkdown } from './src/super-copy.ts'
+import { clearUniquesFromOverrides, toggleUniqueInOverrides } from './src/unique-items.ts'
 
 const research = loadResolvedMinionCatalog()
+
+test('stage selection and unique changes commute, including reapplication, swaps and removal', () => {
+  const equip = (inputs, id) => toggleUniqueInOverrides(inputs, id, true).overrides
+  const early = applyProgressionStageOverrides({}, 'early-campaign')
+  const dawn = equip(early, 'enfolding-dawn')
+  assert.equal(dawn.spirit, 320)
+  assert.deepEqual(applyProgressionStageOverrides(dawn, 'early-campaign'), dawn)
+  assert.deepEqual(toggleUniqueInOverrides(dawn, 'enfolding-dawn', false).overrides, early)
+
+  const club = applyProgressionStageOverrides(equip(early, 'trenchtimbre'), 'late-campaign')
+  assert.deepEqual([club.spirit, club.gem_level_bonus], [320, 4])
+  assert.deepEqual(toggleUniqueInOverrides(club, 'trenchtimbre', false).overrides, applyProgressionStageOverrides({}, 'late-campaign'))
+
+  const gear = equip(equip(dawn, 'bones-of-ullr'), 'leer-cast')
+  const maps = applyProgressionStageOverrides(gear, 'early-maps')
+  const both = equip(maps, 'trenchtimbre')
+  assert.deepEqual(applyProgressionStageOverrides(equip(gear, 'trenchtimbre'), 'early-maps'), both)
+  assert.deepEqual([both.spirit, both.gem_level_bonus], [480, 6])
+  assert.equal(matchesProgressionStagePreset('early-maps', both), true)
+  assert.equal(matchesProgressionStagePreset('early-maps', { ...both, gem_level_bonus: 5 }), false)
+  assert.equal(both.bones_of_ullr_efficiency_percent, 25)
+  assert.equal(both.sceptre_mods.ally_damage_percent, 50)
+  const swapped = equip({ ...both, spirit: 450 }, 'soul-mantle')
+  assert.equal(swapped.spirit, 425)
+  const restored = applyProgressionStageOverrides(swapped, 'early-maps')
+  assert.equal(restored.spirit, 455)
+  assert.deepEqual(clearUniquesFromOverrides(restored).overrides, applyProgressionStageOverrides({ bones_of_ullr_efficiency_percent: 0 }, 'early-maps'))
+})
 
 test('progressionStages catalog exposes exact derived editable assumptions with zero semicolons and strict validation', () => {
   assert.deepEqual(progressionStageIds, ['early-campaign', 'late-campaign', 'early-maps', 'endgame'])
@@ -94,13 +123,17 @@ test('progressionStages catalog exposes exact derived editable assumptions with 
   assert.equal(defaultApplied.free_warriors_from_sceptre, 2)
 
   // Sceptre-blocking uniques keep free_warriors_from_sceptre at 0 when applying any stage so impossible 2H/Shrine/dual-hand + Rattling setups never occur.
-  for (const conflictingUniques of [['chober-chaber'], ['guiding-palm-fire'], ['trenchtimbre', 'prism-guardian']]) {
+  for (const [conflictingUniques, spirit, bonus] of [
+    [['chober-chaber'], 490, 10],
+    [['guiding-palm-fire'], 440, 8],
+    [['trenchtimbre', 'prism-guardian'], 490, 9],
+  ]) {
     const appliedConflict = applyProgressionStageOverrides({ uniques: conflictingUniques, discipline_level: 10 }, 'endgame')
     assert.deepEqual(appliedConflict.uniques, conflictingUniques)
     assert.equal(appliedConflict.stage, 'endgame')
     assert.equal(appliedConflict.effective_level, 19)
-    assert.equal(appliedConflict.gem_level_bonus, 8)
-    assert.equal(appliedConflict.spirit, 440)
+    assert.equal(appliedConflict.gem_level_bonus, bonus)
+    assert.equal(appliedConflict.spirit, spirit)
     assert.equal(appliedConflict.free_warriors_from_sceptre, 0, `${conflictingUniques.join('+')} blocks Rattling free Warriors`)
     assert.equal(appliedConflict.discipline_level, undefined)
     assert.equal(matchesProgressionStagePreset('endgame', appliedConflict), true, `${conflictingUniques.join('+')} conflict-adjusted fw=0 matches Endgame preset`)
@@ -313,6 +346,10 @@ test('Super copy, comparisonCacheKey, YAML planning files, and CLI handle progre
   const mdEdited = buildSuperCopyMarkdown({ result: earlyMapsEdited, rowIndex: 0 })
   assert.ok(!mdEdited.includes(';'), 'Super copy edited stage has no semicolons')
   assert.ok(mdEdited.includes('- **Starting stage assumption**: Early maps (edited) (Lv 15, +5 minion levels, 380 Spirit, Rattling Sceptre (2 free Warriors)) — editable starting assumption only, never applied as a hidden modifier'))
+
+  const withWeapon = applyProgressionStageOverrides({ groups: pool, uniques: ['chober-chaber'] }, 'early-maps')
+  const mdWeapon = buildSuperCopyMarkdown({ result: compareMinionOptions(defaultPublicJournal, research, { overrides: withWeapon }), rowIndex: 0 })
+  assert.ok(mdWeapon.includes('Early maps (Lv 15, +7 minion levels, 430 Spirit, Other / no sceptre (0 free Warriors), including selected uniques)'))
 
   // CLI --stage and YAML planning file round-trip.
   const dir = mkdtempSync(join(tmpdir(), 'soe-stage-cli-'))

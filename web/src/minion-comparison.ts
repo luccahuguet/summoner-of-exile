@@ -3,7 +3,7 @@ import { ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceU
 import type { ArmyArmourBreak, ArmyMetricBound, ArmyScenario, ArmyScoreReference, DamageAssumptions, DamageMetric, FreezeCalibration, HitComponent, RankingObjective } from './minion-budget.ts'
 import { createMusterRankingSearch, evaluateMusterCandidate, musterDamageMultiplier } from './minion-muster.ts'
 import type { MusterCandidate } from './minion-muster.ts'
-import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency } from './minion-planning.ts'
+import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, describeSkillInventory, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency } from './minion-planning.ts'
 import { minimumPinnedSkillSpirit, minimumSpiritSkillAssignment, unitFor } from './minion-search.ts'
 import type { MinionAllocation } from './minion-search.ts'
 import type { PlanningJournal, PlanningOverrides, PlanningResearch, PlanningSnapshot } from './minion-planning.ts'
@@ -223,7 +223,7 @@ export function prepareMinionComparison(journal: PlanningJournal, research: Mini
   calculateArmyHits([], 1, { ...research.damage_assumptions, ...combat, ...damage, frost_mage_quality: quality, bind_spectre_quality: quality }, {}) // Target defaults must not hide malformed caller inputs.
   const targetInputs = Object.fromEntries(Object.entries(overrides.target ?? {}).filter(([, value]) => value !== undefined))
   const requirements = snapshot.catalog.skill_requirements.character_levels
-  const gem = overrides.effective_level
+  const gem = snapshot.resources.commonGemLevel ?? overrides.effective_level
   const bandMidpoint = (levelIndex: number) => levelIndex >= 1 && levelIndex < requirements.length
     ? Math.round((Math.max(1, requirements[levelIndex - 1]) + requirements[levelIndex] - 1) / 2)
     : null
@@ -425,7 +425,7 @@ export function prepareMinionComparison(journal: PlanningJournal, research: Mini
     armourSource: suppliedArmour ? ('supplied' as const) : legacyTarget ? ('legacy default' as const) : resolvedBossPreset ? ('boss preset' as const) : ('table' as const),
     bossPreset: resolvedBossPreset,
   }
-  return { snapshot, assumptions, target, commonGemLevel: gem, gemLevelBonus: overrides.gem_level_bonus ?? 0, metric, objective, case: selectedCase, includeSupportVariants }
+  return { snapshot, assumptions, target, requestedGemLevel: overrides.effective_level, commonGemLevel: gem, gemLevelBonus: overrides.gem_level_bonus ?? 0, metric, objective, case: selectedCase, includeSupportVariants }
 }
 
 function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope: string; code: string; message: string }[]) {
@@ -435,7 +435,7 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
   const active = snapshot.groups.filter(g => g.eligible && g.inputs.summoned.value !== false && (g.skill.grant !== 'ascendancy' || g.inputs.summoned.value === true))
   if (!active.length) {
     if (snapshot.resources.skillGemsByLevel !== null && snapshot.groups.some(g => g.usesSkillGem && !g.eligible && g.inputs.summoned.value !== false)) {
-      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your owned skill gems (${formatSkillInventory(snapshot.resources.skillGemsByLevel)}). Add skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
+      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. Add usable skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
     }
     if (snapshot.eligibleGroups.length) return [{ scope: 'search', code: 'no-enabled-minions', message: 'No minions are enabled in the minion pool. Enable at least one minion to compare lineups.' }]
     return existing.some(d => d.code === 'empty-domain') ? [] : [{ scope: 'search', code: 'empty-domain', message: 'No feasible lineups under the declared inputs and resources.' }]
@@ -444,7 +444,7 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
   if (spirit !== null && snapshot.resources.skillGemsByLevel !== null && snapshot.resources.requiredGroups.length) {
     const pinnedMin = minimumPinnedSkillSpirit(snapshot, snapshot.resources.requiredGroups)
     if (pinnedMin !== null && pinnedMin > spirit) {
-      return [{ scope: 'pins', code: 'pinned-spirit', message: `Pinned minions require at least ${pinnedMin} Spirit at your owned skill gem levels (${formatSkillInventory(snapshot.resources.skillGemsByLevel)}), available Spirit is ${spirit}.` }]
+      return [{ scope: 'pins', code: 'pinned-spirit', message: `Pinned minions require at least ${pinnedMin} Spirit with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. You have ${spirit} Spirit.` }]
     }
   }
   const masterySupport = snapshot.catalog.supports.find(s => s.name === 'Minion Mastery')
@@ -600,6 +600,7 @@ function describeReason(snapshot: PlanningSnapshot, reason: string, active: Mini
   const group = snapshot.groups.find(g => g.id === id)
   const name = group?.skill.name ?? id
   if (code === 'Invalid allocation') return `${name}: enter a whole-number count`
+  if (code === 'Unavailable group' && group?.skill.grant === 'sceptre' && !group.grantAvailable) return `${name} requires ${group.missing.join(' and ')}`
   if (code === 'Unavailable group') return `${name} is outside the current minion pool or locked at these inputs`
   if (code === 'Count bounds' && group) return `${name}: count must be from ${Math.max(1, group.freeCount)} to ${group.skill.max_count}`
   if (code.startsWith('Support socket limit')) return `${name}: more supports than ${code.match(/\d+/)?.[0] ?? 'its'} sockets`
@@ -641,7 +642,7 @@ function previewArmy(snapshot: PlanningSnapshot, assumptions: DamageAssumptions,
     if (!resolved) return null
     const supports = new Map(snapshot.catalog.supports.flatMap(s => [s.name, ...s.aliases].map(name => [name, s.name] as const)))
     const groups = resolved.map(a => snapshot.groups.find(g => g.id === a.group))
-    if (groups.some(g => !g || g.inputs.baseSpirit.value === null)) return null
+    if (groups.some(g => !g || g.inputs.baseSpirit.value === null || (g.skill.grant === 'sceptre' && !g.grantAvailable))) return null
     // Same Muster context as evaluateMusterCandidate: Undead groups with Muster, counting distinct Undead reviving types.
     const supported = resolved.filter((a, i) => isUndeadMinion(groups[i]!.skill) && a.supports.some(name => supports.get(name) === 'Muster')).map(a => a.group)
     const multiplier = supported.length ? musterDamageMultiplier([...new Set(groups.filter(g => isUndeadMinion(g!.skill)).map(g => g!.revivingType))]) : 1

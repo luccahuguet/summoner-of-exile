@@ -14,7 +14,7 @@ const sum = (values, pick) => values.reduce((total, value) => total + pick(value
 const allGroups = (extra = {}) => Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { ...(s.id === 'hound' ? { unlocked: true } : {}), summoned: true, ...extra[s.id] }]))
 
 function context(groups = {}, combat = {}) {
-  return prepareMinionComparison(journal, research, { overrides: { spirit: 2000, effective_level: 14, attributes: { strength: 200, dexterity: 200, intelligence: 200 }, groups: allGroups(groups), combat } })
+  return prepareMinionComparison(journal, research, { overrides: { spirit: 2000, free_warriors_from_sceptre: 1, effective_level: 14, attributes: { strength: 200, dexterity: 200, intelligence: 200 }, groups: allGroups(groups), combat } })
 }
 function evaluate({ snapshot, assumptions }, allocations) {
   const { candidate, reasons } = evaluateMusterCandidate(snapshot, assumptions, allocations)

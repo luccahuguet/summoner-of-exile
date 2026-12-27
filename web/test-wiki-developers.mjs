@@ -298,6 +298,7 @@ const SHARE_FIXTURES = {
   boss: { query: 'boss=arbiter-of-ash', check: decoded => assert.equal(decoded.state.overrides.target?.boss_preset, 'arbiter-of-ash') },
   uniq: { query: 'uniq=enfolding-dawn', check: decoded => assert.deepEqual(decoded.state.overrides.uniques, ['enfolding-dawn']) },
   lvl: { query: 'lvl=10', check: decoded => assert.equal(decoded.state.overrides.effective_level, 10) },
+  clvl: { query: 'clvl=17', check: decoded => assert.equal(decoded.state.overrides.character_level, 17) },
   bonus: { query: 'bonus=5', check: decoded => assert.equal(decoded.state.overrides.gem_level_bonus, 5) },
   qual: { query: 'qual=20', check: decoded => assert.equal(decoded.state.overrides.quality, 20) },
   skinv: {
@@ -505,6 +506,10 @@ test('provenance snapshot metadata matches committed data and current extraction
   assert.ok(text.includes('belong to Grinding Gear Games'))
   assert.ok(text.includes('not affiliated with or endorsed by Grinding Gear Games'))
   assert.ok([...section.matchAll(/data-provenance="[^"]+"/g)].length >= 5, 'provenance table must cover the catalog areas')
+  const actors = visibleText(rawElement(section, 'tr', 'data-provenance', 'spectre-actors', 'Spectre actor sources'))
+  assert.match(actors, /Crag Leaper.*1\.0\.1\.2/)
+  assert.match(actors, /Drowned Crawler.*PoB2.*Spectres\.lua/)
+  assert.ok(actors.includes(COMMITTED_SNAPSHOT_PINS['generated-pob2-commit'].slice(0, 8)))
   assert.ok(section.includes('/blob/main/REFERENCES.md#'), 'provenance rows must link REFERENCES anchors')
 
   const provenanceDoc = readFileSync(join(repoRoot, 'docs', 'data-provenance.md'), 'utf8')

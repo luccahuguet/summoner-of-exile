@@ -11488,6 +11488,63 @@
         "value": 34
       }
     },
+    "drowned-crawler": {
+      "attack_range": {
+        "column": "attackRange",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 8
+      },
+      "attack_time": {
+        "column": "attackTime",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 1.17
+      },
+      "crit_chance": {
+        "column": "critChance",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 5
+      },
+      "damage": {
+        "column": "damage",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 1.5
+      },
+      "damage_spread": {
+        "column": "damageSpread",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 0.2
+      },
+      "game_name": "Drowned Crawler",
+      "kind": "spectre",
+      "life": {
+        "column": "life",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 1.5
+      },
+      "monster_variety_id": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+      "name": "Drowned Crawler",
+      "pob_file": "src/Data/Spectres.lua",
+      "pob_key": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+      "pob_pre10_spectre_reservation": {
+        "column": "spectreReservation",
+        "patch": "1.0.0",
+        "row": "Metadata/Monsters/DrownedCrawler/DrownedCrawler__",
+        "table": "src/Data/Spectres.lua",
+        "value": 67
+      }
+    },
     "faridun-impaler": {
       "attack_range": {
         "column": "MaximumAttackDistance",

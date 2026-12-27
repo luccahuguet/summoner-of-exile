@@ -127,7 +127,7 @@ test('Rhoa accepts exactly its 15 legal supports and rejects the six incompatibl
 })
 
 test('Rhoa never sockets Muster or supplies Muster type credit, alive or dead, and coexists with Infernal Hound', () => {
-  const options = { overrides: { effective_level: 14, spirit: 200, bones_of_ullr_efficiency_percent: 0, groups: { 'rhoa-companion': { summoned: true }, hound: { unlocked: true, summoned: true } } } }
+  const options = { overrides: { effective_level: 14, spirit: 200, free_warriors_from_sceptre: 2, bones_of_ullr_efficiency_percent: 0, groups: { 'rhoa-companion': { summoned: true }, hound: { unlocked: true, summoned: true } } } }
   for (const presence of [{ present: 1, acting: 1 }, { present: 0, acting: 0 }]) {
     const { snapshot, assumptions: a } = prepareMinionComparison(journal, research, { overrides: { ...options.overrides, groups: { ...options.overrides.groups, 'rhoa-companion': { summoned: true, presence } } } })
     const rhoa = { group: 'rhoa-companion', count: 1, supports: [] }, hound = { group: 'hound', count: 1, supports: [] }
@@ -155,13 +155,13 @@ test('Rhoa and Wolf Pack share the default one-Companion limit against independe
   r.planning_catalog.supports = r.planning_catalog.supports.filter(s => ['Cold Attunement', 'Meat Shield I', 'Muster', 'Loyalty'].includes(s.name))
   for (const s of r.planning_catalog.skills) s.max_count = s.id === 'warrior' ? 3 : 1
   const spirit = 166
-  const overrides = { require_full_supports: false, spirit, effective_level: 14, quality: 20, bones_of_ullr_efficiency_percent: 0, groups: Object.fromEntries(r.planning_catalog.skills.map(s => [s.id, { ...(s.id === 'hound' ? { unlocked: true } : {}), summoned: names.includes(s.id), ...(s.id === 'warrior' ? { base_spirit: [2, 2] } : {}) }])) }
+  const overrides = { require_full_supports: false, spirit, free_warriors_from_sceptre: 2, effective_level: 14, quality: 20, bones_of_ullr_efficiency_percent: 0, groups: Object.fromEntries(r.planning_catalog.skills.map(s => [s.id, { ...(s.id === 'hound' ? { unlocked: true } : {}), summoned: names.includes(s.id), ...(s.id === 'warrior' ? { base_spirit: [2, 2] } : {}) }])) }
   const { snapshot, assumptions: a } = prepareMinionComparison(journal, r, { overrides })
   for (const muster of [false, true]) {
     const expected = []
     let companionRejected = 0
-    for (let warriors = 0; warriors <= 3; warriors++) for (let wolf = 0; wolf <= 1; wolf++) for (let rhoa = 0; rhoa <= 1; rhoa++) for (let hound = 0; hound <= 1; hound++) {
-      if (2 * warriors + 60 * wolf + 100 * rhoa > spirit) continue
+    for (let warriors = 2; warriors <= 3; warriors++) for (let wolf = 0; wolf <= 1; wolf++) for (let rhoa = 0; rhoa <= 1; rhoa++) for (let hound = 0; hound <= 1; hound++) {
+      if (2 * (warriors - 2) + 60 * wolf + 100 * rhoa > spirit) continue
       const groups = [['warrior', warriors], ['wolf-pack', wolf], ['rhoa-companion', rhoa], ['hound', hound]].filter(([, count]) => count)
       if (wolf && rhoa) {
         // Wolf Pack and Rhoa are both Companions. Under the default limit they never share a lineup.

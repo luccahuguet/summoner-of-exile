@@ -2,7 +2,7 @@
 // Format verified against PathOfBuildingCommunity/PathOfBuilding-PoE2 v0.25.0 (commit 9a094f8085).
 import { getAscendancyMeta, maxEffectiveGemLevel } from './minion-budget.ts'
 import { prepareMinionComparison, type MinionComparisonResearch } from './minion-comparison.ts'
-import { defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultSupportSockets, isUndeadMinion, matchesProgressionStagePreset, normalizeSkillGemsByLevel, omitDisabledMinionOverrides, reservationPassives, retiredReservationPassives, supportSocketRange, usesUncutSkillGem, type PlanningOverrides, type PlanningSnapshot } from './minion-planning.ts'
+import { defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultSupportSockets, hasWarriorSceptre, isUndeadMinion, matchesProgressionStagePreset, normalizeSkillGemsByLevel, normalizeUniqueIds, omitDisabledMinionOverrides, reservationPassives, retiredReservationPassives, supportSocketRange, usesUncutSkillGem, type PlanningOverrides, type PlanningSnapshot } from './minion-planning.ts'
 import { canonicalShareOverrides, publicDefaultBudget, publicDefaultLevels } from './share-url.ts'
 
 export const pobTargetVersion = '0_1'
@@ -52,6 +52,7 @@ export const pobSkillMappings: readonly PobSkillMapping[] = [
   { groupId: 'unearthed-runecaster', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Unearthed Runecaster', skillMinion: 'Metadata/Monsters/LeagueExpeditionNew/MercurialArmour/MercurialArmourCaster' },
   { groupId: 'faridun-impaler', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Faridun Impaler', skillMinion: 'Metadata/Monsters/Mutewind/MutewindWomanSpearCorrodedEliteSpectre_' },
   { groupId: 'crag-leaper', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Crag Leaper', skillMinion: 'Metadata/Monsters/SandLeaper02/DesertLeaper1_' },
+  { groupId: 'drowned-crawler', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Drowned Crawler', skillMinion: 'Metadata/Monsters/DrownedCrawler/DrownedCrawler__' },
   { groupId: 'forgotten-stag', skillId: 'SummonSpectrePlayer', gemId: 'Metadata/Items/Gems/SkillGemSummonSpectre', variantId: 'SummonSpectre', nameSpec: 'Spectre: Forgotten Stag', skillMinion: 'Metadata/Monsters/LeagueRitual/DryadFaction/DruidicFallenStag', skillMinionAliases: ['Metadata/Monsters/FallenGods/FallenStag'] },
   { groupId: 'arsonist', skillId: 'SummonSkeletalArsonistsPlayer', gemId: 'Metadata/Items/Gems/SkillGemSkeletalArsonist', variantId: 'SkeletalArsonist', nameSpec: 'Skeletal Arsonist' },
   { groupId: 'reaver', skillId: 'SummonSkeletalReaversPlayer', gemId: 'Metadata/Items/Gems/SkillGemSkeletalReaver', variantId: 'SkeletalReaver', nameSpec: 'Skeletal Reaver' },
@@ -490,6 +491,7 @@ function matchActiveMinionGem(attrs: Record<string, string>, research: MinionCom
     if (clean === 'spectre: unearthed runecaster' || clean === 'unearthed runecaster') return { kind: 'modeled', groupId: 'unearthed-runecaster' }
     if (clean === 'spectre: faridun impaler' || clean === 'faridun impaler') return { kind: 'modeled', groupId: 'faridun-impaler' }
     if (clean === 'spectre: crag leaper' || clean === 'crag leaper') return { kind: 'modeled', groupId: 'crag-leaper' }
+    if (clean === 'spectre: drowned crawler' || clean === 'drowned crawler') return { kind: 'modeled', groupId: 'drowned-crawler' }
     if (clean === 'spectre: forgotten stag' || clean === 'forgotten stag') return { kind: 'modeled', groupId: 'forgotten-stag' }
     return { kind: 'unmodeled-spectre', label: cleanLabel(attrs.nameSpec ?? '') || 'Bind Spectre (no modeled species selected)' }
   }
@@ -767,13 +769,19 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
     }
   }
 
+  const existingFreeWarriors = baseOverrides?.free_warriors_from_sceptre ?? publicDefaultBudget.free_warriors_from_sceptre
+  const skipWarrior = importedByGroup.has('warrior') && !hasWarriorSceptre(existingFreeWarriors, baseOverrides?.discipline_level, normalizeUniqueIds(baseOverrides?.uniques))
+  if (skipWarrior) {
+    importedByGroup.delete('warrior')
+    warnings.push('Skipped Skeletal Warrior. Equip a sceptre that grants Skeletal Warrior in Step 1 before importing it.')
+  }
   const minions = [...importedByGroup.values()]
   const loyalPack = hasLoyalPackNode && importedByGroup.has('hound')
   if (hasLoyalPackNode && !importedByGroup.has('hound')) {
     ignored.push('Loyal Pack (node 10694): Infernal Hound is not active in this PoB')
   }
 
-  if (spirit === null && minions.length === 0 && matchedPassives.length === 0 && omittedMinions.size === 0) {
+  if (spirit === null && minions.length === 0 && !skipWarrior && matchedPassives.length === 0 && omittedMinions.size === 0) {
     return { ok: false, error: 'This PoB2 code has no Spirit stat, modeled minion skills or supported reservation passives to import.' }
   }
 
@@ -788,7 +796,6 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
     overrides.gem_level_bonus = 0
   }
   const existingBonus = overrides.gem_level_bonus ?? 0
-  const existingFreeWarriors = overrides.free_warriors_from_sceptre ?? publicDefaultBudget.free_warriors_from_sceptre
 
   if (spirit !== null) {
     overrides.spirit = spirit
@@ -839,7 +846,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
       const nextGroup: NonNullable<PlanningOverrides['groups']>[string] = { ...prevGroup, summoned: true }
       if (m.groupId === 'hound' && (overrides.ascendancy?.class !== 'infernalist' || prevGroup.unlocked === false)) nextGroup.unlocked = true
       const skill = skillsById.get(m.groupId)
-      const keepExplicitForInventory = hasSkillInventory && skill !== undefined && usesUncutSkillGem(skill)
+      const keepExplicitLevel = skill?.grant === null && (overrides.character_level !== undefined || (hasSkillInventory && usesUncutSkillGem(skill)))
       if (m.groupId === 'warrior') {
         if (m.level !== commonCombatLevel) {
           overrides.warrior_follows_common_level = false
@@ -858,7 +865,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
         if (m.fromItem) {
           warnings.push(`Skeletal Warrior is item-granted in PoB. Your sceptre setting (${existingFreeWarriors} free Warriors) was kept. Check Your sceptre in Step 1 if it differs.`)
         }
-      } else if (m.level !== commonCombatLevel || keepExplicitForInventory) {
+      } else if (m.level !== commonCombatLevel || keepExplicitLevel) {
         nextGroup.effective_level = m.level
       } else {
         delete nextGroup.effective_level
@@ -869,7 +876,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
     importedSummary.push(`Common gem level: ${commonLevel} · shared quality: ${commonQuality}%${supportSockets !== null ? ` · ${supportSockets} support sockets` : ''}`)
     importedSummary.push(`Mapped minions (${minions.length}, counts from PoB's Count field, please check): ${minions.map(m => `${m.name} (L${m.level}${m.fromItem ? ', from item' : ''}, Count ${m.count}${m.supports.length ? `, ${m.supports.length} ${m.supports.length === 1 ? 'support' : 'supports'}` : ''})`).join(', ')}`)
     warnings.push("Imported counts come from PoB's Count field (a Full DPS multiplier, default 1) — please check minion counts in Check my current army.")
-  } else {
+  } else if (!skipWarrior) {
     warnings.push('No modeled minion skills were found in this PoB code. Spirit and supported passives were imported if present.')
   }
 
@@ -926,13 +933,19 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
 
   const canonical = canonicalShareOverrides({ ...overrides, gem_level_bonus: existingBonus })
   try {
-    prepareMinionComparison(defaultPublicJournal, research, { metric: 'averageDps', case: 'default', overrides: canonical })
+    const { snapshot } = prepareMinionComparison(defaultPublicJournal, research, { metric: 'averageDps', case: 'default', overrides: canonical })
+    if (canonical.character_level !== undefined) {
+      for (const group of snapshot.groups) {
+        if (!importedByGroup.has(group.id)) continue
+        const requirement = group.missing.find(reason => reason.startsWith('character level') || reason.startsWith('an owned skill gem'))
+        if (requirement) warnings.push(`${group.skill.name} is unavailable with your current settings. It requires ${requirement}.`)
+      }
+    }
   } catch (e) {
     return { ok: false, error: `Imported PoB inputs could not be normalized: ${e instanceof Error ? e.message : 'Invalid inputs.'}` }
   }
 
   const effectiveSockets = canonical.support_sockets ?? defaultSupportSockets
-  const effectiveFreeWarriors = canonical.free_warriors_from_sceptre ?? publicDefaultBudget.free_warriors_from_sceptre
   const sandboxRows = minions.map(m => {
     const groupSockets = canonical.groups?.[m.groupId]?.support_sockets ?? effectiveSockets
     const seenFamilies = new Set<string>()
@@ -960,9 +973,9 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
     let sandboxCount = m.count
     // Never mutate free_warriors_from_sceptre from PoB's Full DPS Count field.
     // Floor the sandbox Warrior count to at least the user's free sceptre Warriors so the sandbox stays valid.
-    if (m.groupId === 'warrior' && effectiveFreeWarriors > m.count) {
-      sandboxCount = effectiveFreeWarriors
-      warnings.push(`Skeletal Warrior sandbox count was raised from PoB Count ${m.count} to ${sandboxCount} to match your ${effectiveFreeWarriors} free sceptre Warriors.`)
+    if (m.groupId === 'warrior' && existingFreeWarriors > m.count) {
+      sandboxCount = existingFreeWarriors
+      warnings.push(`Skeletal Warrior sandbox count was raised from PoB Count ${m.count} to ${sandboxCount} to match your ${existingFreeWarriors} free sceptre Warriors.`)
     }
     return { group: m.groupId, count: sandboxCount, supports: validSupports }
   })
@@ -1081,9 +1094,9 @@ export function buildLineupPobXml(options: ExportLineupOptions): string {
   const buildAttrs = xmlAttrs({
     targetVersion: pobTargetVersion,
     viewMode: 'SKILLS',
-    level: '1',
+    level: String(options.snapshot?.resources.characterLevel ?? 1),
     mainSocketGroup: '1',
-    characterLevelAutoMode: 'true',
+    characterLevelAutoMode: options.snapshot?.resources.characterLevel === undefined ? 'true' : 'false',
   })
   const buildChildren: string[] = [
     ...spectres.map(id => `\t\t<Spectre${xmlAttrs({ id })}/>`),

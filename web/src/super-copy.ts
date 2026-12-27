@@ -61,6 +61,7 @@ import {
   ravenousSwarmCoverageWarning,
   rhoaCoverageWarning,
   spectreCoverageWarnings,
+  spectreEstimateDetail,
   stormCoverageWarning,
   wolfCoverageWarning,
 } from './minion-delivery.ts'
@@ -166,7 +167,6 @@ const sourceGroupTitles: readonly { kind: TraceSourceKind; heading: string }[] =
   { kind: 'Assumption', heading: 'Modeling Assumptions' },
 ]
 
-const spectreEstimateDetail = 'Spell damage uses 1.0 Summon Spectre ×1.25 without the pre-1.0 attack ratio. Attack Spectres keep pinned 1.0 actor tables and estimated attack scaling. Vaal Guard (32) and Plague Harvester (60) use GhazzyTV 1.0 creator-observation Spirit defaults (2026-12-13, base vs build-reduced unknown). Crag Leaper uses a player observation of 22 base Spirit. Other Spectres keep pre-1.0 costs.'
 const automaticAttacksScopeNote = "Scores count only the minions' own automatic attacks. Command skills you trigger are not included."
 
 export function defaultAppCommit(): string {
@@ -280,26 +280,17 @@ function renderTraceSections(
 }
 
 function describeSceptreSetup(result: SuperCopyComparison): string {
-  const { freeWarriorsFromSceptre, disciplineLevel, extraShield } = result.snapshot.resources
-  const freeWarriors = freeWarriorsFromSceptre.value ?? 0
-  const parts: string[] = []
-  if (freeWarriors > 0) {
-    parts.push(`Rattling Sceptre (${freeWarriors} free Skeletal ${freeWarriors === 1 ? 'Warrior' : 'Warriors'})`)
-  } else if (disciplineLevel !== null) {
-    parts.push(`Stoic Sceptre (Discipline Lv ${disciplineLevel}, +${wholeFormat.format(extraShield)} ES, 0 Spirit)`)
-  } else {
-    parts.push('Other / no sceptre (0 free Warriors, Discipline off)')
-  }
-  if (freeWarriors > 0 && disciplineLevel !== null) {
-    parts.push(`Discipline Lv ${disciplineLevel} (+${wholeFormat.format(extraShield)} ES, 0 Spirit)`)
-  }
-  return parts.join(' · ')
+  const { disciplineLevel, extraShield } = result.snapshot.resources
+  const freeWarriors = result.snapshot.groups.find(g => g.id === 'warrior')?.freeCount ?? 0
+  if (freeWarriors > 0) return `Rattling Sceptre (${freeWarriors} free Skeletal ${freeWarriors === 1 ? 'Warrior' : 'Warriors'})`
+  if (disciplineLevel !== null) return `Stoic Sceptre (Discipline Lv ${disciplineLevel}, +${wholeFormat.format(extraShield)} ES, 0 Spirit)`
+  return 'Other / no sceptre (0 free Warriors, Discipline off)'
 }
 
 function describeProgressionStage(result: SuperCopyComparison): string {
   const { stage, spirit, freeWarriorsFromSceptre, disciplineLevel, gemLevelBonus, uniques } = result.snapshot.resources
   const currentInputs = {
-    effective_level: result.commonGemLevel,
+    effective_level: result.requestedGemLevel,
     gem_level_bonus: gemLevelBonus,
     spirit: spirit.value ?? undefined,
     free_warriors_from_sceptre: freeWarriorsFromSceptre.value ?? undefined,
@@ -308,10 +299,10 @@ function describeProgressionStage(result: SuperCopyComparison): string {
   }
   if (stage !== null) {
     const customized = !matchesProgressionStagePreset(stage, currentInputs)
-    return `${formatProgressionStageSummary(stage, customized)} — editable starting assumption only, never applied as a hidden modifier`
+    return `${formatProgressionStageSummary(stage, customized, uniques)} — editable starting assumption only, never applied as a hidden modifier`
   }
   if (matchesProgressionStagePreset(defaultProgressionStage, currentInputs)) {
-    return `${formatProgressionStageSummary(defaultProgressionStage, false)} — default editable starting assumption only, never applied as a hidden modifier`
+    return `${formatProgressionStageSummary(defaultProgressionStage, false, uniques)} — default editable starting assumption only, never applied as a hidden modifier`
   }
   return 'Custom / none specified (editable inputs directly)'
 }

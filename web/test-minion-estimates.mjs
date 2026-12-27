@@ -89,6 +89,8 @@ test('planning files reproduce the shared comparison, validate configurable supp
     writeFileSync(path, stringify(bad))
     assert.throws(() => execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8', stdio: 'pipe' }), error => /planning override|Support sockets|group .* field/.test(error.stderr))
   }
+  writeFileSync(path, stringify({ character_level: 101 }))
+  assert.throws(() => execFileSync(process.execPath, [cli, '--planning', path, '--character-level', '17'], { stdio: 'pipe' }), /Character level/)
   // --objective shares the web Priority contract: Balanced by default, validated, printed and applied to every Fit.
   writeFileSync(path, JSON.stringify(overrides))
   assert.match(execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' }), /^Priority: Balanced \(60% DPS · 20% durability · 20% Freeze\)\. Score weights are user ranking preferences/m)
@@ -138,7 +140,8 @@ test('planning files reproduce the shared comparison, validate configurable supp
   const partialRepro = { ...impossibleFull, require_full_supports: false }
   writeFileSync(path, stringify(partialRepro))
   const partialOut = execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' })
-  assert.match(partialOut, /2 Skeletal Warrior/)
+  assert.match(partialOut, /Skeletal Warrior: requires a sceptre that grants Skeletal Warrior/)
+  assert.doesNotMatch(partialOut, /[0-9]+ Skeletal Warrior/)
   assert.match(partialOut, /1 Skeletal Sniper/)
   assert.doesNotMatch(partialOut, /'No minions'|#4 supports: none/)
   // Default omission matches require_full_supports: false.
@@ -146,7 +149,7 @@ test('planning files reproduce the shared comparison, validate configurable supp
   writeFileSync(path, stringify(omittedRepro))
   const omittedOut = execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' })
   assert.match(omittedOut, /Support gem limit: 1 · 0–2 supports per skill/)
-  assert.match(omittedOut, /2 Skeletal Warrior/)
+  assert.doesNotMatch(omittedOut, /[0-9]+ Skeletal Warrior/)
   assert.doesNotMatch(omittedOut, /'No minions'/)
   assert.equal(readFileSync(researchPath, 'utf8'), researchBefore)
 })
@@ -195,4 +198,11 @@ test('CLI prints updated Reaver intrinsic Rage speed copy and applies sceptre_mo
   }
   assert.ok(actionsSeen.has('attack'), 'Top lineup exercises ally_attack_speed_percent on an attack minion')
   assert.ok(actionsSeen.has('cast'), 'Top lineup exercises ally_cast_speed_percent on a cast minion')
+})
+
+test('estimate CLI explains the character level limit before bonuses', () => {
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('minion-estimates.mjs', import.meta.url)), '--stage', 'early-campaign', '--character-level', '17'], { encoding: 'utf8' })
+  assert.match(output, /Common engraving level before bonuses: 5/)
+  assert.match(output, /Character level 17.*7.*22/)
+  assert.match(output, /Starting stage assumption: Early campaign \(Lv 7/)
 })

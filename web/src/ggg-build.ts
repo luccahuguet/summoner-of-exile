@@ -241,6 +241,7 @@ export function exportGggBuild(
   if (name.length > maxBuildNameChars) name = `${name.slice(0, maxBuildNameChars - 1)}…`
 
   const headerParts = [`PoE2 ${patch} lineup from Summoner of Exile`]
+  if (options.snapshot?.resources.characterLevel !== undefined) headerParts.push(`Character level ${options.snapshot.resources.characterLevel}`)
   if (lineup.spiritUsed && spiritBudget !== null && Number.isFinite(spiritBudget)) {
     const usedText = lineup.spiritUsed.min === lineup.spiritUsed.max
       ? String(lineup.spiritUsed.max)

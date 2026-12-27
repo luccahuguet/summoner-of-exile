@@ -74,7 +74,7 @@ const mkSwarm = (supports = [], extra = {}) => mkUnit('ravenous_swarm', 'Ravenou
   ...extra,
 })
 
-test('all 5 poison supports match pinned 1.0.0.1 .datc64 rows, catalog metadata, 21 damaging groups, PoB2 mappings, and icons', () => {
+test('all 5 poison supports match pinned 1.0.0.1 .datc64 rows, catalog metadata, 22 damaging groups, PoB2 mappings, and icons', () => {
   const supports = research.planning_catalog.supports
   assert.equal(supports.length, 42, 'Catalog models 42 supports')
   assert.equal(new Set(supports.map(s => s.family)).size, 29, 'Catalog models 29 support families')
@@ -83,7 +83,7 @@ test('all 5 poison supports match pinned 1.0.0.1 .datc64 rows, catalog metadata,
     .filter(skill => skill.id !== 'cleric')
     .map(skill => skill.id)
     .sort()
-  assert.equal(expectedDamaging.length, 21, 'Exactly 21 damaging minion and Spectre groups')
+  assert.equal(expectedDamaging.length, 22, 'Exactly 22 damaging minion and Spectre groups')
 
   const specs = [
     {
@@ -566,7 +566,7 @@ test('exact search picks poison supports on Ravenous Swarm, preserves Deadly Poi
       overrides: {
         spirit: 60,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 1,
         support_sockets: 3,
         require_full_supports: false,
         target: { armour: 600 },
@@ -600,7 +600,7 @@ test('exact search picks poison supports on Ravenous Swarm, preserves Deadly Poi
       overrides: {
         spirit: 65,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 1,
         support_sockets: 2,
         require_full_supports: false,
         target: { armour: 500 },
@@ -615,7 +615,7 @@ test('exact search picks poison supports on Ravenous Swarm, preserves Deadly Poi
       overrides: {
         spirit: 65,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 1,
         support_sockets: 2,
         require_full_supports: false,
         target: { life: 2500 },
@@ -866,7 +866,7 @@ test('exact single-Poison Pareto pruning matches brute-force oracle across all o
       {
         spirit: 65,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 1,
         support_sockets: 2,
         require_full_supports: false,
         target: { armour: 900 },
@@ -1024,7 +1024,7 @@ test('exact single-Poison Pareto pruning matches brute-force oracle across all o
     overrides: {
       spirit: 70,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 1,
       support_sockets: 2,
       support_gems_by_level: { 1: 2 },
       require_full_supports: false,

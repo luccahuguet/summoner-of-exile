@@ -855,16 +855,16 @@ test('fixed proposals and planning/search policies reject sparse arrays with val
 })
 
 test('complete shared ranking finds the variety winner instead of starting with the regular shortlist', () => {
-  const f = fixture(['warrior', 'frost-mage'], ['Muster'])
-  f.b.character.spirit = 40; f.b.current_minions.free_warriors_from_sceptre = 0
-  f.r.planning_catalog.skills.find(g => g.id === 'warrior').max_count = 1
+  const f = fixture(['sniper', 'frost-mage'], ['Muster'])
+  f.b.character.spirit = 40; f.overrides.groups.sniper.presence = { present: 1, acting: 0.1 }
+  f.r.planning_catalog.skills.find(g => g.id === 'sniper').max_count = 1
   f.r.planning_catalog.skills.find(g => g.id === 'frost-mage').max_count = 20
   const result = compareMinionOptions(f.b, f.r, { overrides: f.overrides, metric: 'singleTarget' })
   const all = searchMusterMinions(result.snapshot, result.assumptions).candidates
   const regular = rankMinionCandidates(consume => all.filter(c => !c.scenario.supportedGroups.length).forEach(consume), 'singleTarget', false, result.assumptions).rows[0].candidate
   assert.deepEqual(regular.allocations, [{ group: 'frost-mage', count: 20, supports: [] }])
   const winner = result.rows[0].candidate
-  assert.deepEqual(winner.allocations, [{ group: 'frost-mage', count: 19, supports: ['Muster'] }, { group: 'warrior', count: 1, supports: ['Muster'] }])
+  assert.deepEqual(winner.allocations, [{ group: 'frost-mage', count: 19, supports: ['Muster'] }, { group: 'sniper', count: 1, supports: ['Muster'] }])
   assert.ok(winner.metrics.damage.singleTarget > regular.metrics.damage.singleTarget)
   const fixed = evaluateMusterCandidate(result.snapshot, result.assumptions, winner.allocations).candidate
   assert.deepEqual(fixed, winner)
@@ -879,13 +879,14 @@ test('complete shared ranking finds the variety winner instead of starting with 
 test('sensitivity levels rerun resource legality; fixed proposals are revalidated and capacity stays four', () => {
   const f = fixture(['warrior'], ['Muster'])
   f.b.skills.uncut_support_gems = []
-  f.b.character.spirit = 50; f.b.current_minions.free_warriors_from_sceptre = 0
+  f.b.character.spirit = 50
   delete f.overrides.groups.warrior.base_spirit
   f.r.conservative_scenario.damage_overrides = { warrior_effective_level: 2, shock_uptime: 0 }
   const normal = compareMinionOptions(f.b, f.r, { overrides: f.overrides })
   const conservative = compareMinionOptions(f.b, f.r, { overrides: f.overrides, case: 'conservative' })
-  assert.equal(normal.rows.length, 0, 'Level-one Warrior costs 60 Spirit so no nonempty lineup fits in 50 Spirit')
-  assert.ok(normal.diagnostics.some(d => d.code === 'insufficient-spirit' && /50 Spirit.*60 Spirit/.test(d.message)))
+  assert.equal(normal.rows.length, 1, 'Only the free Warrior fits when a paid copy costs 60 Spirit')
+  assert.equal(normal.rows[0].candidate.allocations[0].count, 1)
+  assert.equal(conservative.rows[0].candidate.allocations[0].count, 2)
   assert.equal(conservative.rows[0].candidate.resources.spirit.max, 44)
   assert.equal(conservative.rows[0].candidate.units[0].effective_level, 2)
   const fixed = evaluateMusterCandidate(normal.snapshot, normal.assumptions, conservative.rows[0].candidate.allocations)
@@ -1339,7 +1340,7 @@ test('defaultPublicJournal runs neutral public comparisons with opt-in Hound and
   })
   assert.equal(neutral.snapshot.resources.freeWarriorsFromSceptre.value, 0)
   assert.equal(neutral.rows.length, 0, 'Zero Spirit with 0 free Warriors cannot summon Warriors and never ranks an empty army')
-  assert.ok(neutral.diagnostics.some(d => d.code === 'insufficient-spirit' && /0 Spirit/.test(d.message)))
+  assert.ok(neutral.diagnostics.some(d => d.scope === 'warrior' && /sceptre that grants Skeletal Warrior/.test(d.message)))
 
   const rattling = compareMinionOptions(defaultPublicJournal, research, {
     overrides: { spirit: 0, effective_level: 7, free_warriors_from_sceptre: 2, require_full_supports: false, groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }])) },
@@ -1374,9 +1375,10 @@ test('Free Warriors from sceptre provenance is omitted when Warrior sceptre gran
   noGrant.equipment.sceptre.granted_skill = 'Level 10 Discipline'
   for (const freeWarriors of [2, 0]) {
     const compared = compareMinionOptions(noGrant, research, {
-      overrides: { spirit: 30, effective_level: 7, free_warriors_from_sceptre: freeWarriors, require_full_supports: false, max_support_gems: 0, groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: s.id === 'warrior' }])) },
+      overrides: { spirit: 100, effective_level: 7, free_warriors_from_sceptre: freeWarriors, require_full_supports: false, max_support_gems: 0, groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ['warrior', 'sniper'].includes(s.id) }])) },
     })
     assert.ok(compared.rows.length > 0)
+    assert.ok(compared.rows.every(row => row.candidate.allocations.every(a => a.group !== 'warrior')))
     for (const row of compared.rows) {
       assert.equal(row.candidate.assumptions.some(a => a.scope === 'Free Warriors from sceptre'), false, `Inapplicable free_warriors_from_sceptre (${freeWarriors}) must not appear as active provenance`)
     }

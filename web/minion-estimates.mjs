@@ -23,7 +23,7 @@ import {
 import { bossPresetIds, formatBossPresetSummary, isBossPresetId } from './src/boss-presets.ts'
 import { estimateAreaCadence, estimateBossEncounter, formatExpectedHits, formatOverkillPercent } from './src/cadence-kill-time.ts'
 import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './src/minion-delivery.ts'
-import { applyProgressionStageOverrides, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, createDefaultPlanningJournal, formatAttributeUsage, formatProgressionStageSummary, formatSkillGemAssignments, formatSkillInventoryUsage, formatSupportInventoryUsage, isProgressionStage, matchesProgressionStagePreset, progressionStageIds, reservationGroupSummary, reservationSummary, searchConstraintSummary, skillGemBudgetSummary, supportGemBudgetSummary, supportSocketSummary } from './src/minion-planning.ts'
+import { applyProgressionStageOverrides, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, createDefaultPlanningJournal, formatAttributeUsage, formatProgressionStageSummary, formatSkillGemAssignments, formatSkillInventoryUsage, formatSupportInventoryUsage, isProgressionStage, matchesProgressionStagePreset, progressionStageIds, reservationGroupSummary, reservationSummary, searchConstraintSummary, skillGemBudgetSummary, supportGemBudgetSummary, supportSocketSummary, validateCharacterLevel } from './src/minion-planning.ts'
 
 const build = createDefaultPlanningJournal()
 const research = loadResolvedMinionCatalog()
@@ -31,6 +31,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     planning: { type: 'string' },
+    'character-level': { type: 'string' },
     stage: { type: 'string' },
     objective: { type: 'string', default: 'balanced' },
     'support-variants': { type: 'boolean', default: false },
@@ -110,6 +111,11 @@ if (cliRageMode !== undefined) {
     }
   }
 }
+if (values['character-level'] !== undefined) {
+  assert.ok(rawOverrides && typeof rawOverrides === 'object' && !Array.isArray(rawOverrides), 'Planning overrides must be a mapping object')
+  validateCharacterLevel(rawOverrides.character_level)
+  rawOverrides.character_level = Number(values['character-level'])
+}
 const cliStage = values.stage
 if (cliStage !== undefined) {
   assert.ok(isProgressionStage(cliStage), `Progression stage must be one of ${progressionStageIds.join(', ')}`)
@@ -154,14 +160,14 @@ if (constraints) console.log(`Search constraints: ${constraints}.`)
 if (generated.snapshot.resources.stage !== null) {
   const activeStage = generated.snapshot.resources.stage
   const customized = !matchesProgressionStagePreset(activeStage, {
-    effective_level: generated.commonGemLevel,
+    effective_level: generated.requestedGemLevel,
     gem_level_bonus: generated.gemLevelBonus,
     spirit: generated.snapshot.resources.spirit.value ?? undefined,
     free_warriors_from_sceptre: generated.snapshot.resources.freeWarriorsFromSceptre.value ?? undefined,
     discipline_level: generated.snapshot.resources.disciplineLevel ?? undefined,
     uniques: generated.snapshot.resources.uniques,
   })
-  console.log(`Starting stage assumption: ${formatProgressionStageSummary(activeStage, customized)}. Editable starting values only, never applied as a hidden modifier.`)
+  console.log(`Starting stage assumption: ${formatProgressionStageSummary(activeStage, customized, generated.snapshot.resources.uniques)}. Editable starting values only, never applied as a hidden modifier.`)
 }
 if (generated.snapshot.resources.disciplineLevel !== null) console.log(`Stoic Sceptre aura: Discipline Lv ${generated.snapshot.resources.disciplineLevel} (+${generated.snapshot.resources.extraShield} ES, 0 Spirit). Applies to minions assumed in your Presence, not raised by + Minion skill levels, persistent supports unmodeled.`)
 if (generated.snapshot.resources.sceptreMods) console.log(`Sceptre ally mods: ${formatSceptreMods(generated.snapshot.resources.sceptreMods)}. Presence mods assume minions stay in your Presence. Minions increased max Life applies unconditionally to targetable minion Life only. Ally Elemental Resistances remain unscored.`)
@@ -239,7 +245,7 @@ if (generated.target.bossPreset) {
   console.log(`Endgame boss preset (1.0.0.1): ${formatBossPresetSummary(bp)}. ${bp.sourceNote} ${bp.unmodeledNote}`)
 }
 console.log(`Freeze calibration: ${freezeThresholdSummary(generated.assumptions)}, ${effColdRes}% Cold resistance; ${generated.assumptions.freeze_window ?? defaultFreezeWindow}s declared window. Full control credit in the first half, linearly fading to zero at the end; known Life shortens the window to per-target kill time. Pack uses combined DPS/buildup divided by targets; Average mixes boss/pack control equally. Constant average buildup, first Freeze only; excludes hit timing, decay, immunity and repeat-Freeze resistance. Raw Freeze maximum is diagnostic, not a control denominator. Case scores are not directly comparable.`)
-for (const diagnostic of generated.diagnostics) console.log(`${diagnostic.scope}: ${diagnostic.message}`)
+for (const diagnostic of generated.diagnostics) if (diagnostic.code !== 'character-level') console.log(`${diagnostic.scope}: ${diagnostic.message}`)
 console.log(`Reach and action timing metadata: patch ${generated.snapshot.catalog.source.game_patch}, source ${generated.snapshot.catalog.source.commit}. Actor range, firing distance, AI acquisition and impact radius are separate. Known impact radii affect pack coverage. Firing distance and travel remain unscored. Unknown reach uses the declared sensitivity bound. Action rates are per minion while acting, before uptime. First-hit windup and travel remain unknown.`)
 for (const { skill } of generated.snapshot.groups) {
   console.log(`${skill.name}: ${skill.delivery.skill}. ${skill.delivery.components.join(' + ')}. One action per cycle.`)

@@ -63,7 +63,7 @@ const mkUnit = (profile, name, level, supports = [], extra = {}) => ({
   ...extra,
 })
 
-test('Elemental Penetration catalog metadata, .datc64 provenance, 21 damaging groups, and Cleric exclusion', () => {
+test('Elemental Penetration catalog metadata, .datc64 provenance, 22 damaging groups, and Cleric exclusion', () => {
   const supports = research.planning_catalog.supports
   assert.equal(supports.length, 42, 'Catalog models 42 supports')
   assert.equal(new Set(supports.map(s => s.family)).size, 29, 'Catalog models 29 support families')
@@ -72,7 +72,7 @@ test('Elemental Penetration catalog metadata, .datc64 provenance, 21 damaging gr
     .filter(skill => skill.id !== 'cleric')
     .map(skill => skill.id)
     .sort()
-  assert.equal(expectedDamaging.length, 21, 'Exactly 21 damaging minion and Spectre groups')
+  assert.equal(expectedDamaging.length, 22, 'Exactly 22 damaging minion and Spectre groups')
 
   const cat = supports.find(s => s.name === 'Elemental Penetration')
   assert.ok(cat, 'Elemental Penetration must exist in planning_catalog.supports')
@@ -292,7 +292,7 @@ test('exact search brute-force oracle parity across 0%/30%/75%/-20% resistances,
     overrides: {
       spirit: 40,
       effective_level: 10,
-      free_warriors_from_sceptre: 0,
+      free_warriors_from_sceptre: 2,
       support_sockets: 2,
       excluded_supports: smallPool(['Elemental Penetration', 'Brutality I']),
       target: { cold_resistance: 30, fire_resistance: 30, lightning_resistance: 30 },
@@ -372,7 +372,7 @@ test('exact search brute-force oracle parity across 0%/30%/75%/-20% resistances,
       overrides: {
         spirit: 80,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: false,
         target: { cold_resistance: 30, fire_resistance: 30, lightning_resistance: 30 },
@@ -402,7 +402,7 @@ test('exact search brute-force oracle parity across 0%/30%/75%/-20% resistances,
       overrides: {
         spirit: 75,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: false,
         target: { cold_resistance: 0, fire_resistance: 0, lightning_resistance: 0 },
@@ -416,7 +416,7 @@ test('exact search brute-force oracle parity across 0%/30%/75%/-20% resistances,
       overrides: {
         spirit: 75,
         effective_level: 10,
-        free_warriors_from_sceptre: 0,
+        free_warriors_from_sceptre: 2,
         support_sockets: 2,
         require_full_supports: true,
         target: { cold_resistance: -20, fire_resistance: -20, lightning_resistance: -20 },
