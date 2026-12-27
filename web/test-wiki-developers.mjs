@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
-import { chrome, distDir, openCdpChrome, serveDist } from './cdp-helper.mjs'
+import { testTempDir } from './temp-dir.mjs'
+import { chrome, distDir, openTestBrowser } from './cdp-helper.mjs'
 import { buildWikiModel, renderWikiSite } from './generate-wiki.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { normalizeMinionPlanning, createDefaultPlanningJournal, supportSocketRange } from './src/minion-planning.ts'
@@ -520,8 +520,7 @@ test('provenance snapshot metadata matches committed data and current extraction
 })
 
 test('a lockfile-only re-pin updates current extraction pins without changing published snapshot claims', t => {
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-wiki-repin-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const directory = testTempDir(t, 'poe2-wiki-repin-')
   const repinned = structuredClone(lock)
   repinned.poe2_patch = '9.8.7'
   repinned.checked_on = '2099-01-02'
@@ -704,11 +703,7 @@ test('developers page and README have zero semicolons and zero private leaks', (
 
 test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): /wiki/developers/ has zero console errors, zero overflow and contained tables and code blocks', { timeout: 60000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-wiki-developers-'))
-  let server, cdp
-  t.after(async () => { await cdp?.close(); await server?.close(); rmSync(directory, { recursive: true, force: true }) })
-  server = await serveDist()
-  cdp = await openCdpChrome(directory)
+  const { server, cdp } = await openTestBrowser(t, 'poe2-wiki-developers-')
   const viewports = [
     { width: 390, height: 844, mobile: true },
     { width: 1279, height: 900, mobile: false },

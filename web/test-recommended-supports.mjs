@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer as createViteServer } from 'vite'
 import solid from 'vite-plugin-solid'
+import { testTempDir } from './temp-dir.mjs'
+import { chrome, createChromeProfile } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import {
   DEFAULT_RECOMMENDED_SUPPORTS_PATCH,
@@ -29,9 +29,6 @@ import { yamlJsonPlugin } from './vite.config.ts'
 const research = loadResolvedMinionCatalog()
 const rawJsonPath = fileURLToPath(new URL('../data/generated/poe2-1.0.0.2-recommended-supports.json', import.meta.url))
 const distDir = fileURLToPath(new URL('./dist/', import.meta.url))
-const chrome = [process.env.CHROME_BIN, 'google-chrome', 'chromium', 'chromium-browser']
-  .filter(Boolean)
-  .find(command => spawnSync(command, ['--version']).status === 0)
 
 const contentTypes = {
   '.css': 'text/css',
@@ -400,7 +397,7 @@ test('dynamic per-minion modeled classification checks compatible_groups and Mus
 })
 
 test('RecommendedSupportsTooltip UI behavior: hidden at rest, opens on hover/focus/click, closes on Escape/toggle, clamps across 4 viewports', async t => {
-  const rendererDir = mkdtempSync(join(tmpdir(), 'poe2-rec-ui-'))
+  const rendererDir = testTempDir(t, 'poe2-rec-ui-')
   const rendererPath = join(rendererDir, 'renderer.mjs')
   writeFileSync(rendererPath, `
     import { createRenderer } from ${JSON.stringify(fileURLToPath(new URL('./node_modules/solid-js/universal/dist/universal.js', import.meta.url)))};
@@ -427,10 +424,7 @@ test('RecommendedSupportsTooltip UI behavior: hidden at rest, opens on hover/foc
     appType: 'custom',
     logLevel: 'silent',
   })
-  t.after(async () => {
-    await vite.close()
-    rmSync(rendererDir, { recursive: true, force: true })
-  })
+  t.after(() => vite.close())
 
   const target = await vite.ssrLoadModule(rendererPath)
   const mod = await vite.ssrLoadModule('/src/RecommendedSupportsTooltip.tsx')
@@ -562,35 +556,9 @@ async function serveDist() {
   return { origin: `http://127.0.0.1:${port}`, close: () => new Promise(resolve => server.close(resolve)) }
 }
 
-async function startCdp(directory) {
-  const browser = spawn(
-    chrome,
-    ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${directory}`, 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  )
-  const exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
-  const wsUrl = await new Promise((resolve, reject) => {
-    let stderr = ''
-    const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools:\n${stderr}`)), 15000)
-    browser.stderr.on('data', chunk => {
-      stderr += chunk
-      const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/)
-      if (match) {
-        clearTimeout(timer)
-        browser.stderr.resume()
-        resolve(match[1])
-      }
-    })
-    browser.once('exit', code => {
-      clearTimeout(timer)
-      reject(new Error(`Chrome exited before DevTools opened (${code})`))
-    })
-  })
-  const ws = new WebSocket(wsUrl)
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true })
-    ws.addEventListener('error', reject, { once: true })
-  })
+async function startCdp(profile) {
+  profile.launch(['--remote-debugging-port=0', 'about:blank'])
+  const ws = await profile.connect()
   let nextId = 1
   const pending = new Map()
   ws.addEventListener('message', event => {
@@ -629,24 +597,15 @@ async function startCdp(directory) {
     await until(sessionId, `document.readyState === 'complete' && Boolean(document.querySelector('#minion-planning'))`, `page load at ${width}px`)
     return { sessionId, close: () => send('Target.disposeBrowserContext', { browserContextId }).catch(() => {}) }
   }
-  const close = async () => {
-    try { ws.close() } catch {}
-    browser.kill()
-    await exited
-  }
-  return { send, evaluate, until, openPage, close }
+  return { send, evaluate, until, openPage }
 }
 
 test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): hidden at rest, hover/focus/click open, Escape/outside/scroll close, 0 overflow, 0 clipping', { timeout: 120000 }, async t => {
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
-  const directory = mkdtempSync(join(tmpdir(), 'poe2-rec-chrome-'))
+  const profile = createChromeProfile(t, 'poe2-rec-chrome-')
   const server = await serveDist()
-  const cdp = await startCdp(directory)
-  t.after(async () => {
-    await cdp.close()
-    await server.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  t.after(server.close)
+  const cdp = await startCdp(profile)
 
   const viewports = [
     { width: 390, height: 844, mobile: true },

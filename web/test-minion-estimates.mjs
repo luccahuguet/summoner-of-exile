@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { stringify } from 'yaml'
+import { testTempDir } from './temp-dir.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { compareMinionOptions, fitBreakdownLine } from './src/minion-comparison.ts'
 import { minionActionSummary } from './src/minion-delivery.ts'
@@ -13,8 +13,7 @@ import { rankingObjectives } from './src/minion-budget.ts'
 import { createDefaultPlanningJournal } from './src/minion-planning.ts'
 
 test('estimate CLI reports an empty generated domain and unknown Spirit leaves the search unavailable', t => {
-  const root = mkdtempSync(join(tmpdir(), 'poe2-estimates-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = testTempDir(t, 'poe2-estimates-')
   mkdirSync(join(root, 'data', 'generated'), { recursive: true })
   mkdirSync(join(root, 'web', 'src'), { recursive: true })
   for (const name of ['minion-estimates.mjs', 'load-catalog.mjs', 'src/catalog-overlay.ts', 'src/monster-tables.ts', 'src/boss-presets.ts', 'src/unique-items.ts', 'src/area-power.ts', 'src/cadence-kill-time.ts', 'src/minion-budget.ts', 'src/minion-delivery.ts', 'src/minion-planning.ts', 'src/minion-search.ts', 'src/minion-muster.ts', 'src/minion-comparison.ts']) copyFileSync(new URL(name, import.meta.url), join(root, 'web', name))
@@ -46,8 +45,7 @@ test('estimate CLI reports an empty generated domain and unknown Spirit leaves t
 })
 
 test('planning files reproduce the shared comparison, validate configurable support sockets and never write observations', t => {
-  const root = mkdtempSync(join(tmpdir(), 'poe2-planning-file-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = testTempDir(t, 'poe2-planning-file-')
   const path = join(root, 'planning.yml')
   const researchPath = new URL('../data/minions.yml', import.meta.url)
   const researchBefore = readFileSync(researchPath, 'utf8')
@@ -155,8 +153,7 @@ test('planning files reproduce the shared comparison, validate configurable supp
 })
 
 test('CLI prints updated Reaver intrinsic Rage speed copy and applies sceptre_mods to action timing', t => {
-  const root = mkdtempSync(join(tmpdir(), 'poe2-cli-sceptre-timing-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = testTempDir(t, 'poe2-cli-sceptre-timing-')
   const path = join(root, 'planning.json')
   const cli = fileURLToPath(new URL('minion-estimates.mjs', import.meta.url))
   const journal = createDefaultPlanningJournal(), research = loadResolvedMinionCatalog()

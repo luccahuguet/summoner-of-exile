@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createTempDir } from './temp-dir.mjs'
 
 export const chrome = [process.env.CHROME_BIN, 'google-chrome', 'chromium', 'chromium-browser']
   .filter(Boolean)
@@ -80,21 +81,68 @@ export async function serveDist({ check, phone, onReport, onApiBuild, requireByp
   }
 }
 
-export async function openCdpChrome(directory) {
-  const browser = spawn(chrome, ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${directory}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
-  const exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
-  const wsUrl = await new Promise((resolve, reject) => {
-    let stderr = ''
-    const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools. stderr:\n${stderr}`)), 15000)
-    browser.stderr.on('data', chunk => {
-      stderr += chunk
-      const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/)
-      if (match) { clearTimeout(timer); browser.stderr.resume(); resolve(match[1]) }
+export function createChromeProfile(t, prefix) {
+  const { directory, remove } = createTempDir(prefix)
+  let browser, closed, ws, closing
+  async function shutdown() {
+    let timer
+    try {
+      try { ws?.close() } catch {}
+      if (browser?.kill()) timer = setTimeout(() => browser.kill('SIGKILL'), 3000)
+      await closed
+    } finally {
+      clearTimeout(timer)
+      await remove()
+    }
+  }
+  async function connect() {
+    const wsUrl = await new Promise((resolve, reject) => {
+      let stderr = ''
+      const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools websocket. stderr:\n${stderr}`)), 15000)
+      const onData = chunk => {
+        stderr += chunk.toString()
+        const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)
+        if (match) finish(resolve, match[1])
+      }
+      const finish = (fn, value) => {
+        clearTimeout(timer)
+        browser.stderr.off('data', onData)
+        browser.stderr.resume()
+        fn(value)
+      }
+      browser.stderr.on('data', onData)
+      browser.once('error', err => finish(reject, err))
+      browser.once('exit', code => finish(reject, new Error(`Chrome exited before DevTools opened (${code}). stderr:\n${stderr}`)))
     })
-    browser.once('exit', code => { clearTimeout(timer); reject(new Error(`Chrome exited before DevTools opened (${code})`)) })
-  })
-  const ws = new WebSocket(wsUrl)
-  await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }) })
+
+    ws = new WebSocket(wsUrl)
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve, { once: true })
+      ws.addEventListener('error', () => reject(new Error('Failed to connect to Chrome DevTools websocket')), { once: true })
+    })
+    return ws
+  }
+  // Smoke checks also close in finally when run outside node:test.
+  const close = () => closing ??= shutdown()
+  t?.after(close)
+  return {
+    close,
+    connect,
+    launch(args, { bin = chrome, stdio = ['ignore', 'ignore', 'pipe'] } = {}) {
+      t?.signal.throwIfAborted()
+      browser = spawn(bin, ['--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, ...args], { stdio })
+      closed = new Promise(resolve => browser.once('close', resolve))
+      return browser
+    },
+  }
+}
+
+export async function openTestBrowser(t, prefix, options) {
+  const profile = createChromeProfile(t, prefix)
+  const server = await serveDist(options)
+  t.after(server.close)
+  profile.launch(['--disable-dev-shm-usage', '--remote-debugging-port=0', 'about:blank'])
+  const ws = await profile.connect()
   let nextId = 1
   const pending = new Map()
   const eventListeners = new Map()
@@ -161,6 +209,5 @@ export async function openCdpChrome(directory) {
       },
     }
   }
-  const close = async () => { try { ws.close() } catch {} browser.kill(); await exited }
-  return { send, evaluate, until, openPage, close }
+  return { server, cdp: { send, evaluate, until, openPage } }
 }
