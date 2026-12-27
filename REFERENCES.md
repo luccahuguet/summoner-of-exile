@@ -1019,6 +1019,12 @@ Mandatory references gate for **pos-2880**, checked **2026-12-10** against pinne
 
 **Calculator behavior:** Only automatic attacks/hits and native pools are scored. None of the seven command skills above are modeled or scored. The UI states this plainly up front in the hero and Step 3 results, names each minion's unscored command in `MinionPool` and summarizes the top three player-facing model limits above a collapsed full-limits disclosure.
 
+## Test browser profile cleanup (pos-fbok, checked 2026-12-27)
+
+At `6435321` (2026-12-26), 66 test sites created `poe2-*` directories. Some [registered cleanup only after startup](https://github.com/luccahuguet/summoner-of-exile/blob/64353213b46f81599e37f7609b47807b1ccbba7e/web/test-browser.mjs#L7160-L7167), so a [DevTools timeout](https://github.com/luccahuguet/summoner-of-exile/blob/64353213b46f81599e37f7609b47807b1ccbba7e/web/cdp-helper.mjs#L83-L95) could bypass removal. A local report on 2026-12-26 counted 79 leftover directories (863 MB). Confidence is high in the code path, but the count cannot establish how each directory was left behind.
+
+[Profile cleanup](web/cdp-helper.mjs) starts with a hook registered before launch, bounds the wait for process exit and releases pipes that descendants can keep open. [Directory removal](web/temp-dir.mjs) retries transient errors including `ENOTEMPTY`. The [runner](web/run-tests.mjs) checks only its own temporary root and removes it in `finally`. Killing the runner can still prevent cleanup. No calculator behavior changes.
+
 ## Test runner memory guard for Node.js strict `assert` diffing (checked 2026-12-10)
 
 In Node.js 22.12+ and 24.x (verified locally on **Node v24.22.2**), failing strict `node:assert` calls (`assert.equal`, `assert.strictEqual`, `assert.deepStrictEqual`, etc.) inspect values with `customInspect: false` and run a Myers diff that allocates off-heap `Int32Array` backing stores outside V8's `--max-old-space-size` heap ceiling. On large circular object graphs such as Solid universal-renderer mock DOM trees in `web/test-generated-minions.mjs`, a single failing strict assertion can spike process RSS past 15–25 GB in seconds and bypass `--max-old-space-size` completely.

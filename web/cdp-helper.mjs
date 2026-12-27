@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
@@ -83,15 +84,21 @@ export async function serveDist({ check, phone, onReport, onApiBuild, requireByp
 
 export function createChromeProfile(t, prefix) {
   const { directory, remove } = createTempDir(prefix)
-  let browser, closed, ws, closing
+  let browser, ws, closing
   async function shutdown() {
-    let timer
     try {
       try { ws?.close() } catch {}
-      if (browser?.kill()) timer = setTimeout(() => browser.kill('SIGKILL'), 3000)
-      await closed
+      if (browser?.kill()) {
+        try {
+          await once(browser, 'exit', { signal: AbortSignal.timeout(3000) })
+        } catch (error) {
+          if (error.name !== 'AbortError') throw error
+          browser.kill('SIGKILL')
+        }
+      }
     } finally {
-      clearTimeout(timer)
+      // A descendant can keep stderr open after the browser exits, delaying 'close' indefinitely.
+      for (const stream of browser?.stdio ?? []) stream?.destroy()
       await remove()
     }
   }
@@ -131,7 +138,6 @@ export function createChromeProfile(t, prefix) {
     launch(args, { bin = chrome, stdio = ['ignore', 'ignore', 'pipe'] } = {}) {
       t?.signal.throwIfAborted()
       browser = spawn(bin, ['--headless', '--no-sandbox', '--disable-gpu', `--user-data-dir=${directory}`, ...args], { stdio })
-      closed = new Promise(resolve => browser.once('close', resolve))
       return browser
     },
   }
