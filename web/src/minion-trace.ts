@@ -383,12 +383,15 @@ export function traceSections(context: TraceContext, candidate: TraceCandidate, 
     const spectreBaseSpiritLines: TraceLine[] = (() => {
       if (!isSpectre) return []
       const baseSource = src.baseSpirit(group, name)
+      const reservation = snapshotGroup?.skill.reservation
       const suffix = baseSource.kind === 'Your input'
         ? 'custom override'
-        : snapshotGroup?.skill.reservation.source === 'ghazzy_10_spectres'
+        : reservation?.source === 'ghazzy_10_spectres'
           ? 'GhazzyTV 1.0 creator observation, 2026-12-13 · base vs build-reduced unknown'
-          : snapshotGroup?.skill.reservation.source === 'player_10_spectres'
-            ? `1.0 player report · pre-1.0 formula ${snapshotGroup.skill.reservation.pre10_estimate}`
+          : reservation?.source === 'player_10_spectres'
+            ? reservation.ghazzy_overlay
+              ? `player-reported base, 2026-12-17 · GhazzyTV shows ${reservation.ghazzy_overlay}`
+              : `1.0 player report · pre-1.0 formula ${reservation.pre10_estimate}`
             : 'pre-1.0 PoB2 formula · unverified in 1.0.0'
       return [{ label: 'Base Spirit', value: `${span(unit.base_spirit)} (${suffix})`, sources: [baseSource] }]
     })()

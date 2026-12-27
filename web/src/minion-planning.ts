@@ -142,7 +142,7 @@ export interface PlanningCatalog {
     disabled_reason?: string | null
     bind_location?: SpectreBindLocation | null
     pack?: { sizes: number[]; quality_per_actor?: number | null }
-    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; pre10_estimate?: number; source: string; evidence?: AssumptionEvidence }
+    reservation: { scope: 'undead' | 'none'; levels: [number, number] | null; costs: number[] | null; constant: [number, number] | null; pre10_estimate?: number; ghazzy_overlay?: number; source: string; evidence?: AssumptionEvidence }
     coverage: Metrics; quality_coverage: Metrics; source: string; delivery: MinionDelivery
     // Optional short public context note resolved from data/minions.yml (anchored in REFERENCES.md).
     context_tip?: string
@@ -465,7 +465,11 @@ export function formatGroupSpiritBadge(snapshot: PlanningSnapshot, group: Planni
   if (maxCost === null) return null
   if (maxCost === 0) return '0 Spirit'
   const cost = `${freeCount ? `${freeCount} free + ` : ''}${spiritRange(minCost!, maxCost)} Spirit`
-  return maxAffordable === null ? cost : `${cost} · max ${maxAffordable}`
+  const badge = maxAffordable === null ? cost : `${cost} · max ${maxAffordable}`
+  const { constant, ghazzy_overlay } = group.skill.reservation
+  return !group.hasCustomBaseSpirit && ghazzy_overlay && constant && ghazzy_overlay !== constant[0]
+    ? `${badge} · base ${constant[0]}, GhazzyTV shows ${ghazzy_overlay}`
+    : badge
 }
 export const defaultCompanionLimit = 1
 const isCompanion = (group: PlanningGroup) => group.skill.tags.includes('companion')
@@ -1103,6 +1107,9 @@ export function validatePlanningCatalog(catalog: PlanningCatalog) {
     ensure(reservation.constant === null || range(reservation.constant), 'Invalid constant reservation')
     ensure(reservation.costs === null || Array.isArray(reservation.costs) && reservation.levels && reservation.costs.length === reservation.levels[1] - reservation.levels[0] + 1 && [...reservation.costs].every(v => integer(v)), 'Invalid reservation level table')
     ensure(!(reservation.constant && reservation.costs), 'Ambiguous reservation source')
+    if (reservation.ghazzy_overlay !== undefined) {
+      ensure(reservation.source === 'player_10_spectres' && integer(reservation.ghazzy_overlay, 1), `Invalid GhazzyTV Spirit overlay: ${skill.id}`)
+    }
     if (reservation.source === 'player_10_spectres') {
       ensure(reservation.constant && reservation.constant[0] === reservation.constant[1] && integer(reservation.pre10_estimate, 1), `Invalid player-reported Spirit costs: ${skill.id}`)
     }

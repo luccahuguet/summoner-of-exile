@@ -449,9 +449,9 @@ test('real data/minions.yml resolves all 22 modeled skills and 42 supports clean
     for (const value of Object.values(node)) countDirectives(value)
   }
   countDirectives(rawCatalog)
-  assert.equal(refCount, 182, 'Expected 182 $ref bindings across data/minions.yml')
+  assert.equal(refCount, 183, 'Expected 183 $ref bindings across data/minions.yml')
   assert.equal(refLevelsCount, 11, 'Expected 11 $ref_levels bindings across data/minions.yml')
-  assert.equal(overrideCount, 18, 'Expected 10 Bind Spectre min_cut_level overrides + 8 observed 1.0 Spectre reservation overrides')
+  assert.equal(overrideCount, 16, 'Expected 10 Bind Spectre min_cut_level overrides + 6 observed 1.0 Spectre reservation overrides')
 
   const skillById = new Map(resolvedSkills.map(skill => [skill.id, skill]))
   const supportByName = new Map(resolvedSupports.map(support => [support.name, support]))
@@ -516,7 +516,7 @@ test('real data/minions.yml resolves all 22 modeled skills and 42 supports clean
     ['lightning-wraith', 71],
     ['vaal-guard', 32],
     ['gargantuan-wasp', 84],
-    ['plague-harvester', 60],
+    ['plague-harvester', 84],
     ['powered-zealot', 55],
     ['unearthed-runecaster', 60],
     ['faridun-impaler', 67],

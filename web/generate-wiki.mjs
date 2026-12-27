@@ -299,6 +299,7 @@ const SKILL_REFERENCE_ANCHORS = {
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
   'plague-harvester': [
+    { anchor: 'plague-harvester-base-spirit', label: 'Plague Harvester base Spirit' },
     { anchor: 'plague-harvester-spectre-pos-t2065-checked-2026-12-12', label: 'Plague Harvester Spectre gate' },
     { anchor: 'content-update-100--bind-spectre-spirit-costs-pos-5s5p6-checked-2026-12-14', label: 'Bind Spectre Spirit costs' },
   ],
@@ -585,7 +586,9 @@ function buildSpiritSummary(skill, patch) {
       spiritNote = evidence?.note ?? 'Default Spirit from creator observation (base vs build-reduced unknown). Editable under Custom base Spirit.'
     } else {
       provenanceLabel = source === 'player_10_spectres'
-        ? 'Spectre · 1.0 estimate · Player-reported Spirit'
+        ? skill.reservation.ghazzy_overlay
+          ? `Spectre · 1.0 estimate · Player reports ${maxSpirit} Spirit · GhazzyTV shows ${skill.reservation.ghazzy_overlay}`
+          : 'Spectre · 1.0 estimate · Player-reported Spirit'
         : 'Spectre · 1.0 estimate · Pre-1.0 Spirit'
       spiritConfidence = evidence?.confidence ?? 'low'
       spiritNote = evidence?.note ?? 'Default Spirit uses pre-1.0 export formula. Editable under Custom base Spirit.'
@@ -2519,7 +2522,7 @@ function renderDevelopersPage(model, siteUrl) {
     {
       key: 'spectre-spirit',
       area: 'Bind Spectre Spirit costs',
-      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). ${playerSpectreNames} uses a player-reported base cost. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
+      source: `${creatorSpectreNames} use creator observations (base or build-reduced Spirit unknown). A player reported the base costs for ${playerSpectreNames}. The other ${formulaSpectreCount} species use the pre-1.0 PoB2 formula. All are editable.`,
       status: 'Estimate',
       ref: refs.spectreSpirit,
     },
