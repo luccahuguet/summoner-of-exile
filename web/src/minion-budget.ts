@@ -1960,6 +1960,40 @@ export function effectiveGemLevelWithSupports(baseLevel: number, supports?: read
     : baseLevel
 }
 
+function sniperBowRange(actor: number): HitRange {
+  const base = Math.floor(allyDamage[actor]) * 1.15
+  return [Math.floor(base * .7), Math.floor(base * 1.3)]
+}
+
+function supportedPoisonRate(supports: string[], magnitude = 1) {
+  const deadlyPoisonMag = supports.includes('Deadly Poison II')
+    ? supportValues.deadlyPoisonIIPoisonMagnitude
+    : supports.includes('Deadly Poison I')
+      ? supportValues.deadlyPoisonIPoisonMagnitude
+      : 1
+  const swiftAfflictionMag = supports.includes('Swift Affliction I') || supports.includes('Swift Affliction II')
+    ? supportValues.swiftAfflictionPoisonMagnitude
+    : 1
+  return poisonDamagePerSecond * magnitude * deadlyPoisonMag * swiftAfflictionMag
+}
+
+export const gasArrowUsesPerMinute = 60 / 4
+
+// REFERENCES.md, poe2-hj8.1. Conditional on one landing and one exposed target, never part of army hits.
+export function gasArrowDamage(unit: MinionUnit) {
+  const supports = unit.supports ?? []
+  const level = effectiveGemLevelWithSupports(unit.effective_level!, supports)
+  const bow: TypedHit = { physical: sniperBowRange(actorLevel(level)), cold: [0, 0], fire: [0, 0], lightning: [0, 0] }
+  const scale = (1 + (unit.quality ?? 0) / 100) * (unit.damage_multiplier ?? 1)
+  const { hit, damage, factors } = supportedHit(bow, supports, false)
+  const mean = ([min, max]: HitRange) => (min + max) / 2
+  const impact = hitEntries(hit).reduce((sum, [, range]) => sum + mean(range), 0) * .8 * scale * damage
+  // Projectile and hit-only penalties are unverified on the cloud's independent simulated attack.
+  const cloudDamage = product(factors.filter(({ label }) => !isMultishotSupport(label) && !label.startsWith('Deadly Poison')))
+  const poisonDps = mean(hit.physical) * 2.2 * scale * cloudDamage * supportedPoisonRate(supports)
+  return { level, impact, poisonDps }
+}
+
 function spellHit(level: number, base: number, incremental: number, growth: number, min = 0.8, max = 1.2): HitRange {
   const effectiveness = 3.885209 * base * (1 + incremental * (level - 1)) * (1 + growth) ** (level - 1)
   return [Math.round(effectiveness * min), Math.round(effectiveness * max)]
@@ -2145,14 +2179,6 @@ export function calculateArmyHits(units: MinionUnit[], mageLevel: number, assump
     // A zero chance keeps the component identical to a profile without Poison.
     const poison: HitPoison | undefined = unit.poison?.chance ? (() => {
       const hasEscalatingPoison = normalizedSupports.includes('Escalating Poison')
-      const deadlyPoisonMag = normalizedSupports.includes('Deadly Poison II')
-        ? supportValues.deadlyPoisonIIPoisonMagnitude
-        : normalizedSupports.includes('Deadly Poison I')
-          ? supportValues.deadlyPoisonIPoisonMagnitude
-          : 1
-      const swiftAfflictionMag = normalizedSupports.includes('Swift Affliction I') || normalizedSupports.includes('Swift Affliction II')
-        ? supportValues.swiftAfflictionPoisonMagnitude
-        : 1
       const swiftAfflictionDuration = normalizedSupports.includes('Swift Affliction II')
         ? supportValues.swiftAfflictionIIDuration
         : normalizedSupports.includes('Swift Affliction I')
@@ -2163,7 +2189,7 @@ export function calculateArmyHits(units: MinionUnit[], mageLevel: number, assump
       return {
         chance: unit.poison.chance,
         duration: (unit.poison.duration ?? poisonBaseDuration) * durationFactor,
-        perSecond: poisonDamagePerSecond * (unit.poison.magnitude ?? 1) * deadlyPoisonMag * swiftAfflictionMag,
+        perSecond: supportedPoisonRate(normalizedSupports, unit.poison.magnitude),
         mitigation: (1 - (assumptions.enemy_chaos_resistance ?? 0) / 100) * shock,
         ...(maxStacks !== poisonMaxStacks ? { maxStacks } : {}),
         packCapacity: targets * maxStacks,
@@ -2299,8 +2325,7 @@ export function calculateArmyHits(units: MinionUnit[], mageLevel: number, assump
       }
     } else if (profile === 'sniper') {
       const actor = actorFor(unit.effective_level ?? NaN)
-      const base = Math.floor(allyDamage[actor]) * 1.15
-      const sniperPhys: HitRange = [Math.floor(base * .7), Math.floor(base * 1.3)]
+      const sniperPhys = sniperBowRange(actor)
       const attack = parts(smAddedMap ? sumRange(sniperPhys, smPhys) : sniperPhys, smAddedMap ? sumRange(addedAttackCold, smCold) : [...addedAttackCold], [...smFire], [...smLtng])
       const primary = hasMultishotSupport(supports) ? Math.min(1 + supportValues.multishotProjectiles, targets) : 1
       add('Automatic attack', attack, .05, false, primary, 1 + quality / 100)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { armyCode, calculateArmyCapacity, minionActionTiming, minionFiringUptime, normalizeMinionPresence, calculateArmy, calculateArmyDamage, calculateArmyHits, calculateArmyMetrics, campaignTarget, freezeThresholdSummary, calculateFirstFreeze, calculateFreezeControl, scoreArmyMetrics, spectreSpellMultiplier } from './src/minion-budget.ts'
+import { gasArrowDamage, armyCode, calculateArmyCapacity, minionActionTiming, minionFiringUptime, normalizeMinionPresence, calculateArmy, calculateArmyDamage, calculateArmyHits, calculateArmyMetrics, campaignTarget, freezeThresholdSummary, calculateFirstFreeze, calculateFreezeControl, scoreArmyMetrics, spectreSpellMultiplier } from './src/minion-budget.ts'
 
 // Independent calculator inputs, separate from the character journal.
 const lightning = { name: 'Lightning Wraith', spectre: true, base_spirit: [71, 71], damage_profile: 'lightning_wraith', role: 'Fixture' }
@@ -251,6 +251,23 @@ test('Reaver and Hound match pinned ordinary attacks, native Life and 1.0.0 non-
     assert.throws(() => calculateArmyCapacity([unit(profile, 10, ['Loyalty'])], 10, assumptions, {}), /companion/)
   }
   for (const profile of ['constructor', 'toString']) assert.throws(() => calculateArmyMetrics([unit(profile, 10)], 10, assumptions, {}), /Missing damage profile/)
+})
+
+test('Gas Arrow uses independent impact and cloud bases for one Sniper', () => {
+  const unit = { damage_profile: 'sniper', count: 5, effective_level: 20, quality: 0, supports: [] }
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`)
+  const base = gasArrowDamage(unit)
+  near(base.impact, 187.2)
+  near(base.poisonDps, 102.96)
+  const boosted = gasArrowDamage({ ...unit, effective_level: 19, quality: 20, damage_multiplier: 1.14,
+    supports: ['Minion Mastery', 'Muster', 'Feeding Frenzy II', 'Multishot II', 'Fire Attunement'] })
+  assert.equal(boosted.level, 20)
+  const scale = 1.2 * 1.14 * 1.35
+  near(boosted.impact, 187.2 * scale * .75 * 1.25)
+  near(boosted.poisonDps, 102.96 * scale)
+  const poison = gasArrowDamage({ ...unit, supports: ['Deadly Poison II', 'Swift Affliction I', 'Escalating Poison'] })
+  near(poison.impact, 187.2 * .7)
+  near(poison.poisonDps, 102.96 * 2 * 1.3)
 })
 
 test('Sniper ordinary bow hits use pinned endpoints, ranged firing and damage quality without command effects', () => {

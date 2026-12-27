@@ -429,6 +429,15 @@ for (const scenario of GOLDEN_SCENARIOS) {
   })
 }
 
+test('Gas Arrow frequency leaves the Never golden ranking with Snipers unchanged', () => {
+  const { options, expectedTop3 } = GOLDEN_SCENARIOS[1]
+  for (const command_use of ['often', 2.5]) {
+    const overrides = { ...options.overrides, command_use }
+    const result = compareMinionOptions(createDefaultPlanningJournal(), research, { ...options, overrides })
+    assert.deepEqual(summarizeTop3(result), expectedTop3)
+  }
+})
+
 test('Steady-state Rage changes Warrior loadouts and preserves the other golden rankings', () => {
   for (const { name, options, expectedTop3, expectedSteadyTop3 } of GOLDEN_SCENARIOS) {
     const overrides = { ...options.overrides, combat: { rage_mode: 'steady' } }

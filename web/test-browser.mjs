@@ -2387,6 +2387,20 @@ async function checkShareFlow() {
         hasCards: document.querySelectorAll('#generated-minion-options .army-card').length > 0,
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }
+      go('gasArrow', '/?v=4&spirit=60&fw=0&lvl=20&bonus=0&pin=sniper&nosup=all&cmd=3.5')
+      return
+    }
+    if (state.phase === 'gasArrow') {
+      await settled()
+      const mode = document.querySelector('[name="command-use"]')
+      const card = document.querySelector('.gas-arrow-card')
+      report.gasArrow = {
+        visible: mode.checkVisibility() && card.checkVisibility(),
+        mode: mode.value, rate: document.querySelector('[name="command-rate"]').value,
+        text: card.innerText, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
+      setValue(mode, 'never', 'change')
+      report.gasArrow.removed = !document.querySelector('.gas-arrow-card') && !location.search.includes('cmd=')
       go('malformed', '/?v=1&spirit=abc')
       return
     }
@@ -2420,7 +2434,7 @@ if (!hasSmokeUrlFlag) test('a copied share link restores the same inputs, result
   exited = new Promise(resolve => browser.once('exit', resolve).once('error', resolve))
   browser.once('error', rendered.reject)
   browser.once('exit', code => rendered.reject(new Error(`Chrome exited before reporting the share flow (${code})`)))
-  const { auto, start, shared, legacyWarrior, sceptreWarrior, highGemBonus, malformed, fractionalUllr, reset, savedInputs, savedSteps, error } = await rendered.promise
+  const { auto, start, shared, legacyWarrior, sceptreWarrior, highGemBonus, gasArrow, malformed, fractionalUllr, reset, savedInputs, savedSteps, error } = await rendered.promise
   assert.ifError(error)
   assert.equal(auto.typingSearch, '', 'Keystrokes leave the address bar alone')
   assert.equal(auto.midPauseSearch, '', 'The address bar waits for the quiet period')
@@ -2458,6 +2472,13 @@ if (!hasSmokeUrlFlag) test('a copied share link restores the same inputs, result
   assert.match(highGemBonus.mageBadge, /37 Spirit/, 'Frost Mage Lv 26 shows dropped 37 Spirit badge in Chrome')
   assert.equal(highGemBonus.hasCards, true)
   assert.equal(highGemBonus.pageOverflow, 0)
+  assert.equal(gasArrow.visible, true)
+  assert.equal(gasArrow.mode, 'sometimes')
+  assert.equal(gasArrow.rate, '3.5')
+  assert.match(gasArrow.text, /Command damage · excluded from rankings/)
+  assert.match(gasArrow.text, /187\.2 damage per impact · 102\.96 Chaos DPS/)
+  assert.equal(gasArrow.overflow, 0)
+  assert.equal(gasArrow.removed, true)
   assert.equal(malformed.alertText, 'Shared link could not be loaded. Spirit must be a whole number. Showing your saved inputs instead.')
   assert.equal(malformed.alertVisible, true)
   assert.equal(malformed.spirit, '77', 'A malformed link falls back to saved inputs')

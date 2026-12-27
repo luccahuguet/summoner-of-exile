@@ -39,7 +39,7 @@ const metrics: DamageMetric[] = ['averageDps', 'singleTarget', 'multipleMobs']
 const defaultState = { metric: 'averageDps' as DamageMetric, case: 'default' as MinionComparisonCase, includeSupportVariants: false }
 
 // Fixed parameter order keeps identical setups on identical URLs.
-const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'clvl', 'bonus', 'qual', 'skinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants'] as const
+const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'clvl', 'bonus', 'qual', 'skinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants', 'cmd'] as const
 type Param = typeof params[number]
 const infernalistTokenToKey: Record<string, InfernalistNodeKey> = Object.fromEntries(
   infernalistNodeKeys.map(key => [infernalistNodes[key].token, key]),
@@ -130,6 +130,7 @@ export const shareParamDocs: Readonly<Record<Param, ShareParamDoc>> = {
   custom: { meaning: `Custom reservation modifier rows as JSON (${keyList(customKeys)}).`, versions: allShareVersions },
   target: { meaning: `Custom enemy target as key:value pairs (${keyList(targetKeys)}).`, versions: allShareVersions },
   combat: { meaning: `Advanced combat assumptions as key:value pairs (${keyList(combatKeys)}).`, versions: allShareVersions },
+  cmd: { meaning: 'Command use for Gas Arrow. Omit for Never, use often for the base cooldown, sometimes for an unset frequency or a number above 0 and up to 15 for your uses per minute. Excluded from rankings.', versions: allShareVersions },
   rmode: { meaning: `Rage mode (${keyList(rageModes)}). Omitted means ${defaultRageMode}.`, versions: allShareVersions },
   groups: { meaning: `Per-minion settings as JSON keyed by minion id (${keyList(groupKeys)}).`, versions: allShareVersions },
   metric: { meaning: `Rank for metric (${keyList(metrics)}). Omitted means ${defaultState.metric}.`, versions: allShareVersions },
@@ -165,6 +166,7 @@ export function canonicalShareOverrides(overrides: PlanningOverrides): PlanningO
   const stage = canonicalProgressionStage(overrides.stage)
   if (stage !== undefined && stage !== defaultProgressionStage) result.stage = stage
   if (overrides.character_level !== undefined) result.character_level = overrides.character_level
+  if (overrides.command_use !== undefined) result.command_use = overrides.command_use
   if (overrides.discipline_level !== undefined) result.discipline_level = overrides.discipline_level
   const sceptreMods = canonicalSceptreMods(overrides.sceptre_mods)
   if (sceptreMods) result.sceptre_mods = sceptreMods
@@ -374,6 +376,7 @@ export function encodeShareUrl(state: ShareState, research?: Pick<MinionComparis
     const targetEntries = Object.keys(numericTarget).sort().map(key => [key, formatNumber(numericTarget[key as keyof typeof numericTarget]!)] as [string, string])
     if (targetEntries.length) values.target = pairs(targetEntries)
   }
+  if (o.command_use !== undefined) values.cmd = String(o.command_use)
   if (o.combat) {
     const { rage_mode: rageMode, ...restCombat } = o.combat
     if (rageMode !== undefined && rageMode !== defaultRageMode) values.rmode = rageMode
@@ -593,6 +596,8 @@ export function decodeShareUrl(search: string, research: MinionComparisonResearc
     overrides.effective_level = integerParam('lvl', 'Common gem level', 1, 20)
     overrides.character_level = integerParam('clvl', 'Character level', 1, 100)
     overrides.gem_level_bonus = integerParam('bonus', 'Gem level bonus') ?? (version === shareVersion ? publicDefaultBudget.gem_level_bonus : legacyPreV4GemLevelBonus)
+    const command = raw('cmd')
+    if (command !== undefined) overrides.command_use = command === 'often' || command === 'sometimes' ? command : parseNumber(command, 'Command uses per minute')
     overrides.quality = integerParam('qual', 'Gem quality')
     if (raw('skinv') !== undefined) {
       const entries = parseList(raw('skinv')!, 'Skill gems by level').map(item => {

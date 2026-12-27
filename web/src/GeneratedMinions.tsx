@@ -2,12 +2,12 @@ import { batch, createContext, createEffect, createMemo, createSignal, createUni
 import { minions } from './data'
 import { gameIcons as icons } from './icons'
 import { bossPresetUnmodeledNote, formatBossPresetResistances, getBossPresetDefinition, isBossPresetId, mapBossPresets, pinnacleBossPresets, resolveBossPreset } from './boss-presets'
-import { armourBreakHorizonRange, armyIceArmourMultiplier, ascendancyBaseClasses, ascendancyClassLabels, ascendancyOverrideForClass, blackenedHeartMagnitudePer100Mana, calculateArmyArmourBreak, countActiveMapModifiers, defaultArmourBreakHorizonSeconds, defaultRageMode, effectiveGemLevelWithSupports, effectiveMapElementalResistance, effectiveMapFreezeThreshold, hasMinionMastery, minionActorCount, armyCode, defaultFreezeWindow, defaultRankingObjective, disciplineExtraShield, disciplineLevelRange, formatAscendancyNodeBadge, formatAscendancyScoredSummary, formatAscendancySummary, formatMapModifiersSummary, formatSceptreMods, formatSceptreModsBadge, freezeThresholdSummary, getAscendancyMeta, iceArmourBaseMaxUptime, infernalistNodes, lichMaxManaLimit, lichNodes, mapIncomingDpsMultiplier, mapLifeMultiplier, mapModifierLimits, mapModifierPresets, mapModifierTierHints, maxEffectiveGemLevel, normalizeMapModifiers, packCoverageSummary, packFormationLabels, rankingObjectives, sceptreModLimits, unholyMightBaseGainPercent, unscoredAscendancyNotes, type ArmyArmourBreak, type AscendancyClass, type AscendancyOverrides, type DamageMetric, type HitRange, type InfernalistAscendancyOverrides, type InfernalistNodeKey, type LichAscendancyOverrides, type LichNodeKey, type MapModifierKey, type MapModifiers, type MinionUnit, type RageMode, type RankingObjective, type SceptreMods } from './minion-budget'
+import { gasArrowUsesPerMinute, armourBreakHorizonRange, armyIceArmourMultiplier, ascendancyBaseClasses, ascendancyClassLabels, ascendancyOverrideForClass, blackenedHeartMagnitudePer100Mana, calculateArmyArmourBreak, countActiveMapModifiers, defaultArmourBreakHorizonSeconds, defaultRageMode, effectiveGemLevelWithSupports, effectiveMapElementalResistance, effectiveMapFreezeThreshold, hasMinionMastery, minionActorCount, armyCode, defaultFreezeWindow, defaultRankingObjective, disciplineExtraShield, disciplineLevelRange, formatAscendancyNodeBadge, formatAscendancyScoredSummary, formatAscendancySummary, formatMapModifiersSummary, formatSceptreMods, formatSceptreModsBadge, freezeThresholdSummary, getAscendancyMeta, iceArmourBaseMaxUptime, infernalistNodes, lichMaxManaLimit, lichNodes, mapIncomingDpsMultiplier, mapLifeMultiplier, mapModifierLimits, mapModifierPresets, mapModifierTierHints, maxEffectiveGemLevel, normalizeMapModifiers, packCoverageSummary, packFormationLabels, rankingObjectives, sceptreModLimits, unholyMightBaseGainPercent, unscoredAscendancyNotes, type ArmyArmourBreak, type AscendancyClass, type AscendancyOverrides, type DamageMetric, type HitRange, type InfernalistAscendancyOverrides, type InfernalistNodeKey, type LichAscendancyOverrides, type LichNodeKey, type MapModifierKey, type MapModifiers, type MinionUnit, type RageMode, type RankingObjective, type SceptreMods } from './minion-budget'
 import { attributionLine, attributionSummary, attributionTags, compareCustomArmy, comparisonCaseLabels, fitBreakdownLine, prepareMinionComparison, rankingObjectiveLabel, type compareMinionOptions, type ComparisonProgress, type MinionComparisonCase, type MinionComparisonOptions } from './minion-comparison'
 import type { MinionAllocation } from './minion-search'
 import { comparisonCacheKey, defaultComparisonCacheSize, LruCache, stabilityCacheKey } from './comparison-cache'
-import { applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
-import { bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreSpiritDefaults, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
+import { type CommandUse, isCommandRate, applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
+import { gasArrowCard, bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreSpiritDefaults, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
 import { calculateSpiritTotal, type SpiritHelperInputs } from './spirit-helper'
 import { encodeShareUrl, legacyPreV4GemLevelBonus, legacyPreV4Spirit, legacyV1FreeWarriors, legacyV2FreeWarriors, publicDefaultBudget as defaultBudget, publicDefaultInputs as initialDefaultInputs, publicDefaultLevels as defaultLevels, type ShareDecodeResult, type ShareState } from './share-url'
 import { buildWrongNumberIssueUrl, formatBrowserContext, readConfiguredIssuesUrl, REPO_URL, resolveIssuesUrl } from './issue-link'
@@ -202,6 +202,7 @@ const planningLabels: Record<string, string> = {
 function planningValues(inputs: object, path: string[] = []): { label: string; value: string }[] {
   return Object.entries(inputs).flatMap(([key, value]) => {
     if (value === undefined) return []
+    if (key === 'command_use') return [{ label: 'Gas Arrow command use', value: typeof value === 'number' ? `Sometimes · ${value} uses per minute` : value === 'often' ? 'Often' : 'Sometimes · frequency unset' }]
     if (key === 'reservation_efficiency') {
       const efficiency = value as NonNullable<PlanningOverrides['reservation_efficiency']>
       return [
@@ -535,6 +536,7 @@ function PoolLevelControl(props: {
   </div>
 }
 function MinionPool(props: {
+  commandEnabled: boolean
   snapshot?: PlanningSnapshot
   loyalPack: boolean
   pinned: string[]
@@ -626,7 +628,7 @@ function MinionPool(props: {
                   <span>{group().skill.name}
                     <Show when={group().eligible && formatGroupSpiritBadge(snapshot(), group())}>{badge => <span class="minion-cost-badge" title={`${reservationGroupSummary(snapshot(), group())}${props.hasSkillInventory && group().usesSkillGem && !levelState().isCustom ? ' · shown at best owned skill gem' : ''}`}>{badge()}</span>}</Show>
                     <Show when={bindLocation()}>{location => <span id={bindLocationId} class="spectre-bind-location" data-bind-location={id}>{location()}</span>}</Show>
-                    <Show when={poolCommandNotes[id]}>{note => <small>{note()}</small>}</Show><Show when={id === 'hound' && group().eligible}><small>{props.loyalPack && group().inputs.summoned.value === true ? '3 hounds (Loyal Pack)' : '1 hound'} · Infernalist · Instability command and Ignite aura not scored</small></Show><Show when={id === 'wolf-pack'}><small>{group().actorsPerCount === null ? 'Wolf count unavailable' : `${group().actorsPerCount} wolves per pack`} · Companion · basic attacks only</small></Show><Show when={id === 'cleric'}><small>Muster + capacity only · healing and revival unmodeled</small></Show><Show when={id === 'rhoa-companion'}><small>Opt-in unmounted attacks · riding unmodeled</small></Show><Show when={id === 'ravenous-swarm'}><small>{group().actorsPerCount === null ? 'Swarm count unavailable' : `${group().actorsPerCount} swarms per cast`} · Opt-in · hits + Poison + Armour Break · 0 HP pool</small></Show><Show when={id === 'vaal-guard'}><small>Opt-in · Explosive Grenade only · 1.0 estimate</small></Show><Show when={id === 'gargantuan-wasp'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'plague-harvester'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'powered-zealot'}><small>Opt-in · 1 Spark hit/cast estimate · rotation unmodeled</small></Show><Show when={id === 'unearthed-runecaster'}><small>Opt-in · Basic Spell only · Rune Blast unscored</small></Show><Show when={id === 'faridun-impaler'}><small>Opt-in · Basic Attack only · 10 skills + Bleed unscored</small></Show><Show when={id === 'drowned-crawler'}><small>Opt-in · Basic Attack only · Swipe and Leap unscored</small></Show><Show when={id === 'forgotten-stag'}><small>Opt-in · Basic Attack only · Corrupted Blood and skills unscored</small></Show><Show when={!group().eligible}><small id={`${id}-requirements`}>{canUnlockAscendancy(group()) ? 'Requires Infernalist ascendancy — check to unlock, or pick Infernalist in Step 0.' : `Requires ${group().missing.join(' and ')}.`}</small></Show><Show when={pinned() && !included()}><small class="minion-pin-warning" id={`${id}-pin-warning`}>Pinned but not available. Unpin it or enable it to get lineups.</small></Show></span>
+                    <Show when={id === 'sniper' && props.commandEnabled ? 'See the Gas Arrow card on each Sniper lineup' : poolCommandNotes[id]}>{note => <small>{note()}</small>}</Show><Show when={id === 'hound' && group().eligible}><small>{props.loyalPack && group().inputs.summoned.value === true ? '3 hounds (Loyal Pack)' : '1 hound'} · Infernalist · Instability command and Ignite aura not scored</small></Show><Show when={id === 'wolf-pack'}><small>{group().actorsPerCount === null ? 'Wolf count unavailable' : `${group().actorsPerCount} wolves per pack`} · Companion · basic attacks only</small></Show><Show when={id === 'cleric'}><small>Muster + capacity only · healing and revival unmodeled</small></Show><Show when={id === 'rhoa-companion'}><small>Opt-in unmounted attacks · riding unmodeled</small></Show><Show when={id === 'ravenous-swarm'}><small>{group().actorsPerCount === null ? 'Swarm count unavailable' : `${group().actorsPerCount} swarms per cast`} · Opt-in · hits + Poison + Armour Break · 0 HP pool</small></Show><Show when={id === 'vaal-guard'}><small>Opt-in · Explosive Grenade only · 1.0 estimate</small></Show><Show when={id === 'gargantuan-wasp'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'plague-harvester'}><small>Opt-in · combo scored as one hit · 1.0 estimate</small></Show><Show when={id === 'powered-zealot'}><small>Opt-in · 1 Spark hit/cast estimate · rotation unmodeled</small></Show><Show when={id === 'unearthed-runecaster'}><small>Opt-in · Basic Spell only · Rune Blast unscored</small></Show><Show when={id === 'faridun-impaler'}><small>Opt-in · Basic Attack only · 10 skills + Bleed unscored</small></Show><Show when={id === 'drowned-crawler'}><small>Opt-in · Basic Attack only · Swipe and Leap unscored</small></Show><Show when={id === 'forgotten-stag'}><small>Opt-in · Basic Attack only · Corrupted Blood and skills unscored</small></Show><Show when={!group().eligible}><small id={`${id}-requirements`}>{canUnlockAscendancy(group()) ? 'Requires Infernalist ascendancy — check to unlock, or pick Infernalist in Step 0.' : `Requires ${group().missing.join(' and ')}.`}</small></Show><Show when={pinned() && !included()}><small class="minion-pin-warning" id={`${id}-pin-warning`}>Pinned but not available. Unpin it or enable it to get lineups.</small></Show></span>
                 </label>
                 <div class="minion-pool-controls">
                   <Show when={showLevel()}>
@@ -1127,7 +1129,7 @@ function CustomArmySandbox(props: {
   </details>
 }
 
-export function GeneratedResults(props: { result: Comparison; stability?: RankingStabilitySummary; completedProgress?: JSX.Element; lineupIssueUrl?: LineupIssueUrl; shareUrl?: () => string | undefined; displayedShareUrl?: () => string | undefined; importedSandbox?: { id: number; rows: readonly MinionAllocation[] }; onImportedSandboxApplied?: (id: number) => void; onDisableFullSupports?: () => void }) {
+export function GeneratedResults(props: { result: Comparison; commandUse?: CommandUse; stability?: RankingStabilitySummary; completedProgress?: JSX.Element; lineupIssueUrl?: LineupIssueUrl; shareUrl?: () => string | undefined; displayedShareUrl?: () => string | undefined; importedSandbox?: { id: number; rows: readonly MinionAllocation[] }; onImportedSandboxApplied?: (id: number) => void; onDisableFullSupports?: () => void }) {
   const result = () => props.result
   const downloadBlob = useBlobDownload()
   const groupFor = (id: string) => result().snapshot.groups.find(g => g.id === id)
@@ -1664,6 +1666,7 @@ export function GeneratedResults(props: { result: Comparison; stability?: Rankin
             const markdown = buildSuperCopyMarkdown({
               result: result(),
               rowIndex: scoreIndex(),
+              commandUse: props.commandUse,
               shareUrl: props.displayedShareUrl?.() ?? props.shareUrl?.(),
               rareKillThresholdSeconds: rareKillThreshold(),
               holdThresholdSeconds: holdThreshold(),
@@ -1914,6 +1917,15 @@ export function GeneratedResults(props: { result: Comparison; stability?: Rankin
               </div>
             }</Show>
           </div>
+          <Show when={gasArrowCard(candidate.units, props.commandUse)}>{gas =>
+            <section class="gas-arrow-card" aria-label="Gas Arrow">
+              <div><strong>{gas().title}</strong><span>{gas().badge}</span></div>
+              <strong>{gas().damage}</strong>
+              <p>{gas().frequency}</p>
+              <p>{gas().scope}</p>
+              <p>{gas().basis}</p>
+            </section>
+          }</Show>
         </article>
       }}</For>
     </div>
@@ -1963,6 +1975,18 @@ export default function GeneratedMinions(props: {
   const sharedOverrides = shared
     ? (sharedVersion === '1' ? migrateLegacyWarriorLevel(structuredClone(shared.overrides)) : structuredClone(shared.overrides))
     : undefined
+  // Keep this display preference out of the search, including its worker requests and cache keys.
+  const [commandInput, setCommandInput] = createSignal<CommandUse | undefined>(sharedOverrides?.command_use)
+  if (sharedOverrides) delete sharedOverrides.command_use
+  const commandRate = () => {
+    const value = commandInput()
+    return typeof value === 'number' ? value : undefined
+  }
+  const invalidRate = () => commandRate() !== undefined && !isCommandRate(commandRate())
+  const commandUse = () => invalidRate() ? 'sometimes' : commandInput()
+  const commandMode = () => commandRate() !== undefined ? 'sometimes' : commandInput() ?? 'never'
+  const withCommand = (inputs: PlanningOverrides): PlanningOverrides =>
+    commandUse() === undefined ? inputs : { ...inputs, command_use: commandUse() }
   const [draft, setDraft] = createSignal<PlanningOverrides>(sharedOverrides ? structuredClone(sharedOverrides) : { ...defaultLevels })
   const [overrides, setOverrides] = createSignal<PlanningOverrides>(structuredClone(sharedOverrides ?? initialDefaultInputs))
   const [stoicSelected, setStoicSelected] = createSignal(sharedOverrides?.discipline_level !== undefined)
@@ -2018,9 +2042,7 @@ export default function GeneratedMinions(props: {
   const currentInputs = createMemo(() => withSavedDefaults(draft()))
   const hasUnapplied = createMemo(() => inputKey(currentInputs()) !== inputKey(overrides()))
   const hasUnsaved = createMemo(() =>
-    savedInputs() !== undefined
-      ? inputKey(currentInputs()) !== inputKey(savedValues())
-      : inputKey(currentInputs()) !== inputKey(initialDefaultInputs),
+    inputKey(withCommand(currentInputs())) !== inputKey(savedInputs() !== undefined ? savedValues() : initialDefaultInputs),
   )
   const showFloatingActions = createMemo(() => hasUnsaved())
   const minCompareFeedbackMs = () => props.compareFeedbackMinMs ?? compareFeedbackMinMs
@@ -3296,7 +3318,8 @@ export default function GeneratedMinions(props: {
     try {
       next = withSavedDefaults(next)
       prepareDraft(next)
-      const serialized = JSON.stringify(next)
+      if (save && invalidRate()) throw new Error('Check the Gas Arrow frequency in Step 3.')
+      const serialized = JSON.stringify(withCommand(next))
       const applied = structuredClone(next)
       if (save) {
         let previousVersion: string | null | undefined
@@ -3385,7 +3408,8 @@ export default function GeneratedMinions(props: {
   }
   const exportPlanning = (format: 'json' | 'yaml') => {
     try {
-      const inputs = currentInputs()
+      if (invalidRate()) throw new Error('Check the Gas Arrow frequency in Step 3.')
+      const inputs = withCommand(currentInputs())
       prepareDraft(inputs)
       if (format === 'json') {
         downloadPlanning('json', JSON.stringify(inputs, null, 2))
@@ -3473,6 +3497,7 @@ export default function GeneratedMinions(props: {
       setUniqueSceptreNotice('')
       setStageSceptreNotice('')
       resetSkillLevelVisibility()
+      setCommandInput(undefined)
       setDraft({ ...defaultLevels })
       apply({ ...defaultLevels })
     })
@@ -3517,11 +3542,13 @@ export default function GeneratedMinions(props: {
         ...cleaned,
         ...(migratedGroups ? { groups: migratedGroups } : {}),
       }
-      const next = withSavedDefaults(isLegacySavedInputs ? migrateLegacyWarriorLevel(migratedBase) : migratedBase)
+      const saved = withSavedDefaults(isLegacySavedInputs ? migrateLegacyWarriorLevel(migratedBase) : migratedBase)
+      const { command_use, ...next } = saved
       if (!shared) ignoredRestoredStep2Signature = step2SignatureOf(next)
       batch(() => {
-        setSavedInputs(JSON.stringify(next))
+        setSavedInputs(JSON.stringify(saved))
         if (shared) return
+        setCommandInput(command_use)
         setSavedInputNotices(filtered.omitted.map(skill => `${skill.name} was omitted from your saved inputs because it is currently hidden in the calculator.`))
         const hasDisc = next.discipline_level !== undefined
         setStoicSelected(hasDisc)
@@ -3539,7 +3566,8 @@ export default function GeneratedMinions(props: {
       if (stored != null) setCorruptSavedInputs(true)
     }
   })
-  const encodeShare = (state: ShareState) => encodeShareUrl(state, minions)
+  const encodeShare = (state: ShareState, explicitDefault = false) =>
+    encodeShareUrl({ ...state, overrides: withCommand(state.overrides) }, minions, { explicitDefault })
   const appliedShare = (): ShareState => ({ overrides: overrides(), metric: props.metric, objective: objective(), case: props.case, includeSupportVariants: includeSupportVariants() })
   const [displayedShare, setDisplayedShare] = createSignal<ShareState>(appliedShare())
   const appliedShareUrl = () => {
@@ -3591,7 +3619,7 @@ export default function GeneratedMinions(props: {
   const copyShareLink = async () => {
     try {
       const shareState = result() ? displayedShare() : appliedShare()
-      const query = encodeShareUrl(shareState, minions, { explicitDefault: true })
+      const query = encodeShare(shareState, true)
       if (!comparing()) replaceShareUrl(query)
       await navigator.clipboard.writeText(shareLink(query))
       setShareStatus(hasUnapplied()
@@ -4979,6 +5007,7 @@ export default function GeneratedMinions(props: {
           </div>
 
           <MinionPool
+            commandEnabled={commandUse() !== undefined}
             snapshot={poolSnapshot()}
             loyalPack={draft().loyal_pack ?? false}
             pinned={pinnedGroups()}
@@ -5137,7 +5166,7 @@ export default function GeneratedMinions(props: {
             </div>
           </details>
 
-          <PlanningValues title="Current overrides" inputs={currentInputs()} emptyMessage="No overrides set." />
+          <PlanningValues title="Current overrides" inputs={withCommand(currentInputs())} emptyMessage="No overrides set." />
         </div>
       </details>
 
@@ -5313,6 +5342,27 @@ export default function GeneratedMinions(props: {
       </div>
       <div class="step-body">
         <p class="step-lede scope-note-inline">{automaticAttacksScopeNote}</p>
+        <div class="command-controls">
+          <label class="army-ranking">Gas Arrow command use
+            <select name="command-use" value={commandMode()} onChange={event => {
+              const value = event.currentTarget.value
+              setCommandInput(value === 'often' || value === 'sometimes' ? value : undefined)
+            }}>
+              <option value="never">Never</option>
+              <option value="sometimes">Sometimes</option>
+              <option value="often">Often · on cooldown</option>
+            </select>
+          </label>
+          <Show when={commandMode() === 'sometimes'}>
+            <label class="army-ranking">Your uses per minute
+              <NumberInput name="command-rate" min="0" max={gasArrowUsesPerMinute} step="any" value={commandRate() ?? ''} aria-invalid={invalidRate()} onValue={value => setCommandInput(value ?? 'sometimes')} />
+            </label>
+            <Show when={invalidRate()}><span role="alert">Enter more than 0 and at most {gasArrowUsesPerMinute} uses per minute for one Sniper.</span></Show>
+          </Show>
+          <Show when={commandUse() !== undefined}>
+            <span>One Skeletal Sniper · up to {gasArrowUsesPerMinute} uses per minute. Frequency only. Rankings and totals stay unchanged.</span>
+          </Show>
+        </div>
         <div class="lineups-toolbar">
           <div class="army-controls">
             <label class="army-ranking" for="army-ranking">Rank for
@@ -5359,7 +5409,7 @@ export default function GeneratedMinions(props: {
           </div>
           </Show>
           <Show when={error()}><p class="generated-limit" role="alert">{error()}</p></Show>
-          <Show when={result()}>{value => <GeneratedResults result={value()} stability={stability()} lineupIssueUrl={configuredIssuesUrl() ? lineupIssueUrl : undefined} shareUrl={appliedShareUrl} displayedShareUrl={displayedShareUrl} importedSandbox={importedSandbox()} onImportedSandboxApplied={id => setImportedSandbox(previous => previous?.id === id ? undefined : previous)} onDisableFullSupports={disableFullSupports} completedProgress={
+          <Show when={result()}>{value => <GeneratedResults result={value()} commandUse={commandUse()} stability={stability()} lineupIssueUrl={configuredIssuesUrl() ? lineupIssueUrl : undefined} shareUrl={appliedShareUrl} displayedShareUrl={displayedShareUrl} importedSandbox={importedSandbox()} onImportedSandboxApplied={id => setImportedSandbox(previous => previous?.id === id ? undefined : previous)} onDisableFullSupports={disableFullSupports} completedProgress={
             <Show when={showCompletedProgress()}>
               <div class="search-progress">
                 <div class="search-progress-heading"><strong role="status">Search complete</strong><span>100%</span></div>

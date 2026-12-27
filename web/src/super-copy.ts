@@ -57,6 +57,7 @@ import {
 import {
   bruteCoverageWarning,
   clericCoverageWarning,
+  gasArrowCard,
   minionActionSummary,
   ravenousSwarmCoverageWarning,
   rhoaCoverageWarning,
@@ -66,6 +67,7 @@ import {
   wolfCoverageWarning,
 } from './minion-delivery.ts'
 import {
+  type CommandUse,
   candidateAttributeUsage,
   candidateSkillInventoryUsage,
   candidateSupportInventoryUsage,
@@ -116,6 +118,7 @@ export type SuperCopyComparison = ReturnType<typeof compareMinionOptions>
 export interface SuperCopyInput {
   result: SuperCopyComparison
   rowIndex: number
+  commandUse?: CommandUse
   shareUrl?: string | null
   appCommit?: string
   rareKillThresholdSeconds?: number
@@ -819,6 +822,12 @@ export function buildSuperCopyMarkdown(input: SuperCopyInput): string {
     lines.push(`  - **${rarityLabels[rarity]}** (Life ${wholeFormat.format(c.targetLife)}): discrete ${formatAreaSeconds(c.discreteSeconds)} vs continuous ${formatAreaSeconds(c.continuousSeconds)} · effective DPS ${traceNumber(c.effectiveDpsAfterOverkill)} · ${formatExpectedHits(c.expectedHits)} · overkill waste ${formatOverkillPercent(c.overkillWastePercent)}${effPart}`)
   }
   lines.push('')
+
+  const gas = gasArrowCard(candidate.units, input.commandUse)
+  if (gas) {
+    lines.push(`### ${gas.title}`, '', `**${gas.badge}**`, '', gas.damage, '', gas.frequency, '', gas.scope, gas.basis,
+      `[Gas Arrow evidence](${REFERENCES_URL}#skeletal-sniper-command-gas-arrow-poe2-hj81-checked-2026-12-26)`, '')
+  }
 
   // Section 3: Why It Beat the Next Lineup
   lines.push(result.rows[rowIndex + 1] ? `## 3. Why It Beat Lineup #${rank + 1}` : '## 3. Why It Beat the Next Lineup')

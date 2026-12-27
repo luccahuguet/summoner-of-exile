@@ -343,6 +343,77 @@ test('the actual worker streams monotone progress before its unchanged terminal 
   assert.ok(progress.every((update, i) => update.fraction >= (progress[i - 1]?.fraction ?? 0)))
 })
 
+test('Gas Arrow is a display preference on worker lineups, saved inputs, shares, Super copy and CLI', async t => {
+  const { items } = browserStorage(t)
+  const { location, copied } = browserAddress(t)
+  const workers = [], requests = []
+  class WorkerClass {
+    constructor() { workers.push(this) }
+    postMessage(request) { requests.push(request) }
+    terminate() {}
+  }
+  const share = decodeShareUrl('?v=4&spirit=60&fw=0&lvl=20&bonus=0&qual=0&pin=sniper&nosup=all', research)
+  const view = await clientView(t, WorkerClass, 'default', { share })
+  const response = await runWorker(requests.at(-1))
+  assert.ok(response.result, response.error)
+  workers.at(-1).onmessage({ data: response })
+  const count = requests.length
+  const setUse = value => view.control('command-use').props.onChange(inputEvent(value))
+  const save = () => view.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {}, submitter: { name: 'save-inputs' } })
+  const card = () => view.nodes().find(n => n.props?.class === 'gas-arrow-card')
+  const badge = 'Command damage · excluded from rankings'
+  const check = content => {
+    assert.ok(content.includes(badge))
+    assert.match(content, /187\.2 damage per impact/)
+    assert.match(content, /102\.96 Chaos DPS/)
+    assert.match(content, /Commands may replace ordinary attacks/)
+  }
+  assert.equal(valueOf(view.control('command-use')), 'never')
+  assertAbsent(card())
+  save()
+  const original = items.get(savedInputsKey)
+  assert.ok(!Object.hasOwn(JSON.parse(original), 'command_use'))
+  await view.control('super-copy-combination').props.onClick()
+  assert.ok(!copied.at(-1).includes(badge))
+  setUse('often')
+  check(text(card()))
+  assert.match(text(card()), /15 uses per minute/)
+  assert.match(location.search, /cmd=often/)
+  assert.ok(view.nodes().some(n => n.type === 'small' && text(n).includes('Gas Arrow card')))
+  setUse('sometimes')
+  assert.doesNotMatch(text(card()), /[\d.]+ uses per minute/)
+  const rate = view.control('command-rate')
+  rate.props.onInput(inputEvent(16))
+  assert.ok(view.nodes().some(n => n.props?.role === 'alert' && /15/.test(text(n))))
+  rate.props.onInput(inputEvent(3.5))
+  check(text(card()))
+  await view.control('super-copy-combination').props.onClick()
+  check(copied.at(-1))
+  assert.match(copied.at(-1), /3\.5 uses per minute/)
+  assert.match(copied.at(-1), /cmd=3\.5/)
+  save()
+  const saved = items.get(savedInputsKey)
+  assert.equal(JSON.parse(saved).command_use, 3.5)
+  setUse('never')
+  assertAbsent(card())
+  save()
+  assert.equal(items.get(savedInputsKey), original)
+  assert.doesNotMatch(location.search, /cmd=/)
+  assert.equal(requests.length, count, 'Changing command use never starts another search')
+  view.dispose()
+  items.set(savedInputsKey, saved)
+  const restored = await clientView(t, WorkerClass)
+  assert.equal(valueOf(restored.control('command-use')), 'sometimes')
+  assert.equal(Number(restored.control('command-rate').props.value), 3.5)
+  const directory = mkdtempSync(join(tmpdir(), 'gas-arrow-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const path = join(directory, 'planning.json')
+  writeFileSync(path, saved)
+  const cli = execFileSync(process.execPath, ['minion-estimates.mjs', '--planning', path], { encoding: 'utf8' })
+  check(cli)
+  assert.match(cli, /3\.5 uses per minute/)
+})
+
 test('support variants toggle reruns the worker while preserving applied and saved planning inputs', async t => {
   const { items } = browserStorage(t, { [savedInputsKey]: JSON.stringify(overrides) })
   const workers = []
