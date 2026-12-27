@@ -39,7 +39,7 @@ const metrics: DamageMetric[] = ['averageDps', 'singleTarget', 'multipleMobs']
 const defaultState = { metric: 'averageDps' as DamageMetric, case: 'default' as MinionComparisonCase, includeSupportVariants: false }
 
 // Fixed parameter order keeps identical setups on identical URLs.
-const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'bonus', 'qual', 'skinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants'] as const
+const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'clvl', 'bonus', 'qual', 'skinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants'] as const
 type Param = typeof params[number]
 const infernalistTokenToKey: Record<string, InfernalistNodeKey> = Object.fromEntries(
   infernalistNodeKeys.map(key => [infernalistNodes[key].token, key]),
@@ -108,6 +108,7 @@ export const shareParamDocs: Readonly<Record<Param, ShareParamDoc>> = {
   boss: { meaning: 'Endgame boss preset id.', versions: allShareVersions },
   uniq: { meaning: 'Comma-separated unique item ids.', versions: allShareVersions },
   lvl: { meaning: `Common minion gem level. Omitted means ${defaultGemLevel}.`, versions: allShareVersions },
+  clvl: { meaning: 'Optional character level (1–100). Limits base Skill and Spirit gems before bonuses. Omitted means unrestricted.', versions: allShareVersions },
   bonus: { meaning: `+ Minion skill levels from gear. Omitted means ${legacyPreV4GemLevelBonus} in v=1 through v=3 and ${publicDefaultBudget.gem_level_bonus} in v=${shareVersion}.`, versions: allShareVersions },
   qual: { meaning: 'Common gem quality percent.', versions: allShareVersions },
   skinv: { meaning: 'Owned Uncut Skill Gems by level as LEVELxCOUNT entries, where inf means unlimited.', versions: allShareVersions },
@@ -163,6 +164,7 @@ export function canonicalShareOverrides(overrides: PlanningOverrides): PlanningO
   }
   const stage = canonicalProgressionStage(overrides.stage)
   if (stage !== undefined && stage !== defaultProgressionStage) result.stage = stage
+  if (overrides.character_level !== undefined) result.character_level = overrides.character_level
   if (overrides.discipline_level !== undefined) result.discipline_level = overrides.discipline_level
   const sceptreMods = canonicalSceptreMods(overrides.sceptre_mods)
   if (sceptreMods) result.sceptre_mods = sceptreMods
@@ -324,6 +326,7 @@ export function encodeShareUrl(state: ShareState, research?: Pick<MinionComparis
   }
   if (o.uniques?.length) values.uniq = o.uniques.join(',')
   number('lvl', o.effective_level, defaultGemLevel)
+  number('clvl', o.character_level)
   number('bonus', o.gem_level_bonus, publicDefaultBudget.gem_level_bonus)
   number('qual', o.quality)
   if (o.skill_gems_by_level) values.skinv = skillGemLevels.filter(level => o.skill_gems_by_level![level] !== undefined).map(level => {
@@ -588,6 +591,7 @@ export function decodeShareUrl(search: string, research: MinionComparisonResearc
       overrides.uniques = validatedIds
     }
     overrides.effective_level = integerParam('lvl', 'Common gem level', 1, 20)
+    overrides.character_level = integerParam('clvl', 'Character level', 1, 100)
     overrides.gem_level_bonus = integerParam('bonus', 'Gem level bonus') ?? (version === shareVersion ? publicDefaultBudget.gem_level_bonus : legacyPreV4GemLevelBonus)
     overrides.quality = integerParam('qual', 'Gem quality')
     if (raw('skinv') !== undefined) {

@@ -89,6 +89,8 @@ test('planning files reproduce the shared comparison, validate configurable supp
     writeFileSync(path, stringify(bad))
     assert.throws(() => execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8', stdio: 'pipe' }), error => /planning override|Support sockets|group .* field/.test(error.stderr))
   }
+  writeFileSync(path, stringify({ character_level: 101 }))
+  assert.throws(() => execFileSync(process.execPath, [cli, '--planning', path, '--character-level', '17'], { stdio: 'pipe' }), /Character level/)
   // --objective shares the web Priority contract: Balanced by default, validated, printed and applied to every Fit.
   writeFileSync(path, JSON.stringify(overrides))
   assert.match(execFileSync(process.execPath, [cli, '--planning', path], { encoding: 'utf8' }), /^Priority: Balanced \(60% DPS · 20% durability · 20% Freeze\)\. Score weights are user ranking preferences/m)
@@ -196,4 +198,11 @@ test('CLI prints updated Reaver intrinsic Rage speed copy and applies sceptre_mo
   }
   assert.ok(actionsSeen.has('attack'), 'Top lineup exercises ally_attack_speed_percent on an attack minion')
   assert.ok(actionsSeen.has('cast'), 'Top lineup exercises ally_cast_speed_percent on a cast minion')
+})
+
+test('estimate CLI explains the character level limit before bonuses', () => {
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('minion-estimates.mjs', import.meta.url)), '--stage', 'early-campaign', '--character-level', '17'], { encoding: 'utf8' })
+  assert.match(output, /Common engraving level before bonuses: 5/)
+  assert.match(output, /Character level 17.*7.*22/)
+  assert.match(output, /Starting stage assumption: Early campaign \(Lv 7/)
 })

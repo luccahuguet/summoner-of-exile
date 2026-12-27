@@ -844,7 +844,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
       const nextGroup: NonNullable<PlanningOverrides['groups']>[string] = { ...prevGroup, summoned: true }
       if (m.groupId === 'hound' && (overrides.ascendancy?.class !== 'infernalist' || prevGroup.unlocked === false)) nextGroup.unlocked = true
       const skill = skillsById.get(m.groupId)
-      const keepExplicitForInventory = hasSkillInventory && skill !== undefined && usesUncutSkillGem(skill)
+      const keepExplicitLevel = skill?.grant === null && (overrides.character_level !== undefined || (hasSkillInventory && usesUncutSkillGem(skill)))
       if (m.groupId === 'warrior') {
         if (m.level !== commonCombatLevel) {
           overrides.warrior_follows_common_level = false
@@ -863,7 +863,7 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
         if (m.fromItem) {
           warnings.push(`Skeletal Warrior is item-granted in PoB. Your sceptre setting (${existingFreeWarriors} free Warriors) was kept. Check Your sceptre in Step 1 if it differs.`)
         }
-      } else if (m.level !== commonCombatLevel || keepExplicitForInventory) {
+      } else if (m.level !== commonCombatLevel || keepExplicitLevel) {
         nextGroup.effective_level = m.level
       } else {
         delete nextGroup.effective_level
@@ -931,7 +931,14 @@ export async function importPobCode(rawCode: string, research: MinionComparisonR
 
   const canonical = canonicalShareOverrides({ ...overrides, gem_level_bonus: existingBonus })
   try {
-    prepareMinionComparison(defaultPublicJournal, research, { metric: 'averageDps', case: 'default', overrides: canonical })
+    const { snapshot } = prepareMinionComparison(defaultPublicJournal, research, { metric: 'averageDps', case: 'default', overrides: canonical })
+    if (canonical.character_level !== undefined) {
+      for (const group of snapshot.groups) {
+        if (!importedByGroup.has(group.id)) continue
+        const requirement = group.missing.find(reason => reason.startsWith('character level') || reason.startsWith('an owned skill gem'))
+        if (requirement) warnings.push(`${group.skill.name} is unavailable with your current settings. It requires ${requirement}.`)
+      }
+    }
   } catch (e) {
     return { ok: false, error: `Imported PoB inputs could not be normalized: ${e instanceof Error ? e.message : 'Invalid inputs.'}` }
   }
@@ -1085,9 +1092,9 @@ export function buildLineupPobXml(options: ExportLineupOptions): string {
   const buildAttrs = xmlAttrs({
     targetVersion: pobTargetVersion,
     viewMode: 'SKILLS',
-    level: '1',
+    level: String(options.snapshot?.resources.characterLevel ?? 1),
     mainSocketGroup: '1',
-    characterLevelAutoMode: 'true',
+    characterLevelAutoMode: options.snapshot?.resources.characterLevel === undefined ? 'true' : 'false',
   })
   const buildChildren: string[] = [
     ...spectres.map(id => `\t\t<Spectre${xmlAttrs({ id })}/>`),

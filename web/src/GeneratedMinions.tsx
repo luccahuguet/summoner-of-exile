@@ -186,7 +186,7 @@ function migrateLegacyWarriorLevel(inputs: PlanningOverrides): PlanningOverrides
 }
 const planningLabels: Record<string, string> = {
   stage: 'Starting stage assumption',
-  spirit: 'Total Spirit', free_warriors_from_sceptre: 'Free Warriors from sceptre', discipline_level: 'Discipline aura (Stoic Sceptre)', sceptre_mods: 'Sceptre ally mods', ascendancy: 'Ascendancy', map_mods: 'Map modifiers', uniques: 'Unique items', support_sockets: 'Default support sockets per skill', max_support_gems: 'Support gem limit', support_gems_by_level: 'Support gems by level', skill_gems_by_level: 'Skill gems by level', attributes: 'Support attribute limits', require_full_supports: 'Require full support sets', loyal_pack: 'Loyal Pack (+2 Infernal Hounds)', effective_level: 'Gem level', quality: 'Common gem quality',
+  spirit: 'Total Spirit', free_warriors_from_sceptre: 'Free Warriors from sceptre', discipline_level: 'Discipline aura (Stoic Sceptre)', sceptre_mods: 'Sceptre ally mods', ascendancy: 'Ascendancy', map_mods: 'Map modifiers', uniques: 'Unique items', support_sockets: 'Default support sockets per skill', max_support_gems: 'Support gem limit', support_gems_by_level: 'Support gems by level', skill_gems_by_level: 'Skill gems by level', attributes: 'Support attribute limits', require_full_supports: 'Require full support sets', loyal_pack: 'Loyal Pack (+2 Infernal Hounds)', effective_level: 'Gem level', character_level: 'Character level', quality: 'Common gem quality',
   gem_level_bonus: '+ Minion skill levels',
   warrior_follows_common_level: 'Warrior follows Gem level + Minion skill levels',
   warrior_sceptre_level: 'Warrior sceptre level',
@@ -438,7 +438,7 @@ const isGroupIncluded = (group: PlanningSnapshot['groups'][number]) =>
 const canUnlockAscendancy = (group: PlanningSnapshot['groups'][number]) =>
   group.skill.grant === 'ascendancy' && group.missing.length === 1 && group.missing[0] === 'ascendancy grant'
 const canShowLevelControl = (group: PlanningSnapshot['groups'][number]) =>
-  (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
+  (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('character level') || reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
 function PoolLevelControl(props: {
   id: string
   label: string
@@ -2501,7 +2501,7 @@ export default function GeneratedMinions(props: {
   })
   const allModeledLevelSkillIds = selectableSkills.filter(s => s.model_levels !== null).map(s => s.id)
   const spectreSkillIds = selectableSkills.filter(s => s.species !== null && s.model_levels !== null).map(s => s.id)
-  const commonCombatLevel = () => gemLevel() + gemLevelBonus()
+  const commonCombatLevel = () => (draftComparison()?.commonGemLevel ?? gemLevel()) + gemLevelBonus()
   const isWarriorCustomLevel = () => draft().warrior_follows_common_level !== true
   const hasWarriorSceptreCustom = () => isWarriorCustomLevel() && draft().warrior_sceptre_level !== undefined
   const hasFinalCustomLevels = () =>
@@ -2511,7 +2511,7 @@ export default function GeneratedMinions(props: {
     isWarriorCustomLevel() ||
     allModeledLevelSkillIds.some(id => id !== 'warrior' && draft().groups?.[id]?.effective_level !== undefined)
   const levelStateFor = (id: string) => {
-    const common = commonCombatLevel()
+    const common = gemLevel() + gemLevelBonus()
     if (id === 'warrior') {
       const isCustom = isWarriorCustomLevel()
       const sceptreLevel = isCustom ? draft().warrior_sceptre_level : undefined
@@ -2520,7 +2520,7 @@ export default function GeneratedMinions(props: {
     const group = poolSnapshot()?.groups.find(g => g.id === id)
     const autoLevel = hasSkillInventory() && group?.usesSkillGem && group.inputs.effectiveLevel.value !== null
       ? group.inputs.effectiveLevel.value
-      : common
+      : group?.skill.grant ? common : commonCombatLevel()
     const custom = draft().groups?.[id]?.effective_level
     if (custom !== undefined) return { level: custom, isCustom: true, autoLevel }
     return { level: autoLevel, isCustom: false, autoLevel }
@@ -2679,7 +2679,7 @@ export default function GeneratedMinions(props: {
     hasSkillInventory() || hiddenDefaultSkillLevels().size > 0 || addedExtraSkillLevels().size > 0,
   )
   const draftSkillInventory = createMemo(() => {
-    try { return normalizeSkillGemsByLevel(draft().skill_gems_by_level) } catch { return null }
+    try { return draftComparison()?.snapshot.resources.skillGemsByLevel ?? normalizeSkillGemsByLevel(draft().skill_gems_by_level) } catch { return null }
   })
   const visibleSkillLevels = createMemo(() => {
     const map = draft().skill_gems_by_level
@@ -2897,13 +2897,14 @@ export default function GeneratedMinions(props: {
   })
   const step2Summary = createMemo(() => {
     const parts: string[] = []
-    const level = draft().effective_level
+    const level = draftComparison()?.commonGemLevel ?? draft().effective_level
     const bonus = gemLevelBonus()
     if (typeof level === 'number' && Number.isFinite(level) && level >= 1) {
       parts.push(`Gem level ${number.format(level)}${Number.isFinite(bonus) && bonus > 0 ? ` (+${number.format(bonus)})` : ''}`)
     } else {
       parts.push('Gem level unset')
     }
+    if (draft().character_level !== undefined) parts.push(`Character level ${draft().character_level}`)
     parts.push(sidebarSocketsLabel())
     if (hasSkillInventory()) parts.push(`Skill gems ${sidebarSkillInventory()}`)
     if (hasSupportInventory()) parts.push(sidebarSupportInventory())
@@ -2941,7 +2942,7 @@ export default function GeneratedMinions(props: {
     return { spiritText, freeText }
   })
   const sidebarGemLevel = createMemo(() => {
-    const level = draft().effective_level
+    const level = draftComparison()?.commonGemLevel ?? draft().effective_level
     const bonus = gemLevelBonus()
     if (typeof level !== 'number' || !Number.isFinite(level) || level < 1) return 'Unset'
     return `Level ${number.format(level)}${Number.isFinite(bonus) && bonus > 0 ? ` +${number.format(bonus)}` : ''}`
@@ -4809,7 +4810,11 @@ export default function GeneratedMinions(props: {
               </span>
               <small>Applied to all minions. Values over 20% reflect corruption or bonuses.</small>
             </label>
-            <label><span class="field-label"><InputIcon path={inputIconPaths.sockets} />Default support sockets per skill</span>
+            <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.attributes} />Character level</span>
+              <NumberInput name="character-level" min="1" max="100" step="1" aria-label="Character level" placeholder="Optional" value={draft().character_level ?? ''} onValue={value => setDraft(previous => ({ ...previous, character_level: value }))} />
+              <small data-character-level-hint aria-live="polite">{draftComparison()?.snapshot.diagnostics.find(d => d.code === 'character-level')?.message ?? 'Limits base Skill and Spirit gems before bonuses. Leave blank for no limit.'} Granted skills keep their own levels.</small>
+            </label>
+            <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.sockets} />Default support sockets per skill</span>
               <select name="support-sockets" value={String(supportSockets())} onChange={event => setDraft(previous => ({ ...previous, support_sockets: Number(event.currentTarget.value) }))}>
                 <option value="2">2 sockets (Uncut gem)</option>
                 <option value="3">3 sockets (Lesser Jeweller's)</option>
@@ -4818,7 +4823,7 @@ export default function GeneratedMinions(props: {
               </select>
               <small>Applies to every minion set to Default in the Minion pool. Override individual minions below.</small>
             </label>
-            <label><span class="field-label"><InputIcon path={inputIconPaths.supportLimit} />Support gem limit</span>
+            <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.supportLimit} />Support gem limit</span>
               <NumberInput name="max-support-gems" min="0" step="1" placeholder="Unlimited" disabled={hasSupportInventory()} value={hasSupportInventory() ? (draftSupportTotal() ?? '') : (draft().max_support_gems ?? '')} onValue={value => setDraft(previous => ({ ...previous, max_support_gems: value }))} />
               <small>{hasSupportInventory() ? (draftSupportInventory() && draftSupportTotal() === null ? 'Replaced by Support gems by level below (includes unlimited levels). Clear those levels to use a flat total.' : 'Replaced by Support gems by level below (total = sum). Clear those counts to use a flat total.') : 'Optional cap on total filled support slots across all skills.'}</small>
               <Show when={fullSupportsLimitWarning()}>{warning => <small class="support-limit-warning" role="status">{warning()}</small>}</Show>
@@ -5050,7 +5055,9 @@ export default function GeneratedMinions(props: {
                     const baseSpirit = () => draft().groups?.[skill.id]?.base_spirit
                     const singleBaseSpirit = () => { const base = baseSpirit(); return base && Object.is(base[0], base[1]) ? base[0] : '' }
                     const importedBaseRange = () => { const base = baseSpirit(); return base && Number.isFinite(base[0]) && Number.isFinite(base[1]) && base[0] !== base[1] ? base : null }
-                    const effectiveLevel = () => skill.id === 'warrior' ? warriorLevel() : draft().groups?.[skill.id]?.effective_level ?? commonCombatLevel()
+                    const effectiveLevel = () => skill.id === 'warrior' || draft().character_level !== undefined
+                      ? levelStateFor(skill.id).level
+                      : draft().groups?.[skill.id]?.effective_level ?? commonCombatLevel()
                     const baseSpiritPlaceholder = () => { const imported = importedBaseRange(); return imported ? range(...imported) : catalogBaseSpirit(skill, effectiveLevel()) }
                     return <label>{skill.name}
                       <NumberInput name={`${skill.id}-base-spirit`} form="minion-planning" waitOnClear min="0" step="1" inputmode="numeric" aria-label={`${skill.name} base Spirit`} placeholder={baseSpiritPlaceholder()} value={singleBaseSpirit()} onValue={value => setGroupValue(skill.id, 'base_spirit', value === undefined ? undefined : [value, value])} />
