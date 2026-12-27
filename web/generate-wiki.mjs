@@ -2309,6 +2309,7 @@ function renderGuidePage(model, siteUrl) {
             </tbody>
           </table>
         </div>
+        <p class="wiki-callout"><strong>Act 4</strong> assumes a level 12 quest gem from The Blind Beast and 60 Spirit from the Act 1 and 3 skulls. <strong>Late campaign</strong> includes another 40 Spirit from the Act 5 Gemcrust Skull in the Blighted Crypt. Both assume 220 Spirit from example gear, with 160 from a sceptre (100 base, 40% increased Spirit and 20% from a Spirit and Mana roll) and 30 each from body armour and amulet. The sceptre adds two minion levels and the amulet adds one.</p>
         <p class="wiki-guide-links">References: ${renderGuideRefLink(g.refs.ascendancy)} · ${renderGuideRefLink(g.refs.stages)}</p>
       </section>
 
@@ -2316,7 +2317,7 @@ function renderGuidePage(model, siteUrl) {
         <p class="wiki-eyebrow">Section 2 · Spirit budget</p>
         <h2 id="heading-step-1">Step 1 — Spirit, sceptre, and reservation</h2>
         <div class="wiki-guide-prose">
-          <p>Enter your Total Spirit directly, or open the Spirit helper to sum campaign rewards, sceptre, amulet, body armour, helmet, other sources, and Infernalist Beidat's Will. Choose <strong>Rattling Sceptre</strong> for ${FREE_WARRIORS_DEFAULT} free <a href="${escapeHtml(g.links.warrior)}">Skeletal Warriors</a> at 0 Spirit, <strong>Stoic Sceptre</strong> for an optional Discipline aura granting flat minion Energy Shield at 0 native Spirit, or <strong>Other / no sceptre</strong>. Both free and paid Warriors require a sceptre that grants Skeletal Warrior.</p>
+          <p>Enter your Total Spirit directly, or open the Spirit helper to sum campaign rewards (select skulls or enter a total), sceptre, amulet, body armour, helmet, other sources, and Infernalist Beidat's Will. Choose <strong>Rattling Sceptre</strong> for ${FREE_WARRIORS_DEFAULT} free <a href="${escapeHtml(g.links.warrior)}">Skeletal Warriors</a> at 0 Spirit, <strong>Stoic Sceptre</strong> for an optional Discipline aura granting flat minion Energy Shield at 0 native Spirit, or <strong>Other / no sceptre</strong>. Both free and paid Warriors require a sceptre that grants Skeletal Warrior.</p>
           <p>Reservation efficiency reduces base Spirit costs with per-allocation rounding inside each modifier's exact scope. Set ${escapeHtml(bonesText)} for <strong>Undead</strong> minions only, check any of the ${g.reservationPassiveCount} verified ${escapeHtml(model.patch)} passive tree presets (${escapeHtml(formatList(reservationNotables))}, plus ${g.reservationSmallList.length} small minion or Companion nodes), or add custom reservation modifiers.</p>
         </div>
         <p class="wiki-callout"><strong>Verified scope summary (${g.reservationPassiveCount} tree presets):</strong> ${escapeHtml(g.reservationSummary)}. Open any page in the <a href="/wiki/minions/">Minions index</a> to check exact Bones of Ullr and passive eligibility.</p>

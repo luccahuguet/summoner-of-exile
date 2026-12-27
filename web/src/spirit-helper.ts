@@ -1,3 +1,9 @@
+export const campaignSpiritRewards = [
+  { act: 1, skull: 'Gembloom Skull', spirit: 30 },
+  { act: 3, skull: 'Gemrot Skull', spirit: 30 },
+  { act: 5, skull: 'Gemcrust Skull', spirit: 40 },
+] as const
+
 export interface SpiritHelperInputs {
   campaign?: number
   sceptre?: number

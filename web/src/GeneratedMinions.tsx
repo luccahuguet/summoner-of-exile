@@ -8,7 +8,7 @@ import type { MinionAllocation } from './minion-search'
 import { comparisonCacheKey, defaultComparisonCacheSize, LruCache, stabilityCacheKey } from './comparison-cache'
 import { type CommandUse, isCommandRate, applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, formatWarriorLevel, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
 import { gasArrowCard, bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreSpiritDefaults, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
-import { calculateSpiritTotal, type SpiritHelperInputs } from './spirit-helper'
+import { calculateSpiritTotal, campaignSpiritRewards, type SpiritHelperInputs } from './spirit-helper'
 import { encodeShareUrl, legacyPreV4GemLevelBonus, legacyPreV4Spirit, legacyV1FreeWarriors, legacyV2FreeWarriors, publicDefaultBudget as defaultBudget, publicDefaultInputs as initialDefaultInputs, publicDefaultLevels as defaultLevels, type ShareDecodeResult, type ShareState } from './share-url'
 import { buildWrongNumberIssueUrl, formatBrowserContext, readConfiguredIssuesUrl, REPO_URL, resolveIssuesUrl } from './issue-link'
 import { clearUniquesFromOverrides, findUniqueSceptreConflict, formatUniqueItemsBadge, formatUniqueItemsSummary, formatUniqueSceptreOverlapWarning, formatUniqueSceptreStageSkipNotice, formatUniqueSceptreSwitchNotice, isUniqueItemId, toggleUniqueInOverrides, uniqueItemsByUiGroup } from './unique-items'
@@ -1993,6 +1993,7 @@ export default function GeneratedMinions(props: {
   const [savedInputNotices, setSavedInputNotices] = createSignal<string[]>([])
   const [shareError, setShareError] = createSignal(untrack(() => props.share?.error ?? ''))
   const [spiritHelper, setSpiritHelper] = createSignal<SpiritHelperInputs>({})
+  const [usedSkulls, setUsedSkulls] = createSignal<number[]>([])
   const [pobCode, setPobCode] = createSignal('')
   const [pobImporting, setPobImporting] = createSignal(false)
   const [pobImportError, setPobImportError] = createSignal('')
@@ -3419,6 +3420,11 @@ export default function GeneratedMinions(props: {
   }
   const setSpiritField = <K extends keyof SpiritHelperInputs>(field: K, value: number | undefined) =>
     setSpiritHelper(previous => ({ ...previous, [field]: value }))
+  const toggleSkull = (act: number, checked: boolean) => {
+    const selected = campaignSpiritRewards.filter(reward => reward.act === act ? checked : usedSkulls().includes(reward.act))
+    setUsedSkulls(selected.map(reward => reward.act))
+    setSpiritField('campaign', selected.reduce((sum, reward) => sum + reward.spirit, 0))
+  }
   const spiritHelperResult = createMemo(() => {
     try { return { ok: true as const, breakdown: calculateSpiritTotal(spiritHelper()), error: '' } }
     catch (e) { return { ok: false as const, breakdown: undefined, error: e instanceof Error ? e.message : 'Enter valid Spirit values.' } }
@@ -3484,6 +3490,7 @@ export default function GeneratedMinions(props: {
       setSavedInputNotices([])
       setCorruptSavedInputs(false)
       setSpiritHelper({})
+      setUsedSkulls([])
       setPobCode('')
       setPobImportError('')
       setPobImportResult(undefined)
@@ -4072,6 +4079,7 @@ export default function GeneratedMinions(props: {
                       Starting assumptions: {preset().assumptionSummary}. All values stay editable below.
                     </Show>
                   )}</Show>
+                  <Show when={activeStageState().preset?.campaignNote}>{note => <> {note()}</>}</Show>
                 </p>
                 <Show when={stageSceptreNotice()}>
                   {notice => <p class="unique-sceptre-notice step0-stage-sceptre-notice" data-stage-sceptre-notice role="status">{notice()}</p>}
@@ -4728,10 +4736,20 @@ export default function GeneratedMinions(props: {
             <summary>Calculate Spirit from gear and campaign<Show when={spiritHelperResult().ok && spiritHelperResult().breakdown!.total > 0}><span class="per-skill-count"> · {number.format(spiritHelperResult().breakdown!.total)} Spirit</span></Show></summary>
             <div class="generated-detail">
               <p>Sum your flat Spirit sources and optional Infernalist Life conversion. Leave unused slots blank or at 0.</p>
+              <fieldset class="reservation-passive-group">
+                <legend>Skulls you’ve used</legend>
+                <div class="reservation-presets"><For each={campaignSpiritRewards}>{reward => <label class="planning-toggle">
+                  <input form="spirit-helper-form" name={`spirit-helper-act-${reward.act}`} type="checkbox" checked={usedSkulls().includes(reward.act)} onChange={event => toggleSkull(reward.act, event.currentTarget.checked)} />
+                  <span>{reward.skull}<small>Act {reward.act} · +{reward.spirit} Spirit</small></span>
+                </label>}</For></div>
+              </fieldset>
               <div class="planning-fields spirit-helper-fields">
                 <label>Campaign Spirit
-                  <NumberInput form="spirit-helper-form" name="spirit-helper-campaign" min="0" step="1" placeholder="0" value={spiritHelper().campaign ?? ''} onValue={value => setSpiritField('campaign', value)} />
-                  <small>Flat Spirit from campaign rewards.</small>
+                  <NumberInput form="spirit-helper-form" name="spirit-helper-campaign" min="0" step="1" placeholder="0" value={spiritHelper().campaign ?? ''} onValue={value => {
+                    setUsedSkulls([])
+                    setSpiritField('campaign', value)
+                  }} />
+                  <small>Select skulls above or enter a total here to clear the selection.</small>
                 </label>
                 <label>Sceptre
                   <NumberInput form="spirit-helper-form" name="spirit-helper-sceptre" min="0" step="1" placeholder="0" value={spiritHelper().sceptre ?? ''} onValue={value => setSpiritField('sceptre', value)} />

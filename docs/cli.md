@@ -21,7 +21,7 @@ Positional arguments (all optional, in order):
 Options:
 
 - `--planning PATH` — Load a JSON or YAML planning overrides file (such as one exported from the website's Advanced assumptions panel).
-- `--stage ID` — Set Gem level, `+ Minion skill levels`, and Total Spirit from an editable preset (`early-campaign`, `late-campaign`, `early-maps`, or `endgame`). Each unique selected in the planning file adds its Spirit and minion level bonuses once. The preset grants 2 free Warriors from Rattling Sceptre unless the selected uniques block its slot.
+- `--stage ID` — Set Gem level, `+ Minion skill levels`, and Total Spirit from an editable preset (`early-campaign`, `act-4`, `late-campaign`, `early-maps`, or `endgame`). Each unique selected in the planning file adds its Spirit and minion level bonuses once. The preset grants 2 free Warriors from Rattling Sceptre unless the selected uniques block its slot.
 - `--objective MODE` — Select the score Priority: `balanced` (default), `dps`, `dpsControl`, or `defensive`.
 - `--support-variants` — Rank alternative support loadouts for the same minion composition instead of keeping only the best support set per composition.
 - `--area-levels` — Print an absolute `Power: area level N` headline (with limiter and low-medium confidence monster-DPS note) plus an area-level kill-time, discrete-hit cadence/overkill, and baseline minion hold-time table (offence and minion pool only) for each ranked lineup.
