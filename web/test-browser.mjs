@@ -6,7 +6,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { parse } from 'yaml'
-import { testTempDir } from './temp-dir.mjs'
+import { onTestCleanup, testTempDir } from './temp-dir.mjs'
 import { chrome, createChromeProfile, distDir, openTestBrowser, serveDist } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { formatSpectreBindLocation } from './src/minion-planning.ts'
@@ -1543,7 +1543,7 @@ if (!hasSmokeUrlFlag) for (const width of [1279, 1280, 1607, 390]) test(`the pub
   let apiBuildRequests = 0
   // Module scripts finish before load; report the native DOM without a guessed capture delay.
   const server = await serveDist({ check: checkPage, phone: width < 500 && { width, height: 900 }, onReport: rendered.resolve, onApiBuild: () => apiBuildRequests++ })
-  t.after(server.close)
+  onTestCleanup(t, server.close)
   const url = `${server.origin}/${width < 500 ? '__phone' : ''}`
   const browser = profile.launch([
     `--window-size=${width},900`,
@@ -2427,7 +2427,7 @@ if (!hasSmokeUrlFlag) test('a copied share link restores the same inputs, result
   const profile = createChromeProfile(t, 'poe2-share-')
   const rendered = Promise.withResolvers()
   const server = await serveDist({ check: checkShareFlow, onReport: rendered.resolve })
-  t.after(server.close)
+  onTestCleanup(t, server.close)
   const { origin } = server
   const browser = profile.launch(['--window-size=1280,900', `${origin}/`], { stdio: 'ignore' })
   browser.once('error', rendered.reject)
@@ -2609,7 +2609,7 @@ if (!hasSmokeUrlFlag) for (const [width, height] of [[1607, 900], [1280, 900], [
     const profile = createChromeProfile(t, 'poe2-fast-lineup-')
     const rendered = Promise.withResolvers()
     const server = await serveDist({ check: checkFastLineupFlow, phone: width < 500 && { width, height }, onReport: rendered.resolve })
-    t.after(server.close)
+    onTestCleanup(t, server.close)
     const { origin } = server
     const url = `${origin}/${width < 500 ? '__phone' : ''}`
     const browser = profile.launch([`--window-size=${width},${height}`, url], { stdio: 'ignore' })

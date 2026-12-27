@@ -6,7 +6,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer as createViteServer } from 'vite'
 import solid from 'vite-plugin-solid'
-import { testTempDir } from './temp-dir.mjs'
+import { onTestCleanup, testTempDir } from './temp-dir.mjs'
 import { chrome, createChromeProfile } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import {
@@ -424,7 +424,7 @@ test('RecommendedSupportsTooltip UI behavior: hidden at rest, opens on hover/foc
     appType: 'custom',
     logLevel: 'silent',
   })
-  t.after(() => vite.close())
+  onTestCleanup(t, () => vite.close())
 
   const target = await vite.ssrLoadModule(rendererPath)
   const mod = await vite.ssrLoadModule('/src/RecommendedSupportsTooltip.tsx')
@@ -604,7 +604,7 @@ test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): hidden at 
   if (!chrome) { t.skip('Chrome/Chromium unavailable; set CHROME_BIN to enable the browser check'); return }
   const profile = createChromeProfile(t, 'poe2-rec-chrome-')
   const server = await serveDist()
-  t.after(server.close)
+  onTestCleanup(t, server.close)
   const cdp = await startCdp(profile)
 
   const viewports = [

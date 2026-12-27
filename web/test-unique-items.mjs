@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { onTestCleanup } from './temp-dir.mjs'
 import { chrome, createChromeProfile } from './cdp-helper.mjs'
 import { loadResolvedMinionCatalog } from './load-catalog.mjs'
 import { comparisonCacheKey } from './src/comparison-cache.ts'
@@ -576,7 +577,7 @@ test('real Chrome 4-viewport verification (390, 1279, 1280, 1607 px): drawer UX,
   }
   const profile = createChromeProfile(t, 'poe2-uniques-chrome-')
   const server = await serveDist()
-  t.after(server.close)
+  onTestCleanup(t, server.close)
   const cdp = await startCdp(profile)
 
   const viewports = [

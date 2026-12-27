@@ -5,7 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createTempDir } from './temp-dir.mjs'
+import { createTempDir, onTestCleanup } from './temp-dir.mjs'
 
 export const chrome = [process.env.CHROME_BIN, 'google-chrome', 'chromium', 'chromium-browser']
   .filter(Boolean)
@@ -131,7 +131,7 @@ export function createChromeProfile(t, prefix) {
   }
   // Smoke checks also close in finally when run outside node:test.
   const close = () => closing ??= shutdown()
-  t?.after(close)
+  if (t) onTestCleanup(t, close)
   return {
     close,
     connect,
@@ -146,7 +146,7 @@ export function createChromeProfile(t, prefix) {
 export async function openTestBrowser(t, prefix, options) {
   const profile = createChromeProfile(t, prefix)
   const server = await serveDist(options)
-  t.after(server.close)
+  onTestCleanup(t, server.close)
   profile.launch(['--disable-dev-shm-usage', '--remote-debugging-port=0', 'about:blank'])
   const ws = await profile.connect()
   let nextId = 1
