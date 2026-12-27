@@ -2801,7 +2801,7 @@ Verified in pinned [`73854d1d34`](https://github.com/grindinggear/poe2-skilltree
 
 The references gate for `pos-dwcf` passed **2026-12-16** for four editable starting assumptions. The previous 100 Spirit default used only the sceptre base and understated what early gear and the first quest reward can provide.
 
-**Framing rule (explicit modeling assumptions, never confirmed game rules):** The Step 0 progression stages (**Early campaign**, **Act 4**, **Late campaign**, **Early maps**, **Endgame**) are **editable starting modeling assumptions** (`low-medium` confidence for typical player gear at each progression milestone; `high` confidence for the underlying pinned PoB2 mod/requirement tables and `medium-high` confidence for permanent 1.0.0 campaign Spirit quest rewards). Selecting a stage populates only the four editable fields (`effective_level`, `gem_level_bonus`, `spirit`, `free_warriors_from_sceptre: 2`, clearing `discipline_level`). Every value stays editable afterward, and `stage` itself is pure preset provenance metadata with **zero hidden math** in `calculateArmy`, search scoring, DPS, Freeze, Durability, or rankings.
+**Framing rule (explicit modeling assumptions, never confirmed game rules):** The Step 0 progression stages (**Early campaign**, **Act 4**, **Late campaign**, **Early maps**, **Endgame**) are **editable starting modeling assumptions** (`low-medium` confidence for typical player gear at each progression milestone; `high` confidence for the underlying pinned PoB2 mod/requirement tables and `high` confidence for permanent 1.0.0 campaign Spirit quest rewards since the 2026-12-26 `pos-93lp` recheck, previously `medium-high`). Selecting a stage populates only the four editable fields (`effective_level`, `gem_level_bonus`, `spirit`, `free_warriors_from_sceptre: 2`, clearing `discipline_level`). Every value stays editable afterward, and `stage` itself is pure preset provenance metadata with **zero hidden math** in `calculateArmy`, search scoring, DPS, Freeze, Durability, or rankings.
 
 ### Firsthand observation
 
@@ -2822,7 +2822,7 @@ On **2026-12-16**, Lucca reported **300 Spirit at character level 17 at the star
 
 | Fact | Direct Source | Patch / Date | Confidence |
 | --- | --- | --- | --- |
-| Permanent campaign Spirit quest rewards (**100 total**): Act 1 Freythorn King in the Mists (**Gembloom Skull**, `+30`), Act 3 The Azak Bog Ignagduk (**Gemrot Skull**, `+30`), and Act 5 The Blighted Crypt (**Gemcrust Skull**, `+40`, moved from EA Interludes in 1.0.0) | [1.0 campaign rewards (`pathofexile.gg`)](https://pathofexile.gg/campaign/) & [PoE2DB Spirit](https://poe2db.tw/us/Spirit) | `1.0.0` (rechecked 2026-12-16) | **Medium-high** (community-hosted DB + 1.0 campaign guide; subject to live campaign changes) |
+| Permanent campaign Spirit quest rewards (**100 total**): Act 1 Freythorn King in the Mists (**Gembloom Skull**, `+30`), Act 3 The Azak Bog Ignagduk (**Gemrot Skull**, `+30`), and Act 5 The Blighted Crypt (**Gemcrust Skull**, `+40`, moved from EA Interludes in 1.0.0) | [1.0 campaign rewards (`pathofexile.gg`)](https://pathofexile.gg/campaign/) & [PoE2DB Spirit](https://poe2db.tw/us/Spirit) | `1.0.0` (rechecked 2026-12-16) | **High** since the 2026-12-26 `pos-93lp` recheck (offline `poe2 wiki quests`, PoE2DB area pages and the 1.0 campaign guide agree). Was **Medium-high** on 2026-12-16. Subject to live campaign changes. |
 
 ### Act 4 and the Act 5 Spirit reward (pos-93lp, checked 2026-12-27)
 
