@@ -1988,10 +1988,12 @@ export function gasArrowDamage(unit: MinionUnit) {
   const { hit, damage, factors } = supportedHit(bow, supports, false)
   const mean = ([min, max]: HitRange) => (min + max) / 2
   const impact = hitEntries(hit).reduce((sum, [, range]) => sum + mean(range), 0) * .8 * scale * damage
-  // Projectile and hit-only penalties are unverified on the cloud's independent simulated attack.
-  const cloudDamage = product(factors.filter(({ label }) => !isMultishotSupport(label) && !label.startsWith('Deadly Poison')))
-  const poisonDps = mean(hit.physical) * 2.2 * scale * cloudDamage * supportedPoisonRate(supports)
-  return { level, impact, poisonDps }
+  // Neither penalty is verified on the cloud's simulated attack.
+  const penalties = factors.filter(({ label }) => isMultishotSupport(label) || label.startsWith('Deadly Poison'))
+  const cloud = mean(hit.physical) * 2.2 * scale * supportedPoisonRate(supports)
+  const minPoisonDps = cloud * damage
+  const maxPoisonDps = cloud * product(factors.filter(factor => !penalties.includes(factor)))
+  return { level, impact, minPoisonDps, maxPoisonDps, cloudPenalties: penalties.map(factor => factor.label) }
 }
 
 function spellHit(level: number, base: number, incremental: number, growth: number, min = 0.8, max = 1.2): HitRange {

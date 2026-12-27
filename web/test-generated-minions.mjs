@@ -414,6 +414,45 @@ test('Gas Arrow is a display preference on worker lineups, saved inputs, shares,
   assert.match(cli, /3\.5 uses per minute/)
 })
 
+async function gasArrowView(t, share) {
+  let worker
+  const view = await clientView(t, class {
+    postMessage(request) { worker = this; this.request = request }
+    terminate() {}
+  }, 'default', { share })
+  const response = await runWorker(worker.request)
+  assert.ok(response.result?.rows.length, response.error)
+  worker.onmessage({ data: response })
+  return view
+}
+
+test('Gas Arrow carries worker quality, Muster and Multishot through to the card and Super copy', async t => {
+  const { copied } = browserAddress(t)
+  const share = decodeShareUrl('?v=4&spirit=40&fw=2&lvl=20&bonus=0&qual=20&sock=2&pin=sniper,warrior&cmd=often', research)
+  share.state.overrides.excluded_supports = research.planning_catalog.supports.map(s => s.name).filter(name => !['Muster', 'Multishot II'].includes(name))
+  const view = await gasArrowView(t, share)
+  const card = view.nodes().find(n => n.props?.class === 'gas-arrow-card')
+  assert.ok(card)
+  assert.ok(!view.nodes().some(n => n.type === 'span' && text(n).includes('No displayed lineup has a Skeletal Sniper')))
+  await view.control('super-copy-combination').props.onClick()
+  // Lv 20, 20% quality, two Undead types (×1.14), Multishot II (×0.75).
+  for (const content of [text(card), copied.at(-1)]) {
+    assert.match(content, /192\.07 damage per impact · 105\.64–140\.85 Chaos DPS/)
+    assert.match(content, /Multishot II.*may be too high/)
+  }
+})
+
+test('Gas Arrow explains why no card appears when displayed lineups lack Snipers', async t => {
+  const share = decodeShareUrl('?v=4&spirit=40&off=sniper&nosup=all&cmd=sometimes', research)
+  const view = await gasArrowView(t, share)
+  const hint = () => view.nodes().some(n => n.type === 'span' && text(n).includes('No displayed lineup has a Skeletal Sniper'))
+  assert.ok(hint())
+  view.control('command-use').props.onChange(inputEvent('often'))
+  assert.ok(hint())
+  view.control('command-use').props.onChange(inputEvent('never'))
+  assert.ok(!hint())
+})
+
 test('support variants toggle reruns the worker while preserving applied and saved planning inputs', async t => {
   const { items } = browserStorage(t, { [savedInputsKey]: JSON.stringify(overrides) })
   const workers = []

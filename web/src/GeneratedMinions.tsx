@@ -5361,6 +5361,9 @@ export default function GeneratedMinions(props: {
           </Show>
           <Show when={commandUse() !== undefined}>
             <span>One Skeletal Sniper · up to {gasArrowUsesPerMinute} uses per minute. Frequency only. Rankings and totals stay unchanged.</span>
+            <Show when={result()?.rows.every(row => !row.candidate.units.some(unit => unit.damage_profile === 'sniper' && unit.count > 0))}>
+              <span>No displayed lineup has a Skeletal Sniper. Pin one in the Minion pool to see the Gas Arrow card.</span>
+            </Show>
           </Show>
         </div>
         <div class="lineups-toolbar">

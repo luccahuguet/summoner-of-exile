@@ -8,17 +8,23 @@ export function gasArrowCard(units: readonly MinionUnit[], use?: CommandUse) {
   if (use === undefined) return
   const sniper = units.find(unit => unit.damage_profile === 'sniper' && unit.count > 0)
   if (!sniper) return
-  const { level, impact, poisonDps } = gasArrowDamage(sniper)
+  const { level, impact, minPoisonDps, maxPoisonDps, cloudPenalties } = gasArrowDamage(sniper)
+  const poisonDps = cloudPenalties.length
+    ? `${commandNumber.format(minPoisonDps)}–${commandNumber.format(maxPoisonDps)}`
+    : commandNumber.format(minPoisonDps)
+  const uncertainty = cloudPenalties.length
+    ? ` The cloud DPS range shows estimates with and without the damage reduction from ${cloudPenalties.join(' and ')}. The upper estimate may be too high if the reduction applies.`
+    : ''
   const frequency = use === 'often' ? `Often · up to ${gasArrowUsesPerMinute} uses per minute on the base 4 s cooldown`
     : use === 'sometimes' ? 'Sometimes · frequency unset'
     : `Sometimes · ${use} uses per minute (your assumption)`
   return {
     title: `Gas Arrow · One Lv ${level} Skeletal Sniper`,
     badge: 'Command damage · excluded from rankings',
-    damage: `${commandNumber.format(impact)} damage per impact · ${commandNumber.format(poisonDps)} Chaos DPS from Poison while inside the cloud`,
+    damage: `${commandNumber.format(impact)} damage per impact · ${poisonDps} Chaos DPS from Poison while inside the cloud`,
     frequency,
     scope: 'Commands may replace ordinary attacks. Cloud Poison does not stack. Frequency changes neither estimate nor lineup totals.',
-    basis: 'Averages before crits and defenses, using the bow, gem quality and supports only. Cloud damage omits unverified projectile and hit penalties. Explosions excluded.',
+    basis: `Averages before crits and defenses, using the bow, gem quality and supports only. Explosions excluded.${uncertainty}`,
   }
 }
 

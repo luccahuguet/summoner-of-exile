@@ -258,16 +258,22 @@ test('Gas Arrow uses independent impact and cloud bases for one Sniper', () => {
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`)
   const base = gasArrowDamage(unit)
   near(base.impact, 187.2)
-  near(base.poisonDps, 102.96)
+  near(base.minPoisonDps, 102.96)
+  near(base.maxPoisonDps, 102.96)
   const boosted = gasArrowDamage({ ...unit, effective_level: 19, quality: 20, damage_multiplier: 1.14,
     supports: ['Minion Mastery', 'Muster', 'Feeding Frenzy II', 'Multishot II', 'Fire Attunement'] })
   assert.equal(boosted.level, 20)
   const scale = 1.2 * 1.14 * 1.35
   near(boosted.impact, 187.2 * scale * .75 * 1.25)
-  near(boosted.poisonDps, 102.96 * scale)
+  near(boosted.minPoisonDps, 102.96 * scale * .75)
+  near(boosted.maxPoisonDps, 102.96 * scale)
   const poison = gasArrowDamage({ ...unit, supports: ['Deadly Poison II', 'Swift Affliction I', 'Escalating Poison'] })
   near(poison.impact, 187.2 * .7)
-  near(poison.poisonDps, 102.96 * 2 * 1.3)
+  near(poison.minPoisonDps, 102.96 * 2 * 1.3 * .7)
+  near(poison.maxPoisonDps, 102.96 * 2 * 1.3)
+  const both = gasArrowDamage({ ...unit, supports: ['Multishot I', 'Deadly Poison I'] })
+  near(both.minPoisonDps, 102.96 * 1.75 * .65 * .75)
+  near(both.maxPoisonDps, 102.96 * 1.75)
 })
 
 test('Sniper ordinary bow hits use pinned endpoints, ranged firing and damage quality without command effects', () => {
