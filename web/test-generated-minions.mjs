@@ -10999,7 +10999,7 @@ test('Step 0 ascendancy picker covers all 10 classes and 27 ascendancies, quick 
   view.dispose()
 })
 
-test('Act 4 self-found supports are opt-in, editable and restored through ordinary v4 inputs', async t => {
+test('Act 4 drop-only supports are opt-in, editable and restored through ordinary v4 inputs', async t => {
   const { items } = browserStorage(t)
   const address = browserAddress(t, '')
   const requests = []
@@ -11010,7 +11010,7 @@ test('Act 4 self-found supports are opt-in, editable and restored through ordina
   view.control('stage-act-4').props.onClick()
   assert.equal(valueOf(view.control('support-sockets')), '4')
   const button = preset()
-  assert.equal(text(button), 'Use self-found supports')
+  assert.equal(text(button), 'Use drop-only supports')
   view.control('sniper-support-sockets').props.onChange({ currentTarget: { value: '4' } })
   button.props.onClick()
   assertSameNode(preset(), button)
@@ -11043,7 +11043,7 @@ test('Act 4 self-found supports are opt-in, editable and restored through ordina
   view.dispose()
 })
 
-test('Act 4 self-found supports keep flat budgets and explicit socket choices', async t => {
+test('Act 4 drop-only supports keep flat budgets and explicit socket choices', async t => {
   const view = await clientView(t)
   view.control('stage-act-4').props.onClick()
   view.control('warrior-support-sockets').props.onChange({ currentTarget: { value: '5' } })

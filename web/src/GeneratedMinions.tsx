@@ -4093,7 +4093,7 @@ export default function GeneratedMinions(props: {
                 <Show when={activeStageState().id === 'act-4'}>
                   <p class="step0-stage-caption" aria-live="polite">
                     <button type="button" class="step0-chip" name="act-4-supports" onClick={() => hasSupportInventory() ? openSupportInventory() : applyAct4Supports()}>
-                      {hasSupportInventory() ? 'Edit support inventory' : 'Use self-found supports'}
+                      {hasSupportInventory() ? 'Edit support inventory' : 'Use drop-only supports'}
                     </button>{' '}
                     {hasSupportInventory()
                       ? `${sidebarSupportInventory()}. Add Level 5 gems you find or trade for, or clear the inventory to allow all tiers.`
