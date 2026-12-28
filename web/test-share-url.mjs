@@ -503,3 +503,14 @@ test('all supported share versions omit the hidden Powered Zealot while preservi
     }
   }
 })
+
+test('Spirit Gem ownership links distinguish omitted, none and named skills alongside Skill gems', () => {
+  const old = decodeShareUrl('?v=4&lvl=14&skinv=1x0', research).state
+  assert.equal(old.overrides.owned_spirit_gems, undefined)
+  assert.equal(roundTrip(old), '?v=4&lvl=14&skinv=1x0')
+  assert.equal(roundTrip(state({ ...old.overrides, owned_spirit_gems: [] })), '?v=4&lvl=14&skinv=1x0&spinv=none')
+  assert.equal(roundTrip(state({ ...publicDefaultInputs, owned_spirit_gems: ['wolf-pack', 'ravenous-swarm'] })), '?v=4&spinv=ravenous-swarm,wolf-pack')
+  for (const bad of ['', 'none,wolf-pack', 'wolf-pack,wolf-pack', 'sniper', 'hound', 'unknown']) {
+    assert.ok(decodeShareUrl('?v=4&spinv=' + bad, research).error, bad)
+  }
+})

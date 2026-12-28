@@ -434,6 +434,9 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
   if (limitIssue) return [{ scope: 'supports', code: limitIssue.code, message: limitIssue.message }]
   const active = snapshot.groups.filter(g => g.eligible && g.inputs.summoned.value !== false && (g.skill.grant !== 'ascendancy' || g.inputs.summoned.value === true))
   if (!active.length) {
+    if (snapshot.groups.some(g => g.missingSpiritGem && g.inputs.summoned.value !== false)) {
+      return [{ scope: 'search', code: 'no-enabled-minions', message: 'No enabled minions are available. Check your owned Spirit Gems or enable another minion in the pool.' }]
+    }
     if (snapshot.resources.skillGemsByLevel !== null && snapshot.groups.some(g => g.usesSkillGem && !g.eligible && g.inputs.summoned.value !== false)) {
       return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. Add usable skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
     }
@@ -600,7 +603,7 @@ function describeReason(snapshot: PlanningSnapshot, reason: string, active: Mini
   const group = snapshot.groups.find(g => g.id === id)
   const name = group?.skill.name ?? id
   if (code === 'Invalid allocation') return `${name}: enter a whole-number count`
-  if (code === 'Unavailable group' && group?.skill.grant === 'sceptre' && !group.grantAvailable) return `${name} requires ${group.missing.join(' and ')}`
+  if (code === 'Unavailable group' && (group?.missingSpiritGem || group?.skill.grant === 'sceptre' && !group.grantAvailable)) return `${name} requires ${group.missing.join(' and ')}`
   if (code === 'Unavailable group') return `${name} is outside the current minion pool or locked at these inputs`
   if (code === 'Count bounds' && group) return `${name}: count must be from ${Math.max(1, group.freeCount)} to ${group.skill.max_count}`
   if (code.startsWith('Support socket limit')) return `${name}: more supports than ${code.match(/\d+/)?.[0] ?? 'its'} sockets`

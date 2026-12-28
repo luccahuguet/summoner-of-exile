@@ -374,6 +374,7 @@ export interface PlanningOverrides {
   max_support_gems?: number
   support_gems_by_level?: SupportGemsByLevel
   skill_gems_by_level?: SkillGemsByLevel
+  owned_spirit_gems?: string[] // Skill IDs. Omitted is unrestricted, [] means none.
   character_level?: number
   require_full_supports?: boolean
   loyal_pack?: boolean
@@ -438,6 +439,8 @@ export const isUndeadMinion = (skill: Pick<PlanningCatalog['skills'][number], 't
 // Excludes Uncut Spirit Gems (Wolf Pack, Rhoa Companion, Ravenous Swarm) and granted skills (sceptre Warrior, Ascendancy Hound).
 export const usesUncutSkillGem = (skill: Pick<PlanningCatalog['skills'][number], 'grant' | 'min_cut_level' | 'tags'>) =>
   skill.grant === null && skill.min_cut_level !== null && !skill.tags.includes('companion') && !skill.tags.includes('buff')
+export const usesUncutSpiritGem = (skill: PlanningCatalog['skills'][number]) =>
+  skill.grant === null && skill.min_cut_level !== null && !usesUncutSkillGem(skill)
 export const appliesReservation = (skill: Pick<PlanningCatalog['skills'][number], 'id' | 'tags' | 'reservation'>, modifier: CustomReservationModifier) =>
   modifier.scope === 'minion' ? skill.tags.includes('minion') : modifier.scope === 'undead' ? skill.reservation.scope === 'undead' : modifier.scope === 'companion' ? skill.tags.includes('companion') : modifier.scope === 'group' && modifier.group === skill.id
 
@@ -1025,9 +1028,11 @@ export function fullSupportsLimitIssue(snapshot: PlanningSnapshot) {
 }
 // One shared line for results, Copy and CLI. Null when the search is unconstrained.
 export function searchConstraintSummary(snapshot: PlanningSnapshot) {
-  const { requiredGroups, excludedSupports, attributeLimits } = snapshot.resources
+  const { requiredGroups, excludedSupports, attributeLimits, ownedSpiritGems } = snapshot.resources
+  const groupNames = (ids: string[]) => ids.map(id => snapshot.groups.find(g => g.id === id)?.skill.name ?? id).join(', ')
   const parts = [
-    ...(requiredGroups.length ? [`Pinned minions: ${requiredGroups.map(id => snapshot.groups.find(g => g.id === id)?.skill.name ?? id).join(', ')}`] : []),
+    ...(ownedSpiritGems ? [`Owned Spirit Gems: ${groupNames(ownedSpiritGems) || 'none'}`] : []),
+    ...(requiredGroups.length ? [`Pinned minions: ${groupNames(requiredGroups)}`] : []),
     ...(excludedSupports.length ? [`Excluded supports (${excludedSupports.length} of ${snapshot.catalog.supports.length}): ${excludedSupports.join(', ')}`] : []),
     ...(attributeLimits ? [`Support attribute limits: ${formatAttributeLimits(attributeLimits)}`] : []),
   ]
@@ -1201,7 +1206,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
   }
   for (const key of Object.keys(research.damage_assumptions)) ensure(Object.hasOwn(research.assumption_evidence, key), `Missing assumption evidence: ${key}`)
   for (const entry of Object.values(research.model_assumptions)) ensure(Object.hasOwn(entry, 'value') && entry.value !== undefined, 'Missing model assumption value')
-  keys(overrides, ['command_use', 'stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'character_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
+  keys(overrides, ['command_use', 'stage', 'spirit', 'free_warriors_from_sceptre', 'discipline_level', 'sceptre_mods', 'ascendancy', 'map_mods', 'uniques', 'support_sockets', 'max_support_gems', 'support_gems_by_level', 'skill_gems_by_level', 'owned_spirit_gems', 'character_level', 'require_full_supports', 'loyal_pack', 'effective_level', 'gem_level_bonus', 'warrior_follows_common_level', 'warrior_sceptre_level', 'quality', 'bones_of_ullr_efficiency_percent', 'reservation_efficiency', 'combat', 'target', 'attributes', 'groups', 'purchases', 'required_groups', 'excluded_supports'], 'planning override')
   const use = overrides.command_use
   ensure(use === undefined || use === 'sometimes' || use === 'often' || isCommandRate(use),
     `Command use must be sometimes, often or a positive rate up to ${gasArrowUsesPerMinute} uses per minute.`)
@@ -1246,6 +1251,8 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     return [...new Set(value as string[])].sort()
   }
   const requiredGroups = identities(overrides.required_groups, catalog.skills.map(s => s.id), 'Pinned minions', 'pinned minion')
+  const ownedSpiritGems = overrides.owned_spirit_gems === undefined ? undefined
+    : identities(overrides.owned_spirit_gems, catalog.skills.filter(usesUncutSpiritGem).map(s => s.id), 'Owned Spirit Gems', 'Spirit Gem')
   const excludedSupports = identities(overrides.excluded_supports, catalog.supports.map(s => s.name), 'Excluded supports', 'excluded support')
   const allowedSupports = catalog.supports.map(s => s.name).filter(name => !excludedSupports.includes(name))
   const diagnostics: { scope: string; code: string; message: string }[] = []
@@ -1451,6 +1458,8 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
         || (change.unlocked !== false && (observation.unlocked === true || (skill.id === 'hound' && ascendancy?.class === 'infernalist')))
       )
     const missing: string[] = []
+    const missingSpiritGem = ownedSpiritGems !== undefined && usesUncutSpiritGem(skill) && !ownedSpiritGems.includes(skill.id)
+    if (missingSpiritGem) missing.push('an owned Spirit Gem')
     if (skill.min_cut_level !== null) {
       if (characterLevel !== undefined && skill.min_cut_level > maxBaseLevel) {
         missing.push(`character level ${requirements[skill.min_cut_level - 1]} for ${skill.gem} (current: ${characterLevel})`)
@@ -1470,6 +1479,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     return {
       id: skill.id, skill, gem: skill.gem, species: skill.species, revivingType: skill.reviving_type,
       usesSkillGem, hasCustomEffectiveLevel, hasCustomBaseSpirit,
+      ...(missingSpiritGem && { missingSpiritGem }),
       ...(warriorLevelBasis && { warriorLevelBasis }),
       actorsPerCount: skill.pack ? level !== null && skill.model_levels && level >= skill.model_levels[0] && level <= skill.model_levels[1] ? skill.pack.sizes[level - skill.model_levels[0]] + (skill.pack.quality_per_actor ? Math.floor(quality.value! / skill.pack.quality_per_actor) : 0) : null : skill.id === 'hound' && loyalPack ? 3 : 1,
       observed: { unlocked: observation.unlocked ?? null, summoned: input(observation.summoned, `journal: ${skill.id} summoned`) },
@@ -1530,7 +1540,7 @@ export function normalizeMinionPlanning(journal: PlanningJournal, research: Plan
     catalog, assumptionEvidence: Object.fromEntries(Object.entries(research.assumption_evidence).map(([key, evidence]) => {
       const value = research.damage_assumptions[key as keyof DamageAssumptions]
       return [key, value === undefined ? { ...evidence } : { ...evidence, value }] as [string, AssumptionEvidence & { value?: DamageAssumptions[keyof DamageAssumptions] | BossPresetId }]
-    })), modelAssumptions: research.model_assumptions, resources: { stage, spirit, ...(characterLevel === undefined ? {} : { characterLevel, commonGemLevel }), freeWarriorsFromSceptre, disciplineLevel, extraShield, sceptreMods, ascendancy, mapMods, uniques, supportSockets, maxSupportGems, supportGemsByLevel, skillGemsByLevel, gemLevelBonus, attributeLimits, requireFullSupports, loyalPack, reservationModifiers, requiredGroups, excludedSupports, allowedSupports }, groups,
+    })), modelAssumptions: research.model_assumptions, resources: { stage, spirit, ...(characterLevel === undefined ? {} : { characterLevel, commonGemLevel }), freeWarriorsFromSceptre, disciplineLevel, extraShield, sceptreMods, ascendancy, mapMods, uniques, supportSockets, maxSupportGems, supportGemsByLevel, skillGemsByLevel, ...(ownedSpiritGems && { ownedSpiritGems }), gemLevelBonus, attributeLimits, requireFullSupports, loyalPack, reservationModifiers, requiredGroups, excludedSupports, allowedSupports }, groups,
     eligibleGroups: groups.filter(g => g.eligible),
     diagnostics,
   }

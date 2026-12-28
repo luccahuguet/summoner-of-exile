@@ -39,7 +39,7 @@ const metrics: DamageMetric[] = ['averageDps', 'singleTarget', 'multipleMobs']
 const defaultState = { metric: 'averageDps' as DamageMetric, case: 'default' as MinionComparisonCase, includeSupportVariants: false }
 
 // Fixed parameter order keeps identical setups on identical URLs.
-const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'clvl', 'bonus', 'qual', 'skinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants', 'cmd'] as const
+const params = ['v', 'stage', 'spirit', 'fw', 'disc', 'smods', 'asc', 'mmods', 'boss', 'uniq', 'lvl', 'clvl', 'bonus', 'qual', 'skinv', 'spinv', 'sock', 'maxsup', 'supinv', 'attr', 'full', 'loyal', 'ullr', 'wfollow', 'wsceptre', 'wlvl', 'passives', 'on', 'off', 'pin', 'nosup', 'custom', 'target', 'combat', 'rmode', 'groups', 'metric', 'obj', 'case', 'variants', 'cmd'] as const
 type Param = typeof params[number]
 const infernalistTokenToKey: Record<string, InfernalistNodeKey> = Object.fromEntries(
   infernalistNodeKeys.map(key => [infernalistNodes[key].token, key]),
@@ -112,6 +112,7 @@ export const shareParamDocs: Readonly<Record<Param, ShareParamDoc>> = {
   bonus: { meaning: `+ Minion skill levels from gear. Omitted means ${legacyPreV4GemLevelBonus} in v=1 through v=3 and ${publicDefaultBudget.gem_level_bonus} in v=${shareVersion}.`, versions: allShareVersions },
   qual: { meaning: 'Common gem quality percent.', versions: allShareVersions },
   skinv: { meaning: 'Owned Uncut Skill Gems by level as LEVELxCOUNT entries, where inf means unlimited.', versions: allShareVersions },
+  spinv: { meaning: 'Owned Spirit Gem minion ids separated by commas, or none for an empty inventory. Omitted means unrestricted.', versions: allShareVersions },
   sock: { meaning: `Default support sockets per skill. Omitted means ${defaultSupportSockets}.`, versions: allShareVersions },
   maxsup: { meaning: 'Total support gem limit across the lineup.', versions: allShareVersions },
   supinv: { meaning: `Owned Uncut Support Gems by tier as level:count pairs (${keyList(supportLevelKeys)}), where inf means unlimited.`, versions: allShareVersions },
@@ -179,6 +180,7 @@ export function canonicalShareOverrides(overrides: PlanningOverrides): PlanningO
   if (overrides.quality !== undefined && overrides.quality !== defaultGemQuality) result.quality = overrides.quality
   const skillByLevel = canonicalSkillGemsByLevel(overrides.skill_gems_by_level)
   if (skillByLevel) result.skill_gems_by_level = skillByLevel
+  if (overrides.owned_spirit_gems !== undefined) result.owned_spirit_gems = sortedUnique(overrides.owned_spirit_gems)
   if (overrides.support_sockets !== undefined && overrides.support_sockets !== defaultSupportSockets) result.support_sockets = overrides.support_sockets
   const byLevel = canonicalSupportGemsByLevel(overrides.support_gems_by_level)
   if (byLevel) result.support_gems_by_level = byLevel
@@ -335,6 +337,7 @@ export function encodeShareUrl(state: ShareState, research?: Pick<MinionComparis
     const count = o.skill_gems_by_level![level]!
     return `${level}x${count === 'unlimited' ? 'inf' : formatNumber(count)}`
   }).join(',')
+  if (o.owned_spirit_gems) values.spinv = o.owned_spirit_gems.join(',') || 'none'
   number('sock', o.support_sockets)
   number('maxsup', o.max_support_gems)
   if (o.support_gems_by_level) values.supinv = pairs(supportGemLevels.filter(level => o.support_gems_by_level![level] !== undefined).map(level => {
@@ -609,6 +612,8 @@ export function decodeShareUrl(search: string, research: MinionComparisonResearc
       if (new Set(entries.map(([key]) => key)).size !== entries.length) fail('Skill gems by level repeats a field.')
       overrides.skill_gems_by_level = Object.fromEntries(entries.map(([key, value]) => [Number(key) as SkillGemLevel, parseInventoryCount(value, `Level ${key} skill gems`)]))
     }
+    const spiritGems = raw('spinv')
+    if (spiritGems !== undefined) overrides.owned_spirit_gems = spiritGems === 'none' ? [] : parseList(spiritGems, 'Owned Spirit Gems')
     overrides.support_sockets = integerParam('sock', 'Support sockets', 2, 5)
     overrides.max_support_gems = integerParam('maxsup', 'Support gem limit')
     if (raw('supinv') !== undefined) {
