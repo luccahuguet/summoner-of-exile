@@ -11026,15 +11026,25 @@ test('Act 4 drop-only supports are opt-in, editable and restored through ordinar
     assert.equal(saved.groups.warrior.support_sockets, 4)
     assert.equal(saved.groups.hound.support_sockets, 4)
   }
-  const supportsFor = overrides => compareMinionOptions(defaultPublicJournal, research, { overrides })
+  // Keep both Tier 5 supports in the rankings when the inventory is removed.
+  const pool = ['Heavy Swing', 'Heft', 'Minion Mastery']
+  const excluded_supports = research.planning_catalog.supports.map(s => s.name).filter(name => !pool.includes(name))
+  const supportsFor = overrides => compareMinionOptions(defaultPublicJournal, research, { overrides: { ...overrides, excluded_supports } })
     .rows.flatMap(row => row.candidate.allocations.flatMap(a => a.supports))
-  assert.ok(supportsFor({ ...inputs, support_gems_by_level: undefined }).includes('Heft'))
+  const unrestricted = supportsFor({ ...inputs, support_gems_by_level: undefined })
+  assert.ok(unrestricted.includes('Heft'))
+  assert.ok(unrestricted.includes('Minion Mastery'))
   const supports = supportsFor(inputs)
-  assert.ok(supports.length)
+  assert.ok(supports.includes('Heavy Swing'))
   assert.ok(!supports.includes('Heft'))
   assert.ok(!supports.includes('Minion Mastery'))
 
+  const stageCaption = () => text(view.nodes().find(n => n.props?.['data-stage-caption'] !== undefined))
+  view.control('stage-late-campaign').props.onClick()
+  assertAbsent(preset())
+  assert.match(stageCaption(), /Your inventory still limits supports to Tier 4 or lower\. Skills default to 2 sockets\./)
   view.control('support-level-5-increase').props.onClick()
+  assert.doesNotMatch(stageCaption(), /Tier 4/)
   view.control('stage-act-4').props.onClick()
   assert.equal(text(preset()), 'Edit support inventory')
   assert.equal(valueOf(view.control('support-level-5')), 1)
@@ -11046,6 +11056,8 @@ test('Act 4 drop-only supports are opt-in, editable and restored through ordinar
 test('Act 4 drop-only supports keep flat budgets and explicit socket choices', async t => {
   const view = await clientView(t)
   view.control('stage-act-4').props.onClick()
+  assert.match(text(view.control('act-4-supports').parent), /Shared links treat 4 sockets as the default/)
+  assert.match(text(view.control('support-sockets').parent), /only to minions set to Default in the Minion pool/)
   view.control('warrior-support-sockets').props.onChange({ currentTarget: { value: '5' } })
   view.control('act-4-supports').props.onClick()
   assert.equal(valueOf(view.control('support-sockets')), '2')

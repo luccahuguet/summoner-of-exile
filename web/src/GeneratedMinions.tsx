@@ -4089,6 +4089,9 @@ export default function GeneratedMinions(props: {
                     </Show>
                   )}</Show>
                   <Show when={activeStageState().preset?.campaignNote}>{note => <> {note()}</>}</Show>
+                  <Show when={activeStageState().id !== 'act-4' && draft().support_gems_by_level?.[4] !== undefined && !draft().support_gems_by_level?.[5]}>
+                    {' '}Your inventory still limits supports to Tier 4 or lower. Skills default to {supportSockets()} sockets. Edit both in Step 2.
+                  </Show>
                 </p>
                 <Show when={activeStageState().id === 'act-4'}>
                   <p class="step0-stage-caption" aria-live="polite">
@@ -4098,6 +4101,9 @@ export default function GeneratedMinions(props: {
                     {hasSupportInventory()
                       ? `${sidebarSupportInventory()}. Add Level 5 gems you find or trade for, or clear the inventory to allow all tiers.`
                       : `Assume ${draft().max_support_gems ?? 'unlimited'} Level 4 gems (Tiers 1–4) and ${draft().support_sockets ?? 2} sockets per gem. Individual overrides and granted skill sockets stay unchanged.`}
+                    <Show when={!hasSupportInventory() && supportSockets() === defaultSupportSockets}>
+                      {' '}Shared links treat 4 sockets as the default. To keep 4, set it in Step 2 after applying this setup.
+                    </Show>
                   </p>
                 </Show>
                 <Show when={stageSceptreNotice()}>
@@ -4882,7 +4888,7 @@ export default function GeneratedMinions(props: {
                 <option value="4">4 sockets (Greater Jeweller's)</option>
                 <option value="5">5 sockets (Perfect Jeweller's)</option>
               </select>
-              <small>New Skill and Spirit gems start with 2 sockets. Lesser, Greater and Perfect Jeweller’s Orbs set them to 3, 4 and 5 respectively. For skills granted by items or your Ascendancy, use the Minion pool below to match the sockets shown in game.</small>
+              <small>Applies only to minions set to Default in the Minion pool. New Skill and Spirit gems start with 2 sockets. Lesser, Greater and Perfect Jeweller’s Orbs set them to 3, 4 and 5 respectively. For skills granted by items or your Ascendancy, use the Minion pool below to match the sockets shown in game.</small>
             </label>
             <label class="planning-option-third"><span class="field-label"><InputIcon path={inputIconPaths.supportLimit} />Support gem limit</span>
               <NumberInput name="max-support-gems" min="0" step="1" placeholder="Unlimited" disabled={hasSupportInventory()} value={hasSupportInventory() ? (draftSupportTotal() ?? '') : (draft().max_support_gems ?? '')} onValue={value => setDraft(previous => ({ ...previous, max_support_gems: value }))} />
