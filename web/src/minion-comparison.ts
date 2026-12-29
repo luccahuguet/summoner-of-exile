@@ -3,7 +3,7 @@ import { ascendancyProvenanceNoteFor, ascendancyTreePatch, ascendancyTreeSourceU
 import type { ArmyArmourBreak, ArmyMetricBound, ArmyScenario, ArmyScoreReference, DamageAssumptions, DamageMetric, FreezeCalibration, HitComponent, RankingObjective } from './minion-budget.ts'
 import { createMusterRankingSearch, evaluateMusterCandidate, musterDamageMultiplier } from './minion-muster.ts'
 import type { MusterCandidate } from './minion-muster.ts'
-import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, describeSkillInventory, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency } from './minion-planning.ts'
+import { attributeCostsForSupports, attributeIndex, attributeLimitExcess, baseSpiritForSkillGem, defaultGemLevel, defaultGemQuality, describeSkillInventory, formatAttributeLimits, formatSkillInventory, formatSupportInventory, fullSupportsLimitIssue, isUndeadMinion, nextSpiritBreakpoints, normalizeMinionPlanning, reservationEfficiency, usesUncutSpiritGem } from './minion-planning.ts'
 import { minimumPinnedSkillSpirit, minimumSpiritSkillAssignment, unitFor } from './minion-search.ts'
 import type { MinionAllocation } from './minion-search.ts'
 import type { PlanningJournal, PlanningOverrides, PlanningResearch, PlanningSnapshot } from './minion-planning.ts'
@@ -438,7 +438,9 @@ function explainNoLineups(snapshot: PlanningSnapshot, existing: readonly { scope
       return [{ scope: 'search', code: 'no-enabled-minions', message: 'No enabled minions are available. Check your owned Spirit Gems or enable another minion in the pool.' }]
     }
     if (snapshot.resources.skillGemsByLevel !== null && snapshot.groups.some(g => g.usesSkillGem && !g.eligible && g.inputs.summoned.value !== false)) {
-      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. Add usable skill gems, enable a sceptre Warrior, Companion or Ravenous Swarm, or clear Skill gems by level.` }]
+      const spiritMinions = snapshot.eligibleGroups.filter(g => usesUncutSpiritGem(g.skill)).map(g => g.skill.name)
+      const alternatives = spiritMinions.length ? ` You can also enable ${spiritMinions.join(' or ')} in the minion pool.` : ''
+      return [{ scope: 'search', code: 'insufficient-skill-gems', message: `No enabled minions are available with your ${describeSkillInventory(snapshot.resources.skillGemsByLevel, snapshot.resources.characterLevel)}. Add usable skill gems, enable a sceptre Warrior, or clear Skill gems by level.${alternatives}` }]
     }
     if (snapshot.eligibleGroups.length) return [{ scope: 'search', code: 'no-enabled-minions', message: 'No minions are enabled in the minion pool. Enable at least one minion to compare lineups.' }]
     return existing.some(d => d.code === 'empty-domain') ? [] : [{ scope: 'search', code: 'empty-domain', message: 'No feasible lineups under the declared inputs and resources.' }]

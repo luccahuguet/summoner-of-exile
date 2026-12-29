@@ -11593,7 +11593,10 @@ test('optional character level saves, explains the cap and clears without rewrit
 })
 
 test('Spirit Gem ownership saves and restores separately from pool choices and clears to unrestricted', async t => {
-  const { items } = browserStorage(t)
+  const { items } = browserStorage(t, {
+    [savedInputsVersionKey]: '4',
+    [savedInputsKey]: JSON.stringify({ owned_spirit_gems: [] }),
+  })
   const address = browserAddress(t, '?v=4&lvl=14&on=wolf-pack&skinv=1x0')
   const requests = []
   class Worker { postMessage(request) { requests.push(request) } terminate() {} }
@@ -11601,6 +11604,9 @@ test('Spirit Gem ownership saves and restores separately from pool choices and c
   const toggle = (name, checked) => view.control(name).props.onChange({ currentTarget: { checked } })
   const save = () => view.nodes().find(node => node.props?.id === 'minion-planning').props.onSubmit({ preventDefault() {}, submitter: { name: 'save-inputs' } })
   assert.equal(view.control('limit-spirit-gems').props.checked, false)
+  assert.equal(view.control('wolf-pack-presence').props.checked, true)
+  assert.equal(requests.at(-1).options.overrides.owned_spirit_gems, undefined)
+  assert.deepEqual(JSON.parse(items.get(savedInputsKey)).owned_spirit_gems, [])
   toggle('limit-spirit-gems', true)
   save()
   assert.deepEqual(JSON.parse(items.get(savedInputsKey)).owned_spirit_gems, [])

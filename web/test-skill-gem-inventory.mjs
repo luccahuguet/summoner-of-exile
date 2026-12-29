@@ -945,6 +945,18 @@ test('Spirit Gem ownership restricts individual skills without replacing level, 
   }
 })
 
+test('empty Skill Gem inventory only suggests eligible Spirit Gem minions', () => {
+  const advice = inventory => {
+    const { state } = decodeShareUrl(`?v=4&lvl=14&fw=0&skinv=1x0&spinv=${inventory}`, research)
+    const result = compareMinionOptions(defaultPublicJournal, research, state)
+    return result.diagnostics.find(d => d.code === 'insufficient-skill-gems').message
+  }
+  assert.doesNotMatch(advice('none'), /Companion|Wolf Pack|Ravenous Swarm/)
+  const wolf = advice('wolf-pack')
+  assert.match(wolf, /Wolf Pack/)
+  assert.doesNotMatch(wolf, /Rhoa|Ravenous Swarm/)
+})
+
 test('Spirit Gem ownership applies to rankings, pins and the sandbox even for enabled minions', () => {
   const ids = ['ravenous-swarm', 'wolf-pack', 'rhoa-companion']
   const overrides = { spirit: 200, effective_level: 14, max_support_gems: 0, skill_gems_by_level: { 1: 0 },
