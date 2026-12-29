@@ -11074,6 +11074,11 @@ test('Act 4 drop-only supports keep flat budgets and explicit socket choices', a
     view.control('clear-support-inventory').props.onClick()
     assert.equal(valueOf(view.control('max-support-gems')), limit)
   }
+
+  view.control('support-sockets').props.onChange({ currentTarget: { value: '4' } })
+  assert.doesNotMatch(text(view.control('act-4-supports').parent), /Shared links treat 4 sockets as the default/)
+  view.control('act-4-supports').props.onClick()
+  assert.equal(valueOf(view.control('support-sockets')), '4')
   view.dispose()
 })
 

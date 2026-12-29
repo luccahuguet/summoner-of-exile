@@ -4101,7 +4101,7 @@ export default function GeneratedMinions(props: {
                     {hasSupportInventory()
                       ? `${sidebarSupportInventory()}. Add Level 5 gems you find or trade for, or clear the inventory to allow all tiers.`
                       : `Assume ${draft().max_support_gems ?? 'unlimited'} Level 4 gems (Tiers 1–4) and ${draft().support_sockets ?? 2} sockets per gem. Individual overrides and granted skill sockets stay unchanged.`}
-                    <Show when={!hasSupportInventory() && supportSockets() === defaultSupportSockets}>
+                    <Show when={!hasSupportInventory() && draft().support_sockets === undefined}>
                       {' '}Shared links treat 4 sockets as the default. To keep 4, set it in Step 2 after applying this setup.
                     </Show>
                   </p>
