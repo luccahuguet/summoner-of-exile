@@ -6,7 +6,7 @@ import { gasArrowUsesPerMinute, armourBreakHorizonRange, armyIceArmourMultiplier
 import { attributionLine, attributionSummary, attributionTags, compareCustomArmy, comparisonCaseLabels, fitBreakdownLine, prepareMinionComparison, rankingObjectiveLabel, type compareMinionOptions, type ComparisonProgress, type MinionComparisonCase, type MinionComparisonOptions } from './minion-comparison'
 import type { MinionAllocation } from './minion-search'
 import { comparisonCacheKey, defaultComparisonCacheSize, LruCache, stabilityCacheKey } from './comparison-cache'
-import { type CommandUse, isCommandRate, applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, formatWarriorLevel, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
+import { usesUncutSpiritGem, type CommandUse, isCommandRate, applyProgressionStageOverrides, attributeIndex, attributeLabels, attributeShortLabels, candidateAttributeUsage, candidateSkillInventoryUsage, candidateSupportInventoryUsage, canonicalAscendancy, canonicalAttributeLimits, canonicalMapModifiers, canonicalProgressionStage, canonicalSceptreMods, canonicalUniqueIds, defaultGemLevel, defaultGemQuality, defaultProgressionStage, defaultPublicJournal, defaultRequireFullSupports, defaultSupportSockets, formatAttributeLimits, formatAttributeUsage, formatAttributeUsageDetail, formatGroupSpiritBadge, formatSkillGemAssignments, formatSkillInventory, formatSkillInventoryUsage, formatSpectreBindLocation, formatSpiritBreakpoints, formatSupportInventory, formatSupportInventoryUsage, formatWarriorLevel, fullSupportsLimitIssue, getProgressionStage, isProgressionStage, isUndeadMinion, isUnlimitedSkillCount, isUnlimitedSupportCount, matchesProgressionStagePreset, nextSpiritBreakpoints, normalizeAscendancy, normalizeAttributeLimits, normalizePlanningMapModifiers, normalizeSceptreMods, normalizeSkillGemsByLevel, normalizeSupportGemsByLevel, omitDisabledMinionOverrides, progressionStages, reservationEfficiency, reservationGroupSummary, reservationPassives, reservationScopeLabels, reservationModifierText, reservationSummary, retiredReservationPassives, searchConstraintSummary, skillGemBudgetSummary, skillGemLevels, skillInventoryTotal, supportAttributes, supportGemBudgetSummary, supportGemLevels, supportInventoryTotal, supportSocketRange, supportSocketSummary, type Attribute, type AttributeLimits, type AttributeLimitTuple, type CustomReservationModifier, type PlanningOverrides, type PlanningSnapshot, type ProgressionStage, type SkillGemLevel, type SkillGemLevelCount, type SkillGemsByLevel, type SupportGemLevel, type SupportGemLevelCount, type SupportGemsByLevel, type UniqueItemId } from './minion-planning'
 import { gasArrowCard, bruteCoverageWarning, clericCoverageWarning, ravenousSwarmCoverageWarning, rhoaCoverageWarning, spectreEstimateDetail, spectreSpiritDefaults, spectreCoverageWarnings, wolfCoverageWarning, stormCoverageWarning, minionActionSummary, minionDeliveryDetails } from './minion-delivery'
 import { calculateSpiritTotal, campaignSpiritRewards, type SpiritHelperInputs } from './spirit-helper'
 import { encodeShareUrl, legacyPreV4GemLevelBonus, legacyPreV4Spirit, legacyV1FreeWarriors, legacyV2FreeWarriors, publicDefaultBudget as defaultBudget, publicDefaultInputs as initialDefaultInputs, publicDefaultLevels as defaultLevels, type ShareDecodeResult, type ShareState } from './share-url'
@@ -51,6 +51,7 @@ const percent = (uptime: number) => Number((100 * uptime).toPrecision(15))
 const optionalPercent = (uptime: number | undefined) => uptime === undefined ? '' : percent(uptime)
 const freezeTime = (seconds: number | null) => seconds === null ? 'No modeled buildup' : `~${decimal.format(seconds)}s`
 const selectableSkills = minions.planning_catalog.skills.filter(skill => !skill.disabled_reason)
+const spiritGemSkills = selectableSkills.filter(usesUncutSpiritGem).sort((a, b) => a.min_cut_level! - b.min_cut_level!)
 const hiddenSkills = minions.planning_catalog.skills.filter(skill => skill.disabled_reason)
 
 export const savedInputsKey = 'path-of-summoner:inputs:v1'
@@ -282,8 +283,9 @@ function planningValues(inputs: object, path: string[] = []): { label: string; v
         return [{ label: 'Support attribute limits', value: 'Invalid value' }]
       }
     }
-    if (key === 'required_groups' || key === 'excluded_supports') {
-      const names = (value as string[]).map(id => key === 'required_groups' ? minions.planning_catalog.skills.find(s => s.id === id)?.name ?? id : id)
+    if (key === 'required_groups' || key === 'excluded_supports' || key === 'owned_spirit_gems') {
+      const names = (value as string[]).map(id => key === 'excluded_supports' ? id : minions.planning_catalog.skills.find(s => s.id === id)?.name ?? id)
+      if (key === 'owned_spirit_gems') return [{ label: 'Owned Spirit Gems', value: names.join(', ') || 'None' }]
       return names.length ? [{ label: key === 'required_groups' ? 'Pinned minions' : 'Excluded supports', value: names.join(', ') }] : []
     }
     const fullPath = [...path, key]
@@ -438,7 +440,7 @@ const isGroupIncluded = (group: PlanningSnapshot['groups'][number]) =>
 const canUnlockAscendancy = (group: PlanningSnapshot['groups'][number]) =>
   group.skill.grant === 'ascendancy' && group.missing.length === 1 && group.missing[0] === 'ascendancy grant'
 const canShowLevelControl = (group: PlanningSnapshot['groups'][number]) =>
-  (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('character level') || reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
+  !group.missingSpiritGem && (group.skill.grant === null || group.grantAvailable) && !group.missing.some(reason => reason.startsWith('character level') || reason.startsWith('common gem level') || reason.startsWith('an owned skill gem') || reason === 'ordinary attack/pool model')
 function PoolLevelControl(props: {
   id: string
   label: string
@@ -4959,6 +4961,28 @@ export default function GeneratedMinions(props: {
                   ? 'Enter whole numbers of 0 or more or mark a level Unlimited.'
                   : 'Optional uncut skill gems you own (Lv 1–Lv 20). Blank uses Gem level above. Mark any level Unlimited if you have plenty of it. One skill gem summons one minion type (one Level 7+ gem per Spectre species). Ravenous Swarm, Wolf Pack, Rhoa Companion (Spirit gems), sceptre Warriors, and Infernal Hound do not use these gems.'}
             </small>
+          </fieldset>
+          <fieldset class="support-inventory">
+            <legend>Spirit Gems</legend>
+            <label class="planning-toggle">
+              <input name="limit-spirit-gems" type="checkbox" checked={draft().owned_spirit_gems !== undefined}
+                onChange={event => setDraft(({ owned_spirit_gems, ...rest }) => event.currentTarget.checked ? { ...rest, owned_spirit_gems: [] } : rest)} />
+              <span>Limit to owned Spirit Gems
+                <small>Select the skills you can supply together. Selecting none rules out all three. Turn off to clear the list. Level requirements and Minion pool choices still apply.</small>
+              </span>
+            </label>
+            <Show when={draft().owned_spirit_gems}>{owned =>
+              <div class="support-inventory-grid">
+                <For each={spiritGemSkills}>{skill =>
+                  <label class="planning-toggle">
+                    <input name={`own-${skill.id}`} type="checkbox" checked={owned().includes(skill.id)}
+                      onChange={event => setDraft(previous => ({ ...previous, owned_spirit_gems: event.currentTarget.checked
+                        ? [...owned(), skill.id].sort() : owned().filter(id => id !== skill.id) }))} />
+                    <span>{skill.name}<small>Gem level {skill.min_cut_level}+</small></span>
+                  </label>
+                }</For>
+              </div>
+            }</Show>
           </fieldset>
           <div class="support-constraints-grid">
             <fieldset id="support-gems-by-level" class="support-inventory">

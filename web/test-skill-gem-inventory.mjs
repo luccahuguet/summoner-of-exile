@@ -13,6 +13,7 @@ import {
   matchSkillInventory,
   normalizeMinionPlanning,
   normalizeSkillGemsByLevel,
+  searchConstraintSummary,
   skillGemBudgetSummary,
   skillInventoryTotal,
   usesUncutSkillGem,
@@ -922,4 +923,57 @@ test('character level links preserve the requested level and all inventory rows'
   assert.equal(query, '?v=4&lvl=10&clvl=17&skinv=9xinf')
   assert.deepEqual(decodeShareUrl(query, research).state.overrides, canonicalShareOverrides(overrides))
   for (const level of ['0', '101', '2.5']) assert.ok(decodeShareUrl('?v=4&clvl=' + level, research).error)
+})
+
+test('Spirit Gem ownership restricts individual skills without replacing level, grant or Skill Gem checks', () => {
+  const ids = ['ravenous-swarm', 'wolf-pack', 'rhoa-companion']
+  const base = { effective_level: 14, free_warriors_from_sceptre: 2, skill_gems_by_level: { 1: 1 },
+    gem_level_bonus: 4, groups: { 'wolf-pack': { effective_level: 20, summoned: true } } }
+  const plan = changes => normalizeMinionPlanning(journal, research, { ...base, ...changes })
+  const eligible = snapshot => ids.filter(id => snapshot.eligibleGroups.some(g => g.id === id))
+  assert.deepEqual(eligible(plan({})), ids)
+  for (const owned_spirit_gems of subsets(ids)) {
+    const snapshot = plan({ owned_spirit_gems })
+    assert.deepEqual(eligible(snapshot), owned_spirit_gems)
+    for (const id of ['sniper', 'warrior', 'hound']) assert.ok(snapshot.eligibleGroups.some(g => g.id === id), id)
+    assert.ok(!snapshot.eligibleGroups.some(g => g.id === 'arsonist'))
+  }
+  assert.deepEqual(eligible(plan({ owned_spirit_gems: ids, effective_level: 7 })), ['ravenous-swarm'])
+  assert.deepEqual(eligible(plan({ owned_spirit_gems: ids, character_level: 57 })), ids.slice(0, 2))
+  for (const owned_spirit_gems of [null, 'wolf-pack', [1], ['warrior'], ['hound'], ['sniper'], ['unknown']]) {
+    assert.throws(() => plan({ owned_spirit_gems }), /Spirit [Gg]em/)
+  }
+})
+
+test('empty Skill Gem inventory only suggests eligible Spirit Gem minions', () => {
+  const advice = inventory => {
+    const { state } = decodeShareUrl(`?v=4&lvl=14&fw=0&skinv=1x0&spinv=${inventory}`, research)
+    const result = compareMinionOptions(defaultPublicJournal, research, state)
+    return result.diagnostics.find(d => d.code === 'insufficient-skill-gems').message
+  }
+  assert.doesNotMatch(advice('none'), /Companion|Wolf Pack|Ravenous Swarm/)
+  const wolf = advice('wolf-pack')
+  assert.match(wolf, /Wolf Pack/)
+  assert.doesNotMatch(wolf, /Rhoa|Ravenous Swarm/)
+})
+
+test('Spirit Gem ownership applies to rankings, pins and the sandbox even for enabled minions', () => {
+  const ids = ['ravenous-swarm', 'wolf-pack', 'rhoa-companion']
+  const overrides = { spirit: 200, effective_level: 14, max_support_gems: 0, skill_gems_by_level: { 1: 0 },
+    owned_spirit_gems: ['wolf-pack'], groups: Object.fromEntries(research.planning_catalog.skills.map(s => [s.id, { summoned: ids.includes(s.id) }])) }
+  const compare = changes => compareMinionOptions(defaultPublicJournal, research, { overrides: { ...overrides, ...changes } })
+  const result = compare({})
+  assert.equal(searchConstraintSummary(result.snapshot), 'Owned Spirit Gems: Wolf Pack')
+  assert.ok(result.rows.length)
+  for (const row of result.rows) assert.deepEqual(row.candidate.allocations.map(a => a.group), ['wolf-pack'])
+  const invalid = compareCustomArmy(result, [{ group: 'rhoa-companion', count: 1, supports: [] }])
+  assert.equal(invalid.status, 'infeasible')
+  assert.match(invalid.messages.join(' '), /owned Spirit Gem/)
+  const pinned = compare({ required_groups: ['ravenous-swarm'] })
+  assert.equal(pinned.rows.length, 0)
+  assert.match(pinned.diagnostics.find(d => d.code === 'pinned-unavailable').message, /owned Spirit Gem/)
+  const none = compare({ owned_spirit_gems: [] })
+  assert.equal(searchConstraintSummary(none.snapshot), 'Owned Spirit Gems: none')
+  assert.equal(none.rows.length, 0)
+  assert.ok(none.diagnostics.some(d => d.code === 'no-enabled-minions' && /Spirit Gem/.test(d.message)))
 })

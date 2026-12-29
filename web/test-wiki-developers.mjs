@@ -308,6 +308,7 @@ const SHARE_FIXTURES = {
       assert.equal(decoded.state.overrides.skill_gems_by_level?.[6], 'unlimited')
     },
   },
+  spinv: { query: 'spinv=wolf-pack', check: decoded => assert.deepEqual(decoded.state.overrides.owned_spirit_gems, ['wolf-pack']) },
   sock: { query: 'sock=5', check: decoded => assert.equal(decoded.state.overrides.support_sockets, 5) },
   maxsup: { query: 'maxsup=8', check: decoded => assert.equal(decoded.state.overrides.max_support_gems, 8) },
   supinv: {

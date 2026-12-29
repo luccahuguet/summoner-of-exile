@@ -91,6 +91,7 @@ import {
   supportSocketRange,
   supportWikiSlug,
   usesUncutSkillGem,
+  usesUncutSpiritGem,
 } from './src/minion-planning.ts'
 import { monsterRarityLifeMultipliers, monsterTableLevelRange } from './src/monster-tables.ts'
 import { buildLineupPobXml, pobSkillMappings, pobSupportMappings, pobTargetVersion } from './src/pob-code.ts'
@@ -1951,7 +1952,7 @@ export function buildWikiModel({
   const supportAttrCostText = supportAttrCosts.length === 1
     ? `+${supportAttrCosts[0]}`
     : `+${Math.min(...supportAttrCosts)}–${Math.max(...supportAttrCosts)}`
-  const spiritGemMinions = skills.filter(entry => !usesUncutSkillGem(entry.skill) && entry.skill.grant === null)
+  const spiritGemMinions = skills.filter(entry => usesUncutSpiritGem(entry.skill))
   const grantedMinions = skills.filter(entry => entry.skill.grant !== null)
   const companionMinions = skills.filter(entry => entry.isCompanion)
   const spectreMinions = skills.filter(entry => entry.isSpectre)
@@ -2329,7 +2330,8 @@ function renderGuidePage(model, siteUrl) {
         <h2 id="heading-step-2">Step 2 — Minion pool, gem levels, and pins</h2>
         <div class="wiki-guide-prose">
           <p>Set <strong>Gem level</strong> (${g.minEngravingLevel}–${g.maxEngravingLevel}) to unlock skills and optionally enter <strong>Character level</strong> to cap base gems and skip unusable inventory before <strong>+ Minion skill levels</strong> from gear and Minion Mastery raise effective levels up to ${g.maxEffectiveLevel}. You can override per-skill levels (${g.minEngravingLevel}–${g.maxEffectiveLevel}) directly in Step 2's <strong>Minion pool</strong> (see the <a href="/wiki/minions/">Minions reference</a> for full scaling tables), while a custom sceptre <a href="${escapeHtml(g.links.warrior)}">Skeletal Warrior</a> level (${g.minEngravingLevel}–${g.maxEngravingLevel}) adds your + Minion skill levels automatically.</p>
-          <p>Open <strong>Skill gems by level</strong> to enter owned Uncut Skill Gems (Lv ${g.minEngravingLevel}–Lv ${g.maxEngravingLevel}, or unlimited) for optimal gem assignment across Uncut Skill Gem minions and Bind Spectre species, leaving Uncut Spirit Gems (${escapeHtml(spiritGemMinionNames)}) and granted skills (${escapeHtml(grantedMinionNames)}) outside skill-gem matching. Pin any minion to require it in every ranked lineup, keeping in mind that Companions (${escapeHtml(companionNames)}) share the default limit of ${g.companionCap} active Companion.</p>
+          <p>Enter owned Uncut Skill Gems (Lv ${g.minEngravingLevel}–Lv ${g.maxEngravingLevel}, or unlimited) under <strong>Skill gems by level</strong> for minions and Bind Spectre species, and use <strong>Limit to owned Spirit Gems</strong> separately for ${escapeHtml(spiritGemMinionNames)}, leaving granted skills (${escapeHtml(grantedMinionNames)}) outside both inventories.</p>
+          <p>Pin a minion to require it in every lineup, subject to the default limit of ${g.companionCap} active Companion (${escapeHtml(companionNames)}).</p>
           <p>Rankings score automatic attacks and native minion pools only, excluding triggered commands and leaving <a href="${escapeHtml(g.links.frostMage)}">Skeletal Frost Mage</a> Command: Ice Armour off by default as an opt-in Durability toggle in Advanced assumptions.</p>
         </div>
         <p class="wiki-guide-links">Wiki: <a href="/wiki/minions/">All ${model.skills.length} minions</a> · <a href="${escapeHtml(g.links.frostMage)}">Skeletal Frost Mage</a> · References: ${renderGuideRefLink(g.refs.levels)} · ${renderGuideRefLink(g.refs.skillInventory)} · ${renderGuideRefLink(g.refs.commands)}</p>
